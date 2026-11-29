@@ -83,7 +83,7 @@ class TestSeletorBilingue(unittest.TestCase):
         self.assertIn("Base de documentos", subtitulos)
         self.assertIn("Fontes de Dados Ativas", subtitulos)
         self.assertIn("Como usar o NexusGeo IA", markdown)
-        self.assertIn("Adicione Documentos Locais", markdown)
+        self.assertIn("Idioma e Modo de Análise", markdown)
         self.assertIn("Dica:", captions)
         self.assertEqual(
             at.chat_input[0].placeholder,
@@ -103,9 +103,10 @@ class TestSeletorBilingue(unittest.TestCase):
 
         self.assertIn("Document Base (Upload)", subtitulos)
         self.assertIn("Active Data Sources", subtitulos)
-        self.assertIn("Conversation History", subtitulos)
+        expanders = " ".join(item.label for item in at.expander)
+        self.assertIn("Conversation History", expanders)
         self.assertIn("How to use NexusGeo IA", markdown)
-        self.assertIn("Add Local Documents", markdown)
+        self.assertIn("Language & Analysis Mode", markdown)
         self.assertIn("Tip:", captions)
         self.assertEqual(
             at.chat_input[0].placeholder,

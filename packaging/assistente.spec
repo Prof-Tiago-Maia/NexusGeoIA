@@ -476,6 +476,8 @@ datas += [
     # chdir para _MEIPASS e o setup_llm.resolve caminho pelo
     # config.diretorio_do_projeto(), que no bundle aponta para _internal.
     (str(RAIZ / "ui"), "ui"),
+    # Documentação bilíngue ilustrada (acessível offline dentro da UI).
+    (str(RAIZ / "docs"), "docs"),
 ]
 
 # finetuning/ é grande (datasets, adaptadores, relatórios). Só os

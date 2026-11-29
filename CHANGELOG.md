@@ -7,7 +7,13 @@ e o projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
-- Sem alterações registradas após a `v1.0.0`.
+### Added
+- **Documentação Oficial Bilíngue Ilustrada (`docs/`)** — criação de `docs/MANUAL_USUARIO.md` (PT-BR) e `docs/USER_GUIDE.md` (EN) com capturas de tela reais da workstation em ambos os idiomas (`docs/images/pt-br/*.png` e `docs/images/en/*.png`).
+- **Acesso Rápido Offline ao Tutorial na Interface** — novo botão `:material/menu_book: Guia & Tutorial` / `Guide & Tutorial` na barra lateral, abrindo modal `@st.dialog(..., width="large")` com incorporação automática de imagens em Base64 (100 % offline) e botão de download `.md`.
+- **Empacotamento de `docs/`** — inclusão da pasta `docs/` (manuais e capturas) em `packaging/assistente.spec`, `packaging/build_portatil.ps1` e `launcher_desktop.py` (`DIRETORIOS_RUNTIME_SELFTEST`).
+
+### Fixed
+- **Botão de Expandir Sidebar (`[data-testid="stExpandSidebarButton"]`)** — corrigido o CSS global de `app.py` para manter `[data-testid="stToolbar"]` transparente e não bloqueante (`pointer-events: none`), ocultando apenas botões de deploy/menu/status e preservando `[data-testid="stExpandSidebarButton"]` visível e clicável quando a barra lateral é recolhida.
 
 ## [1.0.0] - 2026-11-24
 

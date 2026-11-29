@@ -333,32 +333,36 @@ def renderizar_indicadores(
     alvos_cim=0,
     proporcoes=None,
 ):
-    """Coluna 1: métricas e cartão de governança epistêmica."""
+    """Faixa horizontal de 3 cards compactos de métricas e governança."""
 
     import streamlit as st
 
     proporcoes = proporcoes or compute_epistemic_ratios(None)
 
-    st.subheader(t("workstation_indicadores"))
-    st.metric(
-        t("workstation_fontes_ativas"),
-        int(fontes_ativas),
-        border=True,
-    )
-    st.metric(
-        t("workstation_alvos_cim"),
-        int(alvos_cim),
-        border=True,
-    )
+    col_fontes, col_alvos, col_gov = st.columns(3, gap="small")
 
-    with st.container(border=True, key=CHAVE_CONTAINER_GOVERNANCA):
-        st.markdown(f"**{t('workstation_governanca_titulo')}**")
+    with col_fontes:
+        st.metric(
+            t("workstation_fontes_ativas"),
+            int(fontes_ativas),
+            border=True,
+        )
 
-        if not proporcoes.get("total"):
-            st.caption(t("workstation_sem_afirmacoes"))
-            return
+    with col_alvos:
+        st.metric(
+            t("workstation_alvos_cim"),
+            int(alvos_cim),
+            border=True,
+        )
 
-        st.html(_html_proporcao(proporcoes))
+    with col_gov:
+        with st.container(border=True, key=CHAVE_CONTAINER_GOVERNANCA):
+            st.markdown(f"**{t('workstation_governanca_titulo')}**")
+
+            if not proporcoes.get("total"):
+                st.caption(t("workstation_sem_afirmacoes"))
+            else:
+                st.html(_html_proporcao(proporcoes))
 
 
 def _html_proporcao(proporcoes):
@@ -393,11 +397,48 @@ def _html_proporcao(proporcoes):
     )
 
 
+def gerar_json_governanca(
+    evidencias=None,
+    proporcoes=None,
+    modelo=None,
+    online=False,
+    fontes_externas_ativas=None,
+    governancas=None,
+):
+    """Serializa o resumo de governança e rastreabilidade em JSON UTF-8."""
+
+    import json
+
+    proporcoes = proporcoes or compute_epistemic_ratios(governancas)
+    modo = (
+        "offline_rag_local"
+        if online and fontes_externas_ativas is False
+        else ("online" if online else "offline")
+    )
+    payload = {
+        "modelo": modelo or t("workstation_modelo_fallback"),
+        "modo_operacao": modo,
+        "ollama_online": bool(online),
+        "fontes_externas_ativas": (
+            bool(fontes_externas_ativas)
+            if fontes_externas_ativas is not None
+            else bool(online)
+        ),
+        "proporcoes_epistemicas": dict(proporcoes),
+        "evidencias_ranqueadas": list(evidencias or ()),
+        "resumos_governanca": _resumos(governancas),
+    }
+
+    return json.dumps(payload, ensure_ascii=False, indent=2)
+
+
 def renderizar_rastreabilidade(
     evidencias=None,
     modelo=None,
     online=False,
     proporcoes=None,
+    fontes_externas_ativas=None,
+    governancas=None,
 ):
     """Coluna 3: ranking de evidências e cartão fixo de governança."""
 
@@ -433,19 +474,60 @@ def renderizar_rastreabilidade(
             },
         )
     else:
-        st.caption(t("workstation_sem_evidencias"))
+        mensagens_sessao = st.session_state.get("mensagens") or []
+        feicoes_sessao = feicoes_detectadas(mensagens_sessao)
+        folhas_sessao = folhas_cim_detectadas(mensagens_sessao)
+        coords_sessao = [
+            f"{f['lat']:.4f}, {f['lon']:.4f}"
+            for f in feicoes_sessao
+            if f.get("lat") is not None and f.get("lon") is not None
+        ]
+        alvos_sessao = [
+            _texto(f.get("nome"))
+            for f in feicoes_sessao
+            if _texto(f.get("nome"))
+        ]
+        with st.container(border=True, key="workstation_resumo_consulta"):
+            st.markdown(f"**{t('workstation_resumo_consulta_titulo')}**")
+            if folhas_sessao or coords_sessao or alvos_sessao:
+                if folhas_sessao:
+                    st.caption(
+                        f"{t('workstation_resumo_folhas')}: "
+                        f"`{', '.join(folhas_sessao[:6])}`"
+                    )
+                if coords_sessao:
+                    st.caption(
+                        f"{t('workstation_resumo_coords')}: "
+                        f"`{'; '.join(coords_sessao[:4])}`"
+                    )
+                if alvos_sessao:
+                    st.caption(
+                        f"{t('workstation_resumo_alvos')}: "
+                        f"{', '.join(dict.fromkeys(alvos_sessao[:5]))}"
+                    )
+            else:
+                st.caption(t("workstation_resumo_nenhum"))
 
     with st.container(border=True, key="workstation_motor"):
         st.markdown(f"**{t('workstation_motor_titulo')}**")
 
+        if online and fontes_externas_ativas is False:
+            rotulo_modo = t("workstation_modo_offline_rag")
+            cor_modo = "orange"
+            icone_modo = ":material/wifi_off:"
+        elif online:
+            rotulo_modo = t("workstation_modo_online")
+            cor_modo = "green"
+            icone_modo = ":material/wifi:"
+        else:
+            rotulo_modo = t("workstation_modo_offline")
+            cor_modo = "red"
+            icone_modo = ":material/wifi_off:"
+
         st.badge(
-            t("workstation_modo_online") if online
-            else t("workstation_modo_offline"),
-            color="green" if online else "red",
-            icon=(
-                ":material/wifi:" if online
-                else ":material/wifi_off:"
-            ),
+            rotulo_modo,
+            color=cor_modo,
+            icon=icone_modo,
         )
 
         st.caption(
@@ -455,15 +537,17 @@ def renderizar_rastreabilidade(
             )
         )
 
-        st.caption(t("workstation_criterios"))
-        st.html(
-            '<div class="nx-epistemic-linha">'
-            '<span class="nx-chip nx-observed">OBSERVED</span>'
-            '<span class="nx-chip nx-inferred">INFERRED</span>'
-            "</div>"
-        )
-        st.caption(t("workstation_criterio_observed"))
-        st.caption(t("workstation_criterio_inferred"))
+        with st.expander(t("workstation_criterios"), expanded=False):
+            st.html(
+                '<div class="nx-epistemic-linha" '
+                'style="display:flex;align-items:center;'
+                'justify-content:flex-start;gap:0.5rem;flex-wrap:wrap;">'
+                '<span class="nx-chip nx-observed">OBSERVED</span>'
+                '<span class="nx-chip nx-inferred">INFERRED</span>'
+                "</div>"
+            )
+            st.caption(t("workstation_criterio_observed"))
+            st.caption(t("workstation_criterio_inferred"))
 
         if proporcoes.get("total"):
             st.caption(
@@ -473,6 +557,23 @@ def renderizar_rastreabilidade(
                     inferred=proporcoes.get("inferred_pct", 0.0),
                 )
             )
+
+        st.download_button(
+            t("workstation_baixar_json"),
+            data=gerar_json_governanca(
+                evidencias=evidencias,
+                proporcoes=proporcoes,
+                modelo=modelo,
+                online=online,
+                fontes_externas_ativas=fontes_externas_ativas,
+                governancas=governancas,
+            ),
+            file_name="governanca_rastreabilidade.json",
+            mime="application/json",
+            key="workstation_baixar_json",
+            icon=":material/data_object:",
+            width="stretch",
+        )
 
 
 def _registros_mapa(feicoes):

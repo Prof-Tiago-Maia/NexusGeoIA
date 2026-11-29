@@ -105,8 +105,9 @@ data/cache_api/*
 # Configuracao local do assistente de modelos LLM (gerada por setup_llm.py)
 config_local.json
 
-# Artefatos temporarios dos testes de empacotamento
+# Artefatos temporarios dos testes
 tests/_tmp_setup_llm/
+tests/_tmp_resiliencia/
 
 # Logs e arquivos temporarios
 *.log

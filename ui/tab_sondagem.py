@@ -354,6 +354,20 @@ def _painel_filtros(intervalos, chave):
         )
 
     chave_litologia = f"{chave}_filtro_litologia"
+    chave_litologia_opcoes = f"{chave}_filtro_litologia_opcoes"
+    opcoes_lit_anteriores = st.session_state.get(chave_litologia_opcoes)
+
+    if opcoes_lit_anteriores != litologias:
+        atual = st.session_state.get(chave_litologia)
+        if isinstance(atual, list):
+            novas = [
+                item for item in litologias
+                if item not in (opcoes_lit_anteriores or [])
+            ]
+            st.session_state[chave_litologia] = [
+                item for item in atual if item in litologias
+            ] + novas
+        st.session_state[chave_litologia_opcoes] = list(litologias)
 
     with colunas[1]:
         litologias_escolhidas = st.multiselect(
@@ -364,6 +378,20 @@ def _painel_filtros(intervalos, chave):
         )
 
     chave_situacao = f"{chave}_filtro_situacao"
+    chave_situacao_opcoes = f"{chave}_filtro_situacao_opcoes"
+    opcoes_sit_anteriores = st.session_state.get(chave_situacao_opcoes)
+
+    if opcoes_sit_anteriores != presentes:
+        atual_sit = st.session_state.get(chave_situacao)
+        if isinstance(atual_sit, list):
+            novas_sit = [
+                item for item in presentes
+                if item not in (opcoes_sit_anteriores or [])
+            ]
+            st.session_state[chave_situacao] = [
+                item for item in atual_sit if item in presentes
+            ] + novas_sit
+        st.session_state[chave_situacao_opcoes] = list(presentes)
 
     with colunas[2]:
         situacoes_escolhidas = st.multiselect(

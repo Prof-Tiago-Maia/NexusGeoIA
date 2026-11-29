@@ -44,17 +44,12 @@ APP_DISPLAY_NAME = f"{APP_NAME} v{APP_VERSION}"
 # Mantido igual a ``APP_NAME`` sem espaços (validado em tests/).
 NOME_APLICATIVO = "NexusGeoIA"
 
-# Modelo usado quando não há ``config_local.json`` nem ``OLLAMA_MODEL``.
-# É o fallback técnico único da v1.0.0: só entra quando o modelo oficial
-# fine-tuned não está registrado no Ollama.
-MODELO_FALLBACK = "qwen3:4b"
+# Modelo padrão canônico do sistema (v1.0.0).
+MODELO_FALLBACK = "nexusgeo-qwen3-4b-v2-q4"
 
 # Ordem de prioridade do modelo padrão gravado em ``config_local.json``.
-# v1.0.0: o único modelo oficial é o fine-tuned nexusgeo-qwen3-4b-v2-q4;
-# qwen3:4b permanece apenas como fallback técnico único.
 PRIORIDADE_MODELOS_PADRAO = (
     "nexusgeo-qwen3-4b-v2-q4",
-    "qwen3:4b",
 )
 
 VERSAO_CONFIG_LOCAL = 1

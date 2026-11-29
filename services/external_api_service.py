@@ -4122,11 +4122,29 @@ def _consultar_ddgs(consulta: str, limite: int):
 
         try:
             cliente = DDGS()
-            resultados = cliente.text(
-                consulta,
-                region=WEB_REGIAO,
-                max_results=limite
-            )
+            if tentativa == 0:
+                resultados = cliente.text(
+                    consulta,
+                    region=WEB_REGIAO,
+                    max_results=limite
+                )
+            else:
+                # Fallback em nova tentativa: backend "lite" contorna falhas
+                # temporárias do backend padrão do DDGS, preservando
+                # compatibilidade caso o cliente/mock não aceite ``backend``.
+                try:
+                    resultados = cliente.text(
+                        consulta,
+                        region=WEB_REGIAO,
+                        max_results=limite,
+                        backend="lite",
+                    )
+                except TypeError:
+                    resultados = cliente.text(
+                        consulta,
+                        region=WEB_REGIAO,
+                        max_results=limite,
+                    )
             verificar_cancelamento(evento)
             return list(resultados or []), None
         except CancelamentoSolicitado:
@@ -8891,6 +8909,30 @@ PALAVRAS_GEOSSIT_GENERICAS = frozenset({
     "openalex",
     "usgs",
     "ollama",
+    # Termos genéricos de sondagem, documentos e notícias: causavam falsos
+    # positivos no inventário textual (ex.: "furo" -> "Caverna Furo da Agulha").
+    "furo",
+    "furos",
+    "sondagem",
+    "sondagens",
+    "amostra",
+    "amostras",
+    "teor",
+    "teores",
+    "documento",
+    "documentos",
+    "anexado",
+    "anexados",
+    "relatorio",
+    "relatorios",
+    "processo",
+    "processos",
+    "minerario",
+    "minerarios",
+    "noticia",
+    "noticias",
+    "publicacao",
+    "publicacoes",
 })
 
 GEOSSIT_LIMITE_MINIMO = 1
@@ -8924,7 +8966,7 @@ def _termos_geossit(texto):
     entidades = _extrair_entidades_ana(texto)
     municipio = entidades.get("municipio") or ""
 
-    if municipio:
+    if municipio and _chave_termo(municipio) not in PALAVRAS_GEOSSIT_GENERICAS:
         termos.append(municipio)
 
     for termo in _termos_ana(texto):
@@ -11287,7 +11329,7 @@ def consultar_onegeology(
         # Última rota: WFS GeoSciML público do OneGeology. A camada é
         # escolhida pelas capabilities e o recorte por coordenada é
         # aplicado quando a pergunta traz um ponto.
-        return _geo_consultar_wfs(
+        registros_wfs = _geo_consultar_wfs(
             ONEGEOLOGY_WFS_URL,
             termo,
             lat,
@@ -11297,11 +11339,102 @@ def consultar_onegeology(
             tipos_preferidos=("geolog", "geosciml", "unit", "map"),
         )
 
+        if registros_wfs:
+            return registros_wfs
+
+        # Se a busca composta (múltiplas palavras) não retornou itens,
+        # tenta uma consulta curta com o termo geocientífico principal.
+        partes = [p for p in termo.split() if len(p) >= 3]
+
+        if len(partes) > 1:
+            termo_curto = partes[0]
+            parametros_curto = dict(parametros)
+            parametros_curto["constraint"] = _geo_csw_constraint(termo_curto)
+            texto_curto = _geo_requisitar(
+                ONEGEOLOGY_CSW_URL,
+                parametros_curto,
+                formato="texto",
+            )
+            return _geo_parse_csw(
+                texto_curto,
+                FONTE_ONEGEOLOGY,
+                limite,
+                base_url=ONEGEOLOGY_CSW_URL.rsplit("/csw", 1)[0],
+            )
+
+        return []
+
     return _geo_com_cache(
         "onegeology",
         {"termo": termo, "limite": limite, "lat": lat, "lon": lon},
         produtor,
     )
+
+
+USGS_EARTHQUAKE_API_URL = "https://earthquake.usgs.gov/fdsnws/event/1/query"
+
+
+def _consultar_usgs_sismicidade(lat, lon, limite):
+    """Consulta eventos sísmicos recentes na API pública do USGS por ponto."""
+
+    if lat is None or lon is None:
+        return []
+
+    dados = _geo_requisitar(
+        USGS_EARTHQUAKE_API_URL,
+        {
+            "format": "geojson",
+            "latitude": round(float(lat), 5),
+            "longitude": round(float(lon), 5),
+            "maxradiuskm": 250,
+            "limit": limite,
+            "orderby": "magnitude",
+        },
+        formato="json",
+    )
+
+    if not isinstance(dados, dict):
+        return []
+
+    saida = []
+
+    for feicao in (dados.get("features") or [])[:limite]:
+        if not isinstance(feicao, dict):
+            continue
+
+        props = feicao.get("properties") or {}
+        geom = feicao.get("geometry") or {}
+        coords = geom.get("coordinates") or []
+        titulo = str(props.get("title") or props.get("place") or "").strip()
+
+        if not titulo:
+            continue
+
+        mag = props.get("mag")
+        prof = coords[2] if len(coords) >= 3 else None
+        detalhes = []
+
+        if mag is not None:
+            detalhes.append(f"Magnitude M{mag}")
+        if prof is not None:
+            detalhes.append(f"Profundidade {prof} km")
+
+        item = {
+            "fonte": FONTE_USGS_INTERNACIONAL,
+            "titulo": titulo,
+            "resumo": " · ".join(detalhes) or "Evento sísmico registrado pelo USGS.",
+            "link": str(props.get("url") or "").strip(),
+            "autores": ["USGS Earthquake Hazards Program"],
+            "ano": None,
+        }
+
+        if len(coords) >= 2:
+            item["lon"] = coords[0]
+            item["lat"] = coords[1]
+
+        saida.append(item)
+
+    return saida
 
 
 @_operacao_cancelavel
@@ -11315,8 +11448,9 @@ def consultar_usgs_sciencebase(
 
     Reaproveita :func:`consultar_usgs` (API pública já existente) e
     apenas troca o rótulo da fonte para o nome regional exigido pela
-    barra lateral. A assinatura aceita coordenadas para ser homogênea
-    com os demais conectores, embora o ScienceBase não as utilize.
+    barra lateral. Quando a busca composta no ScienceBase retorna vazio,
+    tenta termos mais curtos e, havendo coordenadas, complementa com a
+    API pública de sismicidade do USGS.
     """
 
     limite = _validar_limite_internacional(limite)
@@ -11326,19 +11460,36 @@ def consultar_usgs_sciencebase(
         return []
 
     def produtor():
-        registros = consultar_usgs(termo, limite=limite)
+        registros = consultar_usgs(termo, limite=limite) or []
+
+        if not registros:
+            partes = [p for p in termo.split() if len(p) >= 3]
+            for candidato in (
+                " ".join(partes[:2]) if len(partes) > 2 else "",
+                partes[0] if len(partes) > 1 else "",
+            ):
+                if candidato and candidato != termo:
+                    registros = consultar_usgs(candidato, limite=limite) or []
+                    if registros:
+                        break
+
         saida = []
 
-        for registro in registros or []:
+        for registro in registros:
             item = dict(registro)
             item["fonte"] = FONTE_USGS_INTERNACIONAL
             saida.append(item)
+
+        if len(saida) < limite and lat is not None and lon is not None:
+            saida.extend(
+                _consultar_usgs_sismicidade(lat, lon, limite - len(saida))
+            )
 
         return saida[:limite]
 
     return _geo_com_cache(
         "usgs_sciencebase",
-        {"termo": termo, "limite": limite},
+        {"termo": termo, "limite": limite, "lat": lat, "lon": lon},
         produtor,
     )
 

@@ -321,14 +321,13 @@ class TestIntegracaoApp(unittest.TestCase):
             + [item.value for item in at.caption]
         )
         self.assertIn("Ollama online", textos)
-        self.assertIn("Persistência:", textos)
-        self.assertIn("Roteador:", textos)
+        self.assertIn("Como usar o NexusGeo IA", textos)
 
-    def test_nova_conversa_na_barra_lateral(self):
+    def test_nova_conversa_na_area_principal(self):
         at = AppTest.from_file(APP, default_timeout=30).run()
 
         self.assertFalse(at.exception)
-        self.assertTrue(at.button(key="sidebar_nova_conversa").label)
+        self.assertTrue(at.button(key="novo_chat").label)
 
 
 if __name__ == "__main__":

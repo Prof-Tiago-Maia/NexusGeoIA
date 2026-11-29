@@ -71,12 +71,9 @@ def renderizar_progresso_consulta(trabalho, chave=""):
     if isinstance(fracao, (int, float)) and 0.0 <= float(fracao) <= 1.0:
         st.progress(float(fracao))
 
-    texto = _previa(estado)
-
-    if texto:
-        with st.expander(t("progresso_texto_parcial"), expanded=True):
-            st.markdown(texto)
-
+    # Botão de cancelamento renderizado ANTES da prévia de streaming para
+    # permanecer sempre fixo e visível no topo, sem ser empurrado para trás
+    # da barra inferior conforme a resposta cresce.
     if status == STATUS_EXECUTANDO:
         if st.button(
             t("botao_cancelar_consulta"),
@@ -90,7 +87,19 @@ def renderizar_progresso_consulta(trabalho, chave=""):
             trabalho.cancelar(tempo_limite=LIMITE_CANCELAMENTO_S)
             st.rerun(scope="app")
 
+        texto = _previa(estado)
+
+        if texto:
+            with st.expander(t("progresso_texto_parcial"), expanded=True):
+                st.markdown(texto)
+
         return
+
+    texto = _previa(estado)
+
+    if texto:
+        with st.expander(t("progresso_texto_parcial"), expanded=True):
+            st.markdown(texto)
 
     if status == STATUS_CANCELADO:
         st.caption(t("status_cancelado"))

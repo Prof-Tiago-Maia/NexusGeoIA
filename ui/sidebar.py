@@ -24,12 +24,17 @@ Todos os textos visíveis vêm de ``utils.i18n`` (PT-BR e EN).
 
 from __future__ import annotations
 
+import base64
+import html
+import mimetypes
 import os
+import re
 import sys
 import threading
 import time
+from pathlib import Path
 
-from config import DIRETORIO_DADOS, OLLAMA_MODEL
+from config import DIRETORIO_DADOS, OLLAMA_MODEL, diretorio_do_projeto
 from services import history_db, llm_service
 from services.history_service import agora_iso, novo_session_id
 from ui import tab_chat
@@ -37,6 +42,7 @@ from utils.i18n import (
     IDIOMA_PADRAO,
     NOMES_IDIOMA,
     ROTULOS_IDIOMA,
+    normalizar_idioma,
     t,
     tf,
 )
@@ -46,38 +52,69 @@ from utils.i18n import (
 # ---------------------------------------------------------------------------
 
 
+_SVG_BANDEIRA_BR = (
+    '<svg width="36" height="24" viewBox="0 0 36 24" '
+    'xmlns="http://www.w3.org/2000/svg" style="border-radius:3px;'
+    'border:1px solid rgba(255,255,255,0.2);display:block;margin:0 auto 4px auto;">'
+    '<rect width="36" height="24" rx="3" fill="#009B3A"/>'
+    '<polygon points="18,3 33,12 18,21 3,12" fill="#FEDF00"/>'
+    '<circle cx="18" cy="12" r="5" fill="#002776"/>'
+    '<path d="M13.2,11.2 Q18,9.8 22.8,12.2" stroke="#FFFFFF" '
+    'stroke-width="1.1" fill="none"/>'
+    "</svg>"
+)
+
+_SVG_BANDEIRA_EN = (
+    '<svg width="36" height="24" viewBox="0 0 36 24" '
+    'xmlns="http://www.w3.org/2000/svg" style="border-radius:3px;'
+    'border:1px solid rgba(255,255,255,0.2);display:block;margin:0 auto 4px auto;">'
+    '<rect width="36" height="24" rx="3" fill="#FFFFFF"/>'
+    '<rect x="15" y="0" width="6" height="24" fill="#CE1124"/>'
+    '<rect x="0" y="9" width="36" height="6" fill="#CE1124"/>'
+    "</svg>"
+)
+
+
 def renderizar_seletor_idioma():
     """Dois botões de bandeira no topo absoluto da barra lateral.
 
-    O botão do idioma ativo é primário. O clique troca a chave
-    ``idioma`` e força um rerun: a interface inteira (sidebar, aba de
-    consulta e mensagens) é redesenhada no idioma escolhido, sem
-    reiniciar a sessão nem perder o estado da conversa.
+    Renderiza SVGs inline nítidos (sem emojis) acima de cada botão
+    compacto (``PT-BR`` / ``EN``). O botão do idioma ativo é primário.
     """
 
     import streamlit as st
 
     idioma = st.session_state.get("idioma", IDIOMA_PADRAO)
 
-    col_pt, col_en = st.columns(2)
+    col_pt, col_en = st.columns(2, gap="small")
 
     with col_pt:
+        classe_pt = "flag-svg-active" if idioma == "pt" else "flag-svg-idle"
+        st.markdown(
+            f'<div class="{classe_pt}">{_SVG_BANDEIRA_BR}</div>',
+            unsafe_allow_html=True,
+        )
         if st.button(
             ROTULOS_IDIOMA["pt"],
             key="idioma_pt",
             type="primary" if idioma == "pt" else "secondary",
-            width="stretch",
+            use_container_width=True,
             help=NOMES_IDIOMA["pt"],
         ):
             st.session_state["idioma"] = "pt"
             st.rerun()
 
     with col_en:
+        classe_en = "flag-svg-active" if idioma == "en" else "flag-svg-idle"
+        st.markdown(
+            f'<div class="{classe_en}">{_SVG_BANDEIRA_EN}</div>',
+            unsafe_allow_html=True,
+        )
         if st.button(
             ROTULOS_IDIOMA["en"],
             key="idioma_en",
             type="primary" if idioma == "en" else "secondary",
-            width="stretch",
+            use_container_width=True,
             help=NOMES_IDIOMA["en"],
         ):
             st.session_state["idioma"] = "en"
@@ -138,14 +175,27 @@ def renderizar_indicadores_servico(
     )
 
 
-def renderizar_estado_rede(ollama_online=False, folhas_cache=0):
-    """Indicador Online x Cache Offline por Folha CIM."""
+def renderizar_estado_rede(
+    ollama_online=False,
+    folhas_cache=0,
+    fontes_externas_ativas=None,
+):
+    """Indicador Online x Offline (RAG local) x Cache Offline por Folha CIM."""
 
     import streamlit as st
 
     folhas = max(int(folhas_cache or 0), 0)
 
     if ollama_online:
+        if fontes_externas_ativas is False:
+            st.badge(
+                t("rede_offline_rag_local"),
+                color="orange",
+                icon=":material/wifi_off:",
+                help=t("ajuda_rede_offline_rag_local"),
+            )
+            return
+
         st.badge(
             t("rede_online"),
             color="green",
@@ -191,24 +241,31 @@ def renderizar_diretorio_dados():
     st.caption(t(chave_origem))
 
 
-def renderizar_indicadores(modelo=None, ollama_online=False, roteamento=None):
-    """Bloco compacto de saúde, rede e persistência da barra lateral."""
+def renderizar_indicadores(
+    modelo=None,
+    ollama_online=False,
+    roteamento=None,
+    fontes_externas_ativas=None,
+):
+    """Linha única discreta de status do Ollama / LOCAL_ONLY na sidebar.
 
-    try:
-        folhas_cache = history_db.contar_folhas_cache()
-    except Exception:  # noqa: BLE001 - indicador nunca derruba a sidebar
-        folhas_cache = 0
+    Caminhos técnicos como ``ASSISTENTE_DATA_DIR`` ficam ocultos aqui e
+    são exibidos apenas no modal de configurações avançadas.
+    """
 
-    renderizar_indicadores_servico(
-        modelo=modelo,
-        ollama_online=ollama_online,
-        roteamento=roteamento,
-    )
-    renderizar_estado_rede(
-        ollama_online=ollama_online,
-        folhas_cache=folhas_cache,
-    )
-    renderizar_diretorio_dados()
+    import streamlit as st
+
+    modelo = modelo or OLLAMA_MODEL
+    if ollama_online and fontes_externas_ativas is False:
+        st.caption(f":material/wifi_off: {t('status_local_only')} · `{modelo}`")
+    elif ollama_online:
+        st.caption(
+            f":green[:material/check_circle:] {t('status_ollama_online_curto')} · `{modelo}`"
+        )
+    else:
+        st.caption(
+            f":orange[:material/error:] {t('status_ollama_offline_curto')} · `{modelo}`"
+        )
 
 
 # ---------------------------------------------------------------------------
@@ -344,6 +401,64 @@ def nova_conversa():
     tab_chat.definir_workflow(tab_chat.WORKFLOW_PADRAO)
 
 
+def iniciar_renomear_conversa(session_id, titulo_atual=""):
+    """Abre o campo inline de edição do título da conversa."""
+
+    import streamlit as st
+
+    st.session_state["historico_renomeando_id"] = session_id
+    st.session_state["historico_renomear_texto"] = _texto_curto(titulo_atual)
+
+
+def cancelar_renomear_conversa():
+    """Fecha o campo inline de edição sem alterar o título."""
+
+    import streamlit as st
+
+    st.session_state.pop("historico_renomeando_id", None)
+    st.session_state.pop("historico_renomear_texto", None)
+
+
+def renomear_conversa(session_id, novo_titulo=None):
+    """Persiste o novo título da conversa no SQLite WAL."""
+
+    import streamlit as st
+
+    titulo = _texto_curto(
+        novo_titulo
+        if novo_titulo is not None
+        else st.session_state.get("historico_renomear_texto")
+    )
+
+    if not titulo:
+        st.session_state["historico_aviso"] = (
+            "erro",
+            t("aviso_conversa_renomear_vazio"),
+        )
+        return False
+
+    try:
+        atualizado = history_db.renomear_conversa(session_id, titulo)
+    except history_db.HistoricoBDError:
+        st.session_state["historico_aviso"] = (
+            "erro",
+            t("aviso_conversa_renomear_erro"),
+        )
+        return False
+
+    if atualizado:
+        if session_id == st.session_state.get("session_id"):
+            st.session_state.titulo_conversa = titulo[:120]
+
+        st.session_state["historico_aviso"] = (
+            "sucesso",
+            t("aviso_conversa_renomeada"),
+        )
+
+    cancelar_renomear_conversa()
+    return bool(atualizado)
+
+
 def excluir_conversa(session_id):
     """Exclui uma conversa; se for a ativa, volta ao estado vazio."""
 
@@ -437,23 +552,21 @@ def _rotulo_conversa(conversa):
 
 
 def _marcador_conversa(conversa):
-    """Linha compacta com o workflow e a folha CIM da conversa."""
+    """Linha compacta com o workflow e a contagem de folhas CIM."""
 
     partes = []
     workflow = conversa.get("workflow")
 
     if workflow:
-        partes.append(
-            tf(
-                "historico_workflow_marcador",
-                workflow=tab_chat.rotulo_workflow(workflow),
-            )
-        )
+        partes.append(tab_chat.rotulo_workflow(workflow))
 
-    folha = _texto_curto(conversa.get("folha_cim"))
-
-    if folha:
-        partes.append(tf("historico_folha_marcador", folha=folha))
+    folha_bruta = _texto_curto(conversa.get("folha_cim"))
+    if folha_bruta:
+        folhas = [f.strip() for f in folha_bruta.split(",") if f.strip()]
+        if len(folhas) > 1:
+            partes.append(f"{len(folhas)} folhas")
+        else:
+            partes.append(tf("historico_folha_marcador", folha=folhas[0]))
 
     return " · ".join(partes)
 
@@ -477,77 +590,85 @@ def _exibir_aviso_historico():
 
 
 def renderizar_historico():
-    """Lista o histórico SQLite e o bloco de exclusão em duas etapas.
+    """Lista o histórico SQLite dentro de um expander recolhível.
 
-    Devolve a quantidade de conversas listadas, usada pelo botão de
-    exclusão em lote. Uma falha de banco não derruba a barra lateral:
-    vira aviso e a lista fica vazia.
+    Devolve a quantidade de conversas listadas. O botão ``+ Nova Conversa``
+    fica apenas na área principal do chat, e a exclusão em lote usa um
+    ``st.popover`` de confirmação em dois cliques.
     """
 
     import streamlit as st
 
-    st.subheader(t("secao_historico"))
+    with st.expander(t("sidebar_historico_titulo"), expanded=True):
+        try:
+            conversas = history_db.listar_conversas()
+        except history_db.HistoricoBDError:
+            conversas = []
+            st.error(t("historico_sqlite_erro"))
 
-    if st.button(
-        t("sidebar_nova_conversa"),
-        key="sidebar_nova_conversa",
-        type="primary",
-        width="stretch",
-        help=t("ajuda_sidebar_nova_conversa"),
-    ):
-        nova_conversa()
-        st.rerun()
+        if not conversas:
+            st.caption(t("historico_vazio"))
+            _exibir_aviso_historico()
+            return 0
 
-    try:
-        conversas = history_db.listar_conversas()
-    except history_db.HistoricoBDError:
-        conversas = []
-        st.error(t("historico_sqlite_erro"))
+        st.caption(tf("historico_contagem", n=len(conversas)))
 
-    if not conversas:
-        st.caption(t("historico_vazio"))
-        _exibir_aviso_historico()
-        return 0
-
-    st.caption(tf("historico_contagem", n=len(conversas)))
-
-    with st.container(key="historico_lista"):
-        for conversa in conversas:
-            session_id = conversa["id"]
-            ativa = st.session_state.get("session_id") == session_id
-
-            with st.container(key=f"historico_item_{session_id}"):
-                col_titulo, col_del = st.columns(
-                    [0.84, 0.16],
-                    gap="small",
-                    vertical_alignment="center",
+        with st.container(key="historico_lista"):
+            for conversa in conversas:
+                session_id = conversa["id"]
+                ativa = st.session_state.get("session_id") == session_id
+                folha_completa = _texto_curto(conversa.get("folha_cim"))
+                ajuda_base = (
+                    t("historico_aberta")
+                    if ativa
+                    else tf(
+                        "historico_abrir",
+                        data=_texto_curto(conversa.get("atualizado_em")),
+                    )
+                )
+                ajuda_btn = (
+                    f"{ajuda_base} | CIM: {folha_completa}"
+                    if folha_completa
+                    else ajuda_base
                 )
 
-                with col_titulo:
-                    st.button(
-                        _rotulo_conversa(conversa),
-                        key=f"abrir_{session_id}",
-                        width="stretch",
-                        type="primary" if ativa else "secondary",
-                        disabled=ativa,
-                        help=(
-                            t("historico_aberta")
-                            if ativa
-                            else tf(
-                                "historico_abrir",
-                                data=_texto_curto(
-                                    conversa.get("atualizado_em")
-                                ),
-                            )
-                        ),
-                        on_click=abrir_conversa,
-                        args=(session_id,),
+                with st.container(key=f"historico_item_{session_id}"):
+                    col_titulo, col_edit, col_del = st.columns(
+                        [0.72, 0.14, 0.14],
+                        gap="small",
+                        vertical_alignment="center",
                     )
 
-                    marcador = _marcador_conversa(conversa)
+                    with col_titulo:
+                        st.button(
+                            _rotulo_conversa(conversa),
+                            key=f"abrir_{session_id}",
+                            use_container_width=True,
+                            type="primary" if ativa else "secondary",
+                            disabled=ativa,
+                            help=ajuda_btn,
+                            on_click=abrir_conversa,
+                            args=(session_id,),
+                        )
 
-                    if marcador:
-                        st.caption(marcador)
+                        marcador = _marcador_conversa(conversa)
+
+                        if marcador:
+                            st.caption(marcador)
+
+                with col_edit:
+                    st.button(
+                        "",
+                        key=f"historico_renomear_{session_id}",
+                        icon=":material/edit:",
+                        type="tertiary",
+                        help=tf(
+                            "historico_renomear",
+                            titulo=conversa.get("titulo") or "",
+                        ),
+                        on_click=iniciar_renomear_conversa,
+                        args=(session_id, conversa.get("titulo") or ""),
+                    )
 
                 with col_del:
                     st.button(
@@ -563,50 +684,55 @@ def renderizar_historico():
                         args=(session_id,),
                     )
 
+                if st.session_state.get("historico_renomeando_id") == session_id:
+                    st.text_input(
+                        t("historico_renomear_rotulo"),
+                        key="historico_renomear_texto",
+                        label_visibility="collapsed",
+                        placeholder=t("historico_renomear_placeholder"),
+                    )
+                    col_salvar, col_cancelar = st.columns(2, gap="small")
+                    with col_salvar:
+                        st.button(
+                            t("historico_renomear_salvar"),
+                            key=f"historico_renomear_salvar_{session_id}",
+                            type="primary",
+                            width="stretch",
+                            on_click=renomear_conversa,
+                            args=(session_id,),
+                        )
+                    with col_cancelar:
+                        st.button(
+                            t("botao_cancelar"),
+                            key=f"historico_renomear_cancelar_{session_id}",
+                            width="stretch",
+                            on_click=cancelar_renomear_conversa,
+                        )
+
         mensagens = _mensagens()
 
         if not st.session_state.get("conversa_ativa_salva") and mensagens:
             st.caption(t("historico_nao_salva"))
 
-    # Exclusão em duas etapas, logo abaixo da lista que ela apaga.
-    if st.session_state.get("confirmar_apagar_tudo"):
-        st.warning(
-            t("confirmar_apagar_texto"),
-            title=t("confirmar_apagar_titulo"),
-        )
-
-        if st.button(
-            t("botao_apagar_confirmado"),
-            key="apagar_todo_historico_confirmado",
-            type="primary",
-            width="stretch",
-            help=t("ajuda_apagar_confirmado"),
-            on_click=apagar_todo_historico,
+        with st.popover(
+            t("popover_apagar_tudo_btn"),
+            use_container_width=True,
+            disabled=not conversas,
         ):
-            st.rerun()
+            st.warning(t("popover_confirmar_exclusao"))
+            if st.button(
+                t("botao_apagar_confirmado"),
+                key="apagar_todo_historico_confirmado",
+                type="primary",
+                use_container_width=True,
+                help=t("ajuda_apagar_confirmado"),
+                on_click=apagar_todo_historico,
+            ):
+                st.rerun()
 
-        if st.button(
-            t("botao_cancelar"),
-            key="cancelar_apagar_tudo",
-            width="stretch",
-            help=t("ajuda_cancelar"),
-            on_click=cancelar_apagar_tudo,
-        ):
-            st.rerun()
-    elif st.button(
-        t("botao_apagar_tudo"),
-        key="apagar_todo_historico",
-        type="secondary",
-        width="stretch",
-        disabled=not conversas,
-        help=t("ajuda_apagar_tudo"),
-    ):
-        st.session_state["confirmar_apagar_tudo"] = True
-        st.rerun()
+        _exibir_aviso_historico()
 
-    _exibir_aviso_historico()
-
-    return len(conversas)
+        return len(conversas)
 
 
 # ---------------------------------------------------------------------------
@@ -695,3 +821,124 @@ def renderizar_botao_encerramento():
         encerrar_servidor()
         st.info(t("aviso_encerrando_servidor"))
         st.stop()
+
+
+# ---------------------------------------------------------------------------
+# Manual oficial ilustrado offline-ready (PT-BR / EN)
+# ---------------------------------------------------------------------------
+
+_PADRAO_IMAGEM_MARKDOWN = re.compile(r"!\[([^\]]*)\]\(([^)]+)\)")
+_PADRAO_DATA_IMAGE_MD = re.compile(
+    r"!\[([^\]]*)\]\((data:image/[a-zA-Z0-9.+-]+;base64,[A-Za-z0-9+/=]+)\)"
+)
+_MIMES_IMAGEM = {
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".webp": "image/webp",
+    ".gif": "image/gif",
+    ".svg": "image/svg+xml",
+}
+
+
+def caminho_manual_usuario(idioma=None, raiz=None):
+    """Resolve o arquivo Markdown do manual conforme o idioma ativo."""
+
+    codigo = normalizar_idioma(idioma)
+    nome_arquivo = "USER_GUIDE.md" if codigo == "en" else "MANUAL_USUARIO.md"
+
+    if raiz is not None:
+        return Path(raiz).resolve() / "docs" / nome_arquivo
+
+    candidatos = [
+        Path(diretorio_do_projeto()).resolve() / "docs" / nome_arquivo,
+        Path(__file__).resolve().parent.parent / "docs" / nome_arquivo,
+    ]
+
+    for candidato in candidatos:
+        if candidato.is_file():
+            return candidato
+
+    return candidatos[0]
+
+
+def resolver_imagens_markdown_base64(conteudo_md, diretorio_base):
+    """Converte referências locais de imagens Markdown em data URIs Base64."""
+
+    if not conteudo_md:
+        return ""
+
+    base = Path(diretorio_base).resolve()
+
+    def _substituir(match):
+        alt = match.group(1)
+        destino_bruto = match.group(2).strip()
+        caminho_rel = destino_bruto.split()[0].strip("<>\"'")
+
+        if not caminho_rel or caminho_rel.startswith(("http://", "https://", "data:", "#")):
+            return match.group(0)
+
+        try:
+            arquivo = (base / caminho_rel).resolve()
+            if not arquivo.is_relative_to(base) or not arquivo.is_file():
+                return match.group(0)
+            dados = arquivo.read_bytes()
+        except OSError:
+            return match.group(0)
+
+        ext = arquivo.suffix.lower()
+        mime = _MIMES_IMAGEM.get(ext) or mimetypes.guess_type(str(arquivo))[0] or "image/png"
+        b64 = base64.b64encode(dados).decode("ascii")
+        return f"![{alt}](data:{mime};base64,{b64})"
+
+    return _PADRAO_IMAGEM_MARKDOWN.sub(_substituir, conteudo_md)
+
+
+def markdown_base64_para_html_imgs(conteudo_md):
+    """Converte imagens data URI em tags ``<img>`` para exibição segura no Streamlit."""
+
+    if not conteudo_md:
+        return ""
+
+    def _substituir(match):
+        alt = html.escape(match.group(1), quote=True)
+        uri = match.group(2)
+        return (
+            f'<img src="{uri}" alt="{alt}" '
+            'style="max-width:100%;height:auto;border-radius:8px;'
+            'border:1px solid #262C36;margin:0.5rem 0;display:block;" />'
+        )
+
+    return _PADRAO_DATA_IMAGE_MD.sub(_substituir, conteudo_md)
+
+
+def carregar_manual_ilustrado(idioma=None, raiz=None):
+    """Carrega o manual oficial com imagens embutidas em Base64 para modo offline."""
+
+    caminho = caminho_manual_usuario(idioma=idioma, raiz=raiz)
+
+    if not caminho.is_file():
+        return {
+            "ok": False,
+            "caminho": str(caminho),
+            "nome_arquivo": caminho.name,
+            "conteudo_bruto": "",
+            "conteudo_markdown": "",
+            "conteudo_exibicao": "",
+        }
+
+    conteudo_bruto = caminho.read_text(encoding="utf-8")
+    conteudo_markdown = resolver_imagens_markdown_base64(
+        conteudo_bruto,
+        caminho.parent,
+    )
+    conteudo_exibicao = markdown_base64_para_html_imgs(conteudo_markdown)
+
+    return {
+        "ok": True,
+        "caminho": str(caminho),
+        "nome_arquivo": caminho.name,
+        "conteudo_bruto": conteudo_bruto,
+        "conteudo_markdown": conteudo_markdown,
+        "conteudo_exibicao": conteudo_exibicao,
+    }

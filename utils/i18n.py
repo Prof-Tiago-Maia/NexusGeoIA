@@ -43,8 +43,8 @@ IDIOMAS_SUPORTADOS = ("pt", "en")
 
 # Rótulo curto de cada idioma, exibido nos botões de bandeira.
 ROTULOS_IDIOMA = {
-    "pt": "🇧🇷 PT-BR",
-    "en": "🇬🇧 EN",
+    "pt": "PT-BR",
+    "en": "EN",
 }
 
 # Nome por extenso de cada idioma, usado no ``help`` dos botões.
@@ -183,6 +183,12 @@ TEXTOS_I18N = {
         "titulo_arquivo_sem_texto": "Arquivo sem texto selecionável",
         "documentos_contagem": "{n} arquivo(s) em data/docs:",
         "documentos_excedente": "+ {n} arquivo(s) não exibido(s).",
+        "doc_previa_expander": "📄 Prévia e download (.md)",
+        "doc_previa_seletor": "Documento convertido",
+        "doc_previa_baixar_md": "Baixar Markdown (.md)",
+        "doc_previa_vazia": (
+            "Prévia de texto indisponível para este arquivo."
+        ),
         "botao_limpar_base": "🗑️ Limpar Base de Documentos",
         "ajuda_limpar_base": (
             "Remove todos os arquivos de data/docs e os Markdown em "
@@ -230,6 +236,10 @@ TEXTOS_I18N = {
             "Abrir esta conversa · última atualização: {data}"
         ),
         "historico_excluir": 'Excluir a conversa "{titulo}".',
+        "historico_renomear": 'Renomear a conversa "{titulo}".',
+        "historico_renomear_rotulo": "Novo título da conversa",
+        "historico_renomear_placeholder": "Digite o novo título...",
+        "historico_renomear_salvar": "Salvar",
         "historico_nao_salva": (
             "A conversa aberta ainda não foi concluída (não salva)."
         ),
@@ -259,6 +269,11 @@ TEXTOS_I18N = {
             "mais ou está corrompido."
         ),
         "aviso_conversa_excluida": "Conversa excluída do histórico.",
+        "aviso_conversa_renomeada": "Título da conversa atualizado.",
+        "aviso_conversa_renomear_vazio": "Informe um título válido para a conversa.",
+        "aviso_conversa_renomear_erro": (
+            "Não foi possível renomear a conversa no histórico."
+        ),
         "aviso_historico_apagado": (
             "Histórico apagado: {n} conversa(s) removida(s). Os "
             "documentos indexados em data/docs foram preservados."
@@ -638,37 +653,36 @@ TEXTOS_I18N = {
             "científicos."
         ),
         "guia_passo_1_titulo": (
-            "1. 📄 Adicione Documentos Locais (Opcional)"
+            "1. :material/translate: Idioma e Modo de Análise"
         ),
         "guia_passo_1_texto": (
-            "Na barra lateral, envie relatórios, boletins de sondagem ou "
-            "artigos em PDF, MD ou TXT. O sistema indexa o texto, "
-            "executa OCR quando necessário e libera a extração de "
-            "tabelas."
+            "Alterne entre PT-BR e EN nas bandeiras no topo da barra lateral "
+            "e escolha o Modo de análise diretamente no cabeçalho da sessão."
         ),
-        "guia_passo_2_titulo": "2. 🗂️ Ligue as Bases de Dados Desejadas",
+        "guia_passo_2_titulo": (
+            "2. :material/database: Fontes de Dados por Perfil"
+        ),
         "guia_passo_2_texto": (
-            "Ative os toggles das bases brasileiras que deseja cruzar — "
-            "RIGeo, ANA / HidroWeb, SIAGAS / RIMAS, SGB / GeoSGB, "
-            "ANM / SIGMINE e INDE / GEOSSIT — e das internacionais: "
-            "Macrostrat, OpenAlex e Serviços Geológicos Internacionais. "
-            "Neste último, escolha exatamente em quais serviços/países "
-            "buscar: OneGeology, USGS/EUA, Canadá, Europa, Austrália, "
-            "Japão, Nova Zelândia, África, Arábia Saudita ou Índia."
+            "Ative em 1 clique pacotes temáticos (Pacote Mineral, Pacote "
+            "Hidro, Literatura, Completo) ou ajuste os toggles individuais "
+            "no expander Fontes de Dados."
         ),
-        "guia_passo_3_titulo": "3. 🧠 Escolha o Perfil Analítico",
+        "guia_passo_3_titulo": (
+            "3. :material/folder_open: Base de Documentos & OCR"
+        ),
         "guia_passo_3_texto": (
-            "Selecione a lente técnica de interpretação (ex.: Geologia "
-            "Regional, Exploração Mineral & Geoquímica, Hidrogeologia, "
-            "Geotecnia) ou edite o System Prompt conforme o objetivo do "
-            "estudo."
+            "Envie PDFs (inclusive escaneados via OCR), relatórios técnicos e "
+            "planilhas para cruzamento local (RAG) com prévia e exportação "
+            ".md, .csv (QGIS) e .xlsx."
         ),
-        "guia_passo_4_titulo": "4. 📊 Explore Resultados, Mapas e Tabelas",
+        "guia_passo_4_titulo": (
+            "4. :material/map: Rastreabilidade, Mapa & Motor"
+        ),
         "guia_passo_4_texto": (
-            "Faça sua pergunta no campo abaixo. Sempre que houver "
-            "coordenadas, folhas CIM ou dados tabulares, o assistente "
-            "gera automaticamente o mapa espacial interativo e permite "
-            "exportar planilhas (.csv / .xlsx)."
+            "Consulte por coordenadas (decimais/GMS) ou folhas CIM "
+            "(SA.20-Z-D-III) com plotagem na aba Mapa Espacial, auditoria "
+            "epistêmica (OBSERVED / INFERRED) no painel lateral direito e "
+            "ajustes avançados em Motor & System Prompt."
         ),
         "guia_combinacao_titulo": (
             "🧩 Dicas de Combinação de Fontes por Tipo de Consulta"
@@ -911,6 +925,11 @@ TEXTOS_I18N = {
             "A exportação inclui as linhas após os filtros ativos. "
             "Nenhum arquivo temporário é gravado no disco."
         ),
+        "baixar_csv_qgis": "Baixar CSV (QGIS)",
+        "ajuda_csv_qgis_dados": (
+            "CSV UTF-8 com vírgula como separador e ponto decimal, pronto "
+            "para importação direta no QGIS."
+        ),
         "baixar_csv": "Baixar CSV",
         "ajuda_csv_dados": (
             "UTF-8 com BOM, separador ';' e decimal com vírgula: abre "
@@ -1022,9 +1041,61 @@ TEXTOS_I18N = {
         "workstation_motor_titulo": "Governança & Motor",
         "workstation_modo_online": "Modo Online",
         "workstation_modo_offline": "Modo Offline",
+        "workstation_modo_offline_rag": "Modo Offline (RAG Local)",
+        "workstation_baixar_json": "Exportar Governança (.json)",
         "workstation_modelo_ativo": "Modelo ativo: {modelo}",
         "workstation_modelo_fallback": "fallback local",
         "workstation_criterios": "Critérios de classificação",
+        "preset_mineral": "Pacote Mineral",
+        "preset_hidro": "Pacote Hidro",
+        "preset_literatura": "Literatura",
+        "preset_completo": "Completo",
+        "presets_fontes_rotulo": "Ativação rápida por perfil",
+        "presets_fontes_ajuda": (
+            "Ativa um conjunto pré-definido de fontes; ajuste os toggles "
+            "individuais abaixo se precisar."
+        ),
+        "sidebar_historico_titulo": ":material/history: Histórico de Conversas",
+        "sidebar_fontes_titulo": ":material/database: Fontes de Dados ({n} ativas)",
+        "sidebar_documentos_titulo": ":material/folder_open: Base de Documentos ({n})",
+        "presets_fontes_rotulo": "Pacotes rápidos",
+        "preset_mineral": "Pacote Mineral",
+        "preset_hidro": "Pacote Hidro",
+        "preset_literatura": "Literatura",
+        "preset_completo": "Completo",
+        "chip_1_rotulo": "Análise CIM & Mineral (Manaus)",
+        "chip_1_prompt": "Analise a folha CIM e os dados minerais disponíveis para Manaus (-3.1190, -60.0217).",
+        "chip_2_rotulo": "Hidrogeologia SIAGAS / ANA",
+        "chip_2_prompt": "Consulte poços SIAGAS e estações hidrológicas da ANA na bacia do Rio Negro.",
+        "chip_3_rotulo": "Comparação Internacional (Macrostrat)",
+        "chip_3_prompt": "Compare a estratigrafia regional com registros internacionais do Macrostrat e literatura.",
+        "sidebar_fontes_titulo": ":material/database: Fontes de Dados ({n} ativas)",
+        "sidebar_docs_titulo": ":material/folder_open: Base de Documentos ({n})",
+        "sidebar_guia_botao": ":material/menu_book: Guia & Tutorial",
+        "ajuda_sidebar_guia": (
+            "Abre o manual oficial ilustrado do NexusGeo IA "
+            "(funciona 100% offline)."
+        ),
+        "modal_guia_titulo": "Guia & Tutorial — NexusGeo IA v1.0.0",
+        "modal_guia_baixar_md": "Baixar Manual Completo (.md)",
+        "modal_guia_indisponivel": (
+            "Manual do usuário não encontrado neste pacote ({caminho})."
+        ),
+        "sidebar_motor_botao": ":material/tune: Motor & System Prompt",
+        "modal_config_titulo": "Motor & System Prompt",
+        "popover_apagar_tudo_btn": ":material/delete: Apagar Todo o Histórico",
+        "popover_confirmar_exclusao": "Confirmar exclusão definitiva?",
+        "popover_limpar_docs_btn": ":material/delete: Limpar Base de Documentos",
+        "status_ollama_online_curto": "Ollama online",
+        "status_ollama_offline_curto": "Ollama offline",
+        "status_local_only": "Offline (RAG local)",
+        "workstation_resumo_consulta_titulo": "Resumo estruturado da consulta",
+        "workstation_resumo_folhas": "Folhas CIM detectadas",
+        "workstation_resumo_coords": "Coordenadas extraídas",
+        "workstation_resumo_alvos": "Litologias / alvos citados",
+        "workstation_resumo_nenhum": (
+            "Nenhum alvo espacial ou litológico detectado ainda."
+        ),
         "workstation_criterio_observed": (
             "OBSERVED: ancorado em evidence_id/fonte rastreada."
         ),
@@ -1071,6 +1142,11 @@ TEXTOS_I18N = {
             "Estado do serviço Ollama consultado em /api/version."
         ),
         "rede_online": "🌐 Online",
+        "rede_offline_rag_local": "📄 Offline (RAG local)",
+        "ajuda_rede_offline_rag_local": (
+            "Todas as fontes externas estão desligadas; as respostas "
+            "usam apenas a base documental local."
+        ),
         "rede_cache_folha_cim": "🗂️ Cache Offline por Folha CIM",
         "rede_offline_sem_cache": "⚠️ Offline sem cache CIM",
         "rede_cache_folhas": "{n} folha(s) CIM em cache local",
@@ -1604,6 +1680,12 @@ TEXTOS_I18N = {
         "titulo_arquivo_sem_texto": "File with no selectable text",
         "documentos_contagem": "{n} file(s) in data/docs:",
         "documentos_excedente": "+ {n} file(s) not shown.",
+        "doc_previa_expander": "📄 Preview & download (.md)",
+        "doc_previa_seletor": "Converted document",
+        "doc_previa_baixar_md": "Download Markdown (.md)",
+        "doc_previa_vazia": (
+            "Text preview unavailable for this file."
+        ),
         "botao_limpar_base": "🗑️ Clear Document Base",
         "ajuda_limpar_base": (
             "Removes every file in data/docs and the cached Markdown "
@@ -1648,6 +1730,10 @@ TEXTOS_I18N = {
         "historico_aberta": "Conversation currently open.",
         "historico_abrir": "Open this conversation · last update: {data}",
         "historico_excluir": 'Delete conversation "{titulo}".',
+        "historico_renomear": 'Rename conversation "{titulo}".',
+        "historico_renomear_rotulo": "New conversation title",
+        "historico_renomear_placeholder": "Enter the new title...",
+        "historico_renomear_salvar": "Save",
         "historico_nao_salva": (
             "The open conversation is not finished yet (not saved)."
         ),
@@ -1675,6 +1761,11 @@ TEXTOS_I18N = {
             "exists or is corrupted."
         ),
         "aviso_conversa_excluida": "Conversation deleted from history.",
+        "aviso_conversa_renomeada": "Conversation title updated.",
+        "aviso_conversa_renomear_vazio": "Please enter a valid conversation title.",
+        "aviso_conversa_renomear_erro": (
+            "Could not rename the conversation in history."
+        ),
         "aviso_historico_apagado": (
             "History deleted: {n} conversation(s) removed. Documents "
             "indexed in data/docs were preserved."
@@ -2047,36 +2138,38 @@ TEXTOS_I18N = {
             "from the RIGeo/SGB collection to hydrogeological, mining "
             "and scientific catalogues."
         ),
-        "guia_passo_1_titulo": "1. 📄 Add Local Documents (Optional)",
+        "guia_passo_1_titulo": (
+            "1. :material/translate: Language & Analysis Mode"
+        ),
         "guia_passo_1_texto": (
-            "In the sidebar, upload reports, drilling logs or papers in "
-            "PDF, MD or TXT. The system indexes the text, runs OCR when "
-            "needed and enables table extraction."
+            "Switch between PT-BR and EN using the flags at the top of the "
+            "sidebar and select the Analysis Mode directly in the session "
+            "header."
         ),
-        "guia_passo_2_titulo": "2. 🗂️ Turn On the Desired Databases",
+        "guia_passo_2_titulo": (
+            "2. :material/database: Data Sources by Profile"
+        ),
         "guia_passo_2_texto": (
-            "Enable the toggles of the Brazilian databases you want to "
-            "cross-reference — RIGeo, ANA / HidroWeb, SIAGAS / RIMAS, "
-            "SGB / GeoSGB, ANM / SIGMINE and INDE / GEOSSIT — and the "
-            "international ones: Macrostrat, OpenAlex and International "
-            "Geological Surveys. In the latter, choose exactly which "
-            "services/countries to search: OneGeology, USGS/USA, "
-            "Canada, Europe, Australia, Japan, New Zealand, Africa, "
-            "Saudi Arabia or India."
+            "Enable thematic packs in 1 click (Mineral Pack, Hydro Pack, "
+            "Literature, Full) or fine-tune individual toggles in the Data "
+            "Sources expander."
         ),
-        "guia_passo_3_titulo": "3. 🧠 Choose the Analytical Profile",
+        "guia_passo_3_titulo": (
+            "3. :material/folder_open: Document Base & OCR"
+        ),
         "guia_passo_3_texto": (
-            "Select the technical interpretation lens (e.g. Regional "
-            "Geology, Mineral Exploration & Geochemistry, "
-            "Hydrogeology, Geotechnics) or edit the System Prompt "
-            "according to the study objective."
+            "Upload PDFs (including scanned ones via OCR), technical reports "
+            "and spreadsheets for local RAG cross-referencing with preview "
+            "and .md, .csv (QGIS) and .xlsx export."
         ),
-        "guia_passo_4_titulo": "4. 📊 Explore Results, Maps and Tables",
+        "guia_passo_4_titulo": (
+            "4. :material/map: Traceability, Map & Engine"
+        ),
         "guia_passo_4_texto": (
-            "Ask your question in the field below. Whenever there are "
-            "coordinates, CIM sheets or tabular data, the assistant "
-            "automatically builds the interactive spatial map and lets "
-            "you export spreadsheets (.csv / .xlsx)."
+            "Query by coordinates (decimal/DMS) or CIM sheets "
+            "(SA.20-Z-D-III) with immediate plotting on the Spatial Map tab, "
+            "epistemic audit (OBSERVED / INFERRED) in the right panel and "
+            "advanced settings in Engine & System Prompt."
         ),
         "guia_combinacao_titulo": (
             "🧩 Source Combination Tips by Query Type"
@@ -2306,6 +2399,11 @@ TEXTOS_I18N = {
             "The export includes the rows after the active filters. No "
             "temporary file is written to disk."
         ),
+        "baixar_csv_qgis": "Download CSV (QGIS)",
+        "ajuda_csv_qgis_dados": (
+            "UTF-8 CSV with comma delimiter and decimal point, ready for "
+            "direct import into QGIS."
+        ),
         "baixar_csv": "Download CSV",
         "ajuda_csv_dados": (
             "UTF-8 with BOM, ';' separator and comma decimal: opens "
@@ -2414,9 +2512,61 @@ TEXTOS_I18N = {
         "workstation_motor_titulo": "Governance & Engine",
         "workstation_modo_online": "Online mode",
         "workstation_modo_offline": "Offline mode",
+        "workstation_modo_offline_rag": "Offline mode (Local RAG)",
+        "workstation_baixar_json": "Export Governance (.json)",
         "workstation_modelo_ativo": "Active model: {modelo}",
         "workstation_modelo_fallback": "local fallback",
         "workstation_criterios": "Classification criteria",
+        "preset_mineral": "Mineral Pack",
+        "preset_hidro": "Hydro Pack",
+        "preset_literatura": "Literature",
+        "preset_completo": "Full",
+        "presets_fontes_rotulo": "Quick profile activation",
+        "presets_fontes_ajuda": (
+            "Enables a preset group of sources; fine-tune individual "
+            "toggles below if needed."
+        ),
+        "sidebar_historico_titulo": ":material/history: Conversation History",
+        "sidebar_fontes_titulo": ":material/database: Data Sources ({n} active)",
+        "sidebar_documentos_titulo": ":material/folder_open: Document Base ({n})",
+        "presets_fontes_rotulo": "Quick presets",
+        "preset_mineral": "Mineral Pack",
+        "preset_hidro": "Hydro Pack",
+        "preset_literatura": "Literature",
+        "preset_completo": "All Sources",
+        "chip_1_rotulo": "CIM & Mineral Analysis (Manaus)",
+        "chip_1_prompt": "Analyze the CIM sheet and available mineral data for Manaus (-3.1190, -60.0217).",
+        "chip_2_rotulo": "SIAGAS / ANA Hydrogeology",
+        "chip_2_prompt": "Query SIAGAS wells and ANA hydrological stations in the Rio Negro basin.",
+        "chip_3_rotulo": "International Comparison (Macrostrat)",
+        "chip_3_prompt": "Compare regional stratigraphy with international Macrostrat records and literature.",
+        "sidebar_fontes_titulo": ":material/database: Data Sources ({n} active)",
+        "sidebar_docs_titulo": ":material/folder_open: Document Base ({n})",
+        "sidebar_guia_botao": ":material/menu_book: Guide & Tutorial",
+        "ajuda_sidebar_guia": (
+            "Opens the official illustrated NexusGeo IA user guide "
+            "(works 100% offline)."
+        ),
+        "modal_guia_titulo": "Guide & Tutorial — NexusGeo IA v1.0.0",
+        "modal_guia_baixar_md": "Download Full Guide (.md)",
+        "modal_guia_indisponivel": (
+            "User guide not found in this package ({caminho})."
+        ),
+        "sidebar_motor_botao": ":material/tune: Engine & System Prompt",
+        "modal_config_titulo": "Engine & System Prompt",
+        "popover_apagar_tudo_btn": ":material/delete: Delete All History",
+        "popover_confirmar_exclusao": "Confirm permanent deletion?",
+        "popover_limpar_docs_btn": ":material/delete: Clear Document Base",
+        "status_ollama_online_curto": "Ollama online",
+        "status_ollama_offline_curto": "Ollama offline",
+        "status_local_only": "Offline (Local RAG)",
+        "workstation_resumo_consulta_titulo": "Structured query summary",
+        "workstation_resumo_folhas": "Detected CIM sheets",
+        "workstation_resumo_coords": "Extracted coordinates",
+        "workstation_resumo_alvos": "Cited lithologies / targets",
+        "workstation_resumo_nenhum": (
+            "No spatial or lithological targets detected yet."
+        ),
         "workstation_criterio_observed": (
             "OBSERVED: anchored in evidence_id/traceable source."
         ),
@@ -2461,6 +2611,11 @@ TEXTOS_I18N = {
             "Ollama service state, queried at /api/version."
         ),
         "rede_online": "🌐 Online",
+        "rede_offline_rag_local": "📄 Offline (Local RAG)",
+        "ajuda_rede_offline_rag_local": (
+            "All external sources are turned off; answers use only "
+            "the local document base."
+        ),
         "rede_cache_folha_cim": "🗂️ Offline cache by CIM sheet",
         "rede_offline_sem_cache": "⚠️ Offline with no CIM cache",
         "rede_cache_folhas": "{n} CIM sheet(s) in local cache",

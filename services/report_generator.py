@@ -1539,14 +1539,63 @@ def _campo_word(paragrafo, instrucao: str):
     _configurar_fonte_run(run, tamanho=8, cor=COR_CINZA_TEXTO)
 
 
+def _resumo_governanca(governanca: dict | None) -> dict:
+    """Extrai veredito, contagens epistêmicas e afirmações auditáveis."""
+
+    gov = governanca if isinstance(governanca, dict) else {}
+    veredito = str(gov.get("veredito") or gov.get("verdict") or "HOLD").strip().upper()
+
+    if veredito not in {"PASS", "HOLD", "FAIL"}:
+        veredito = "HOLD"
+
+    claims = gov.get("claims") or gov.get("afirmacoes") or []
+    claims_validas = [c for c in claims if isinstance(c, dict)]
+
+    observed = sum(
+        1 for c in claims_validas
+        if str(c.get("classificacao") or c.get("classification") or "").upper() == "OBSERVED"
+    )
+    inferred = sum(
+        1 for c in claims_validas
+        if str(c.get("classificacao") or c.get("classification") or "").upper() == "INFERRED"
+    )
+    motivo = _limpar_espacos(gov.get("motivo") or gov.get("reason") or "")
+
+    return {
+        "veredito": veredito,
+        "observed": observed,
+        "inferred": inferred,
+        "motivo": motivo,
+        "claims": claims_validas,
+    }
+
+
+def _linha_governanca_epistemica(resumo_gov: dict) -> str:
+    """Resumo em uma linha para a tabela de metadados do parecer."""
+
+    base = (
+        f"Veredito: {resumo_gov['veredito']} · "
+        f"OBSERVED: {resumo_gov['observed']} · "
+        f"INFERRED: {resumo_gov['inferred']}"
+    )
+
+    if resumo_gov["motivo"]:
+        return f"{base} ({resumo_gov['motivo']})"
+
+    return base
+
+
 def _bloco_metadados(documento, perfil_analitico: str, bases: str,
-                     rastreio: str, agora: datetime):
+                     rastreio: str, agora: datetime,
+                     governanca: dict | None = None):
     """Tabela de identificação do documento, sem bordas aparentes."""
 
+    resumo_gov = _resumo_governanca(governanca)
     linhas = (
         ("Emissão", carimbo_data_hora(agora)),
         ("Perfil analítico", _limpar_espacos(perfil_analitico) or "Não informado"),
         ("Bases consultadas", bases),
+        ("Governança epistêmica", _linha_governanca_epistemica(resumo_gov)),
         ("Registro de rastreabilidade", rastreio),
     )
 
@@ -1576,7 +1625,8 @@ def _bloco_metadados(documento, perfil_analitico: str, bases: str,
 
 
 def _cabecalho_institucional(documento, titulo: str, perfil_analitico: str,
-                             bases: str, rastreio: str, agora: datetime):
+                             bases: str, rastreio: str, agora: datetime,
+                             governanca: dict | None = None):
     """Título técnico, subtítulo e bloco de metadados de emissão."""
 
     paragrafo = documento.add_paragraph()
@@ -1598,7 +1648,10 @@ def _cabecalho_institucional(documento, titulo: str, perfil_analitico: str,
     regua.paragraph_format.space_after = Pt(10)
     _borda_inferior(regua, cor=COR_AZUL_MEDIO, tamanho=10)
 
-    _bloco_metadados(documento, perfil_analitico, bases, rastreio, agora)
+    _bloco_metadados(
+        documento, perfil_analitico, bases, rastreio, agora,
+        governanca=governanca,
+    )
 
     documento.add_paragraph().paragraph_format.space_after = Pt(2)
 
@@ -1839,6 +1892,7 @@ def gerar_parecer_docx(
     perfil_analitico: str,
     feicoes_espaciais: list[dict] | None = None,
     tabelas_extraidas: list[dict] | None = None,
+    governanca: dict | None = None,
 ) -> bytes:
     """Gera o Parecer Técnico Geocientífico em ``.docx`` (bytes).
 
@@ -1867,7 +1921,8 @@ def gerar_parecer_docx(
     _cabecalho_pagina(documento, perfil_analitico)
     _rodape_pagina(documento, agora, rastreio)
     _cabecalho_institucional(
-        documento, titulo, perfil_analitico, bases, rastreio, agora
+        documento, titulo, perfil_analitico, bases, rastreio, agora,
+        governanca=governanca,
     )
     _secao_escopo(documento, pergunta)
     _secao_analise(documento, resposta_md, tabelas_extraidas)
@@ -1926,6 +1981,7 @@ def gerar_parecer_markdown(
     perfil_analitico: str,
     feicoes_espaciais: list[dict] | None = None,
     tabelas_extraidas: list[dict] | None = None,
+    governanca: dict | None = None,
 ) -> str:
     """Gera o Parecer Técnico Geocientífico em Markdown estruturado.
 
@@ -1941,6 +1997,7 @@ def gerar_parecer_markdown(
     titulo = titulo_tecnico(pergunta, perfil_analitico)
     rastreio = _registro_rastreabilidade(pergunta, resposta_md, fontes)
     bases = _resumo_das_bases(fontes)
+    resumo_gov = _resumo_governanca(governanca)
 
     linhas = [
         "# PARECER TÉCNICO GEOCIENTÍFICO",
@@ -1955,6 +2012,7 @@ def gerar_parecer_markdown(
             f"{_citar_markdown(_limpar_espacos(perfil_analitico) or 'Não informado')} |"
         ),
         f"| Bases consultadas | {_citar_markdown(bases)} |",
+        f"| Governança epistêmica | {_citar_markdown(_linha_governanca_epistemica(resumo_gov))} |",
         f"| Registro de rastreabilidade | {rastreio} |",
         "",
         "## 1. Escopo / Consulta Técnica",

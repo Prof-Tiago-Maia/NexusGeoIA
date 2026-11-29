@@ -1592,8 +1592,7 @@ def _forcar_texto_no_excel(aba):
 def gerar_csv(tabela: dict) -> bytes:
     """CSV UTF-8 (com BOM), separador ``;`` e decimal com vírgula.
 
-    É o formato que o Excel em português abre com duplo clique e que o
-    QGIS importa diretamente como camada de texto delimitado. A
+    É o formato que o Excel em português abre com duplo clique. A
     neutralização de fórmulas vem de services.exportacao_segura e cobre
     =, +, -, @, tabulação, CR e LF.
     """
@@ -1610,6 +1609,30 @@ def gerar_csv(tabela: dict) -> bytes:
         df,
         separador=";",
         decimal=",",
+        codificacao="utf-8-sig",
+        terminador="\r\n",
+    )
+
+
+def gerar_csv_qgis(tabela: dict) -> bytes:
+    """CSV padrão QGIS (UTF-8 com BOM, separador ``,`` e decimal ``.``).
+
+    Preserva coordenadas decimais exatas para importação direta no QGIS
+    como camada de texto delimitado sem precisar marcar vírgula decimal.
+    """
+
+    df = tabela.get("df_limpo")
+
+    if df is None:
+        df = tabela.get("df_bruto")
+
+    if df is None:
+        return b""
+
+    return gerar_csv_seguro(
+        df,
+        separador=",",
+        decimal=".",
         codificacao="utf-8-sig",
         terminador="\r\n",
     )

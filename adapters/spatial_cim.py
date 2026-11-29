@@ -63,6 +63,150 @@ _ROTULOS_NIVEIS = (
 
 _NUMERO = re.compile(r"[-+]?\d+(?:[.,]\d+)?")
 
+# Padrões para coordenadas em Graus, Minutos e Segundos (GMS/DMS),
+# Graus e Minutos (DM) e Graus Decimais com indicador de hemisfério.
+_GMS_UNITARIO = re.compile(
+    r"^\s*(?P<hem_ini>[NSEWO])?\s*"
+    r"(?P<sinal>[-+])?\s*"
+    r"(?P<graus>\d{1,3})\s*(?:°|º|d|g)\s*"
+    r"(?:(?P<minutos>\d{1,2}(?:[.,]\d+)?)\s*(?:'|′|’|m)\s*)?"
+    r"(?:(?P<segundos>\d{1,2}(?:[.,]\d+)?)\s*(?:\"|″|”|''|s)\s*)?"
+    r"(?P<hem_fim>[NSEWO])?\s*$",
+    re.IGNORECASE,
+)
+
+_GMS_ESPACADO = re.compile(
+    r"^\s*(?P<hem_ini>[NSEWO])?\s*"
+    r"(?P<sinal>[-+])?\s*"
+    r"(?P<graus>\d{1,3})\s+"
+    r"(?P<minutos>\d{1,2}(?:[.,]\d+)?)"
+    r"(?:\s+(?P<segundos>\d{1,2}(?:[.,]\d+)?))?\s*"
+    r"(?P<hem_fim>[NSEWO])?\s*$",
+    re.IGNORECASE,
+)
+
+_DECIMAL_COM_HEMISFERIO = re.compile(
+    r"^\s*(?P<hem_ini>[NSEWO])?\s*"
+    r"(?P<valor>[-+]?\d+(?:[.,]\d+)?)\s*(?:°|º)?\s*"
+    r"(?P<hem_fim>[NSEWO])?\s*$",
+    re.IGNORECASE,
+)
+
+_PAR_GMS_SEPARADOR = re.compile(
+    r"([NSEWO]?\s*[-+]?\d{1,3}\s*(?:°|º|d|g)\s*"
+    r"(?:\d{1,2}(?:[.,]\d+)?\s*(?:'|′|’|m)\s*)?"
+    r"(?:\d{1,2}(?:[.,]\d+)?\s*(?:\"|″|”|''|s)\s*)?"
+    r"[NSEWO]?)",
+    re.IGNORECASE,
+)
+
+
+def _aplicar_hemisferio(valor, hem_ini, hem_fim):
+    """Aplica o sinal do hemisfério (S/W/O negativos; N/E/L positivos)."""
+
+    hem = (hem_fim or hem_ini or "").strip().upper()
+
+    if hem in {"S", "W", "O"}:
+        return -abs(valor)
+
+    if hem in {"N", "E", "L"}:
+        return abs(valor)
+
+    return valor
+
+
+def _parsear_gms(texto):
+    """Converte uma coordenada em GMS/DM ou decimal com hemisfério em float."""
+
+    for padrao in (_GMS_UNITARIO, _GMS_ESPACADO):
+        casamento = padrao.match(texto)
+
+        if casamento is None:
+            continue
+
+        # Se não há minutos, segundos nem hemisfério, não é GMS (pode ser
+        # decimal simples com símbolo °, tratado abaixo).
+        if (
+            casamento.group("minutos") is None
+            and casamento.group("segundos") is None
+            and not casamento.group("hem_ini")
+            and not casamento.group("hem_fim")
+        ):
+            continue
+
+        try:
+            graus = float(casamento.group("graus").replace(",", "."))
+            minutos = (
+                float(casamento.group("minutos").replace(",", "."))
+                if casamento.group("minutos") is not None
+                else 0.0
+            )
+            segundos = (
+                float(casamento.group("segundos").replace(",", "."))
+                if casamento.group("segundos") is not None
+                else 0.0
+            )
+        except ValueError:
+            return None
+
+        if minutos < 0 or minutos >= 60 or segundos < 0 or segundos >= 60:
+            return None
+
+        decimal = graus + (minutos / 60.0) + (segundos / 3600.0)
+
+        if casamento.group("sinal") == "-":
+            decimal = -decimal
+
+        decimal = _aplicar_hemisferio(
+            decimal,
+            casamento.group("hem_ini"),
+            casamento.group("hem_fim"),
+        )
+        return decimal if math.isfinite(decimal) else None
+
+    casamento_dec = _DECIMAL_COM_HEMISFERIO.match(texto)
+
+    if casamento_dec is not None and (
+        casamento_dec.group("hem_ini") or casamento_dec.group("hem_fim")
+    ):
+        try:
+            valor = float(casamento_dec.group("valor").replace(",", "."))
+        except ValueError:
+            return None
+
+        valor = _aplicar_hemisferio(
+            valor,
+            casamento_dec.group("hem_ini"),
+            casamento_dec.group("hem_fim"),
+        )
+        return valor if math.isfinite(valor) else None
+
+    return None
+
+
+def _separar_par_colado(texto):
+    """Separa um par de coordenadas colado em um único campo (ex.: GMS duplo)."""
+
+    if not isinstance(texto, str):
+        return None
+
+    limpo = texto.strip().replace("\u2212", "-")
+
+    if not limpo:
+        return None
+
+    partes_gms = [
+        m.group(1).strip()
+        for m in _PAR_GMS_SEPARADOR.finditer(limpo)
+        if m.group(1).strip()
+    ]
+
+    if len(partes_gms) == 2:
+        return partes_gms[0], partes_gms[1]
+
+    return None
+
+
 # Erros estáveis consumidos pela interface e pelos testes. Textos
 # visíveis ficam em utils/i18n.py; aqui só os códigos.
 ERRO_COORDENADA_AUSENTE = "coordenada_ausente"
@@ -74,7 +218,7 @@ ERRO_PACOTE_SEM_DADOS = "pacote_sem_dados"
 
 
 def _numero(valor):
-    """Converte número, string com vírgula ou texto solto em float."""
+    """Converte número, string decimal, GMS ou texto com hemisfério em float."""
 
     if isinstance(valor, bool) or valor is None:
         return None
@@ -87,6 +231,20 @@ def _numero(valor):
 
     if not texto:
         return None
+
+    # Tenta GMS / DM / decimal com hemisfério antes da extração genérica
+    # de número, evitando descartar minutos, segundos e sinais S/W.
+    gms = _parsear_gms(texto)
+
+    if gms is not None:
+        return gms
+
+    # Se o texto traz marcadores de GMS (°, ', ") mas falhou na validação
+    # (por exemplo, minutos >= 60), recusa em vez de truncar para o grau.
+    if any(simbolo in texto for simbolo in ("°", "º", "'", "′", "’", "\"", "″", "”")):
+        casamento_grau = _DECIMAL_COM_HEMISFERIO.match(texto)
+        if casamento_grau is None:
+            return None
 
     encontrado = _NUMERO.search(texto.replace(" ", ""))
 
@@ -163,6 +321,11 @@ def normalizar_coordenadas(lat, lon, rotulado=False):
     inválida; pares rotulados são recusados com
     ``ERRO_INVERSAO_INDEVIDA`` para não mascarar erro de entrada.
     """
+
+    if (lon is None or str(lon).strip() == "") and isinstance(lat, str):
+        par_colado = _separar_par_colado(lat)
+        if par_colado is not None:
+            lat, lon = par_colado
 
     latitude = _numero(lat)
     longitude = _numero(lon)
@@ -281,10 +444,28 @@ def hierarquia_cim(codigo=None, lat=None, lon=None):
     atual = base
 
     for rotulos, grade in _ROTULOS_NIVEIS:
-        centro_lat = atual["lat"]
-        centro_lon = atual["lon"]
-        linha = 0 if float(lat) >= centro_lat else 1
-        coluna = 0 if float(lon) < centro_lon else 1
+        n_linhas = len(grade)
+        n_colunas = len(grade[0])
+        lat_max = float(atual["lat_max"])
+        lat_min = float(atual["lat_min"])
+        lon_min = float(atual["lon_min"])
+        lon_max = float(atual["lon_max"])
+
+        # Linha 0 ao norte, crescendo para o sul.
+        if n_linhas == 2:
+            linha = 0 if float(lat) >= float(atual["lat"]) else 1
+        else:
+            frac_lat = (lat_max - float(lat)) / (lat_max - lat_min)
+            linha = min(max(int(frac_lat * n_linhas), 0), n_linhas - 1)
+
+        # Coluna 0 a oeste, crescendo para leste (2 colunas em 500k/250k/50k/25k;
+        # 3 colunas na grade 1:100.000 I..VI).
+        if n_colunas == 2:
+            coluna = 0 if float(lon) < float(atual["lon"]) else 1
+        else:
+            frac_lon = (float(lon) - lon_min) / (lon_max - lon_min)
+            coluna = min(max(int(frac_lon * n_colunas), 0), n_colunas - 1)
+
         rotulo = grade[linha][coluna]
         proximo = decodificar_folha_cim(f"{atual['codigo']}-{rotulo}")
 

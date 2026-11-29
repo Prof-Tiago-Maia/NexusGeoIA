@@ -1,6 +1,6 @@
-# NexusGeo IA · v1.0.0
+# 🌍 NexusGeo IA · v1.0.0
 
-**🌐 Language / Idioma:** [🇧🇷 Português (BR)](README.md) · [🇬🇧 English](README.en.md)
+> **🌐 Idioma / Language:** **🇧🇷 Português (BR) (`README.md`)** · [🇬🇧 English (`README.en.md`)](README.en.md) · **📖 Manuais Ilustrados:** [Manual do Usuário (PT-BR)](docs/MANUAL_USUARIO.md) · [User Guide (EN)](docs/USER_GUIDE.md)
 
 ![Versão](https://img.shields.io/badge/vers%C3%A3o-v1.0.0-blue)
 ![Licença](https://img.shields.io/badge/licen%C3%A7a-MIT-green)
@@ -19,6 +19,8 @@ interpretar coordenadas e folhas do Mapa Índice (CIM), extrair litologia de
 boletins de sondagem, gerar mapas espaciais e emitir pareceres técnicos em Word
 e Markdown — com governança epistêmica explícita (`OBSERVED`/`INFERRED` e
 `PASS`/`HOLD`/`FAIL`) e **inferência 100 % local** via Ollama.
+
+![NexusGeo IA — Workstation GIS Dark Mode (PT-BR)](docs/images/pt-br/01_workstation_home.png)
 
 > **Overview (EN).** NexusGeo IA v1.0.0 is an offline-first geoscience
 > workstation: a local LLM assistant (Ollama) that searches Brazilian and
@@ -104,7 +106,9 @@ modelo.
 - **Fallback automático** para `qwen3:4b` quando o modelo fine-tuned não está
   registrado, o Ollama está indisponível ou o usuário escolhe outro modelo.
 - **Workstation GIS Dark Mode (Fase D4):** tema escuro técnico, layout
-  adaptativo de três colunas e rastreabilidade epistêmica visual.
+  adaptativo de três colunas, rastreabilidade epistêmica visual e acesso
+  direto em 1 clique ao **Guia & Tutorial** bilíngue ilustrado (100 % offline,
+  inclusive no pacote portátil).
 - **Extração de sondagem/litologia (Fase D3b)** consolidada em
   `services/sondagem.py`, com validação de intervalos, sobreposição e lacuna.
 - **Catálogo de fontes por macrodomínio** na barra lateral, cobrindo Brasil,
@@ -519,6 +523,7 @@ NexusGeoIA_v1.0.0_Portatil/
 ├── setup_llm.py            # Configurador do modelo local oficial
 ├── prompts/                # System prompt base
 ├── .streamlit/             # Configuração da interface
+├── docs/                   # Manuais ilustrados (PT-BR e EN) e capturas
 ├── ui/                     # Módulos da interface modularizada
 ├── finetuning/             # Datasets, templates Modelfile e relatórios
 ├── PROTOCOLO_PESQUISA.md   # Protocolo de pesquisa e citação
@@ -788,6 +793,7 @@ NexusGeoIA/
 │   └── system_base.txt        # System prompt padrão editável
 ├── .streamlit/
 │   └── config.toml            # Tema Workstation GIS Dark Mode e servidor
+├── docs/                      # Manuais ilustrados (MANUAL_USUARIO.md, USER_GUIDE.md) e imagens
 ├── packaging/                 # PyInstaller e build portátil (scripts internos)
 ├── finetuning/                # Dataset, SFT, QLoRA, GGUF, benchmark e auditoria
 │   ├── datasets/              # v1 congelada, v2, split e SFT

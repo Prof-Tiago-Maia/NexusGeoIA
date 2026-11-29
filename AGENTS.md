@@ -6,7 +6,18 @@
 - Comunique-se, explique e escreva todos os comentários de código exclusivamente em Português do Brasil (pt-BR).
 
 ## Visão Geral do Projeto
-NexusGeo IA v1.0.0 (release estável): plataforma integrada de dados geocientíficos e IA local, em Python com interface Streamlit (`app.py`, `ui/`), orquestração (`core/`), serviços (`services/`), adaptadores de domínio (`adapters/`), modelo próprio (`finetuning/`, `models/`) e persistência SQLite em `data/nexusgeoia.db`. Consulta o acervo RIGeo (SGB), bases nacionais/internacionais e documentos locais (RAG), com LLM local via Ollama (`config.py`). `APP_NAME` e `APP_VERSION` ficam no topo de `config.py` e são a fonte única da verdade para interface, i18n, pareceres e empacotamento.
+NexusGeo IA v1.0.0 (release estável): plataforma integrada de dados geocientíficos e IA local, em Python com interface Streamlit (`app.py`, `ui/`), orquestração (`core/`), serviços (`services/`), adaptadores de domínio (`adapters/`), utilitários bilíngues (`utils/`), modelo próprio (`finetuning/`, `models/`) e persistência SQLite em `data/nexusgeoia.db`. Consulta o acervo RIGeo (SGB), bases nacionais/internacionais e documentos locais (RAG), com LLM local via Ollama (`config.py`). `APP_NAME` e `APP_VERSION` ficam no topo de `config.py` e são a fonte única da verdade para interface, i18n, pareceres e empacotamento.
+
+## Arquitetura Principal (Camadas e Módulos)
+| Camada | Diretório / Arquivos | Responsabilidade |
+| --- | --- | --- |
+| **Entrada e Configuração** | `app.py`, `config.py`, `launcher_desktop.py`, `setup_llm.py` | Interface Streamlit principal, fonte única de versão/diretórios/Ollama, ponto de entrada `--onedir` (`--self-test`) e registro/download do modelo local. |
+| **Orquestração (`core/`)** | `assistant.py`, `smart_router.py`, `source_router.py`, `prompt_manager.py`, `context_builder.py`, `governance.py`, `analytical_profiles.py` | Orquestração das fontes por toggles, classificação de intenção/filtros, montagem de contexto com orçamento de tokens, montagem de system prompt com perfis analíticos e validação do contrato epistêmico (`OBSERVED`/`INFERRED`, `PASS`/`HOLD`/`FAIL`). |
+| **Serviços (`services/`)** | `llm_service.py`, `rag_service.py`, `document_parser.py`, `table_extractor.py`, `external_api_service.py`, `spatial_parser.py`, `sondagem.py`, `exportacao_segura.py`, `report_generator.py`, `db_service.py`, `history_db.py`, `history_service.py`, `progress_service.py`, `geocoding_service.py`, `weather_service.py`, `glossario_bilingue.py` | Cliente Ollama/fallback, RAG documental + OCR + extração de tabelas, conectores nacionais/internacionais, parser espacial (decimal/GMS/CIM), grade De–Até de sondagem, exportação sanitizada, parecer `.docx`/`.md`, SQLite WAL/histórico transacional, progresso/cancelamento e glossário geológico PT-BR/EN (`database_service.py` é legado). |
+| **Utilitários (`utils/`)** | `i18n.py` | Fonte única de internacionalização PT-BR/EN (`TEXTOS_I18N`), helpers `t(...)`/`tf(...)`, mapas `PERFIS_EN`/`REGIOES_EN` e `instrucao_idioma_resposta(idioma)` para o LLM. |
+| **Interface (`ui/`)** | `sidebar.py`, `tab_chat.py`, `tab_spatial.py`, `tab_sondagem.py`, `workstation_layout.py`, `progresso_consulta.py`, `governanca.py` | Camada exclusiva de apresentação Streamlit (Workstation GIS Dark Mode D4, abas, progresso/cancelamento e renderização de selos de governança). |
+| **Adaptadores (`adapters/`)** | `spatial_cim.py` | Porta única para normalização de coordenadas, hierarquia de folhas CIM e pacote espacial offline. |
+| **Fine-Tuning e Empacotamento** | `finetuning/`, `packaging/`, `prompts/`, `docs/`, `tests/` | Avaliação comportamental isolada, QLoRA/GGUF (`DB_INTOCADO=True`), scripts PyInstaller/Inno Setup, system prompt base (`prompts/system_base.txt`), documentação oficial bilíngue ilustrada (`docs/`) e suíte de testes offline. |
 
 ## Persistência, Governança e Sondagem
 - **Banco principal:** `data/nexusgeoia.db`, em SQLite **WAL**, com sidecars `-wal`/`-shm`, `foreign_keys=ON` e `busy_timeout` de 30 s. O caminho é resolvido por `NEXUSGEO_DB_PATH` > `ASSISTENTE_DATA_DIR` > `config.DATA_DIR` e centralizado em `services/db_service.py` (schema, linhagem e cache espacial) e `services/history_db.py` (histórico transacional). `config.DB_PATH`/`database/` são o serviço legado de atendimentos, fora do fluxo principal: não os use como banco do aplicativo.
@@ -20,7 +31,9 @@ NexusGeo IA v1.0.0 (release estável): plataforma integrada de dados geocientíf
 - **Modelo padrão:** `nexusgeo-qwen3-4b-v2-q4`, fine-tuned por QLoRA sobre `Qwen3-4B` (4-bit NF4, dupla quantização, `r=8`, `alpha=16`, `seed=42`) e quantizado em GGUF `Q4_K_M` (~2,5 GB). O adaptador fica em `finetuning/adaptadores/nexusgeo-qwen3-4b-v2/`; os templates em `finetuning/Modelfile.nexusgeo-qwen3-4b-v2-q4`; o GGUF é procurado em `models/nexusgeo-qwen3-4b-v2-Q4_K_M.gguf` (ou no cache `D:\hf_cache`) e registrado por `setup_llm.py`/`ollama create`.
 - **Benchmark validado:** `split=teste` com 50 casos e `seed=42` — **62,00%** de acurácia, **100,00%** de conformidade de esquema JSON, **0,00%** de falha de parsing, `p50 = 2.681 ms` e `p95 = 2.994 ms`, contra **58,00%** de `qwen3:4b`. É avaliação comportamental, não factual.
 - **Fallback:** `services/llm_service.py` resolve `config_local.json` > `OLLAMA_MODEL` > `nexusgeo-qwen3-4b-v2-q4` (se registrado) > `qwen3:4b`; `PREFERRED_LOCAL_MODELS` e `modelo_padrao_do_sistema` concentram a regra. `setup_llm.py` aplica o fluxo único: modelo já registrado (grava `config_local.json` e encerra) > GGUF local (`ollama create`) > download do GGUF oficial dos GitHub Releases para `models/` > fallback técnico único `ollama pull qwen3:4b` em falha de rede.
-- **Workstation GIS Dark Mode (D4):** `.streamlit/config.toml` trava o tema escuro (`#0E1117` fundo, `#161B22` superfícies, `#00B4D8` primária, `#E6EDF3` texto). `ui/workstation_layout.py` decide entre o estado inicial limpo e a grade `[1.4, 4.6, 2.0]` quando há documento, mapa/folha CIM, tabela ativa ou evidência; o CSS de `app.py` mantém `OBSERVED` (`#2EA043`) e `INFERRED` (`#D29922`). A regra epistêmica continua em `core/governance.py`; a UI só renderiza selos, proporções e ranking de `evidence_id`.
+- **Workstation GIS Dark Mode (D4) e Chrome da Sidebar:** `.streamlit/config.toml` trava o tema escuro (`#0E1117` fundo, `#161B22` superfícies, `#00B4D8` primária, `#E6EDF3` texto). `ui/workstation_layout.py` decide entre o estado inicial limpo e a grade `[1.4, 4.6, 2.0]` quando há documento, mapa/folha CIM, tabela ativa ou evidência; o CSS de `app.py` mantém `OBSERVED` (`#2EA043`) e `INFERRED` (`#D29922`). A regra epistêmica continua em `core/governance.py`; a UI só renderiza selos, proporções e ranking de `evidence_id`. No CSS global de `app.py`, **nunca** oculte `[data-testid="stToolbar"]` com `display: none !important;` porque `[data-testid="stExpandSidebarButton"]` reside dentro dela no Streamlit atual: mantenha `[data-testid="stToolbar"]` transparente e `pointer-events: none`, oculte apenas `#MainMenu`, `[data-testid="stToolbarActions"]`, `[data-testid="stDeployButton"]`, `[data-testid="stAppDeployButton"]`, `[data-testid="stStatusWidget"]` e `[data-testid="stDecoration"]`, e force `display: flex`, `visibility: visible` e `pointer-events: auto` em `[data-testid="stExpandSidebarButton"]` e `[data-testid="stSidebarCollapseButton"]`.
+- **Documentação Oficial Bilíngue Ilustrada (`docs/`) e Modal Offline:** `docs/MANUAL_USUARIO.md` (PT-BR, referenciando `images/pt-br/*.png`) e `docs/USER_GUIDE.md` (EN, referenciando `images/en/*.png`) formam a documentação oficial de uso. A barra lateral expõe `:material/menu_book: Guia & Tutorial` / `Guide & Tutorial` acima de `Motor & System Prompt`, abrindo `@st.dialog(..., width="large")` com download `.md` e conversão das imagens locais para data URIs Base64 via `ui/sidebar.py` (`carregar_manual_ilustrado`), garantindo exibição 100% offline inclusive no pacote portátil (`packaging/assistente.spec` e `packaging/build_portatil.ps1` empacotam `docs/`).
+- **Guarda `PYTEST_CURRENT_TEST` no boot do Ollama:** `_garantir_ollama_dinamico()` em `app.py` retorna cedo (`return False, "pytest"`) quando `PYTEST_CURRENT_TEST` está definida, evitando tentativas de auto-start ou conexão ao Ollama durante execuções de `pytest`/`AppTest`.
 
 ## Pacote de Avaliação Comportamental (`finetuning/`)
 - **Escopo:** prepara, treina e mede o comportamento do SLM local — roteamento de workflow/intenção, extração De–Até e governança —, não memorização factual. A **avaliação** é isolada do fluxo de produção: não é importada por `app.py` nem por `ui/` e não abre `data/nexusgeoia.db`. O **treino QLoRA** e a geração do GGUF existem como scripts sob demanda (`treinar_lora.py`, `gerar_modelfile.py`), nunca rodam nos testes e produzem o adaptador em `finetuning/adaptadores/nexusgeo-qwen3-4b-v2/`.
@@ -56,13 +69,39 @@ Regras:
 - **Nunca** acione `dist\NexusGeoIA\NexusGeoIA.exe` manualmente no terminal do agente (nem com `--com-executavel`, nem por duplo clique): o aplicativo é desktop e não termina sozinho. A única execução permitida do binário é a etapa automática e headless do `packaging\smoke_exe.py` dentro do `build_portatil.ps1`. A validação interativa do `.exe` (primeira execução, `--setup-modelo`, `.zip` extraído) é responsabilidade do usuário no terminal nativo do Windows.
 
 ## Ambiente e Comandos (Windows PowerShell)
-- Interpretador Python obrigatório: `.\.venv\Scripts\python.exe`
-- Instalar novas dependências: `.\.venv\Scripts\python.exe -m pip install -r requirements.txt`
-- Criar a tabela do banco SQLite: `.\.venv\Scripts\python.exe -c "from database.init_db import inicializar_banco; inicializar_banco()"`
-- Executar interface web Streamlit: `.\.venv\Scripts\python.exe -m streamlit run app.py`
-- Executar testes offline (unittest + AppTest, sem navegador): `.\.venv\Scripts\python.exe -m unittest discover -s tests -v`
-- Auditar o pacote de fine-tuning (dataset, split e guarda do banco): `.\.venv\Scripts\python.exe -m finetuning.auditoria`
-- Executar os testes do fine-tuning (offline, sem Ollama): `.\.venv\Scripts\python.exe -m unittest tests.test_finetuning_dataset tests.test_finetuning_split tests.test_finetuning_idempotencia tests.test_finetuning_benchmark tests.test_finetuning_sft -v`
+- **Interpretador Python obrigatório:** `.\.venv\Scripts\python.exe` (ambiente validado em Python 3.14.x; compatível com Python 3.13/3.14 no Windows x64).
+- **Setup do ambiente virtual do zero:**
+  ```powershell
+  python -m venv .venv
+  .\.venv\Scripts\Activate.ps1
+  .\.venv\Scripts\python.exe -m pip install --upgrade pip
+  .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+  .\.venv\Scripts\python.exe setup_llm.py
+  ```
+- **Instalar/atualizar dependências:** `.\.venv\Scripts\python.exe -m pip install -r requirements.txt`
+- **Executar interface web Streamlit (`app.py`):**
+  ```powershell
+  .\.venv\Scripts\python.exe -m streamlit run app.py
+  ```
+  Abre por padrão em `http://localhost:8501` com tema escuro fixado em `.streamlit/config.toml`.
+- **Criar a tabela do banco legado (fora do fluxo principal):** `.\.venv\Scripts\python.exe -c "from database.init_db import inicializar_banco; inicializar_banco()"`
+- **Executar testes offline com `pytest` (sem rede, sem Ollama, com guarda `DB_INTOCADO=True`):**
+  ```powershell
+  # Suíte completa (777 testes coletados)
+  .\.venv\Scripts\python.exe -m pytest -q
+  .\.venv\Scripts\python.exe -m pytest -v
+
+  # Recortes temáticos úteis para agentes
+  .\.venv\Scripts\python.exe -m pytest tests/test_i18n.py tests/test_idioma_assistente.py tests/test_idioma_apptest.py -v
+  .\.venv\Scripts\python.exe -m pytest tests/test_packaging_offline.py -v
+  .\.venv\Scripts\python.exe -m pytest tests/test_finetuning_dataset.py tests/test_finetuning_split.py tests/test_finetuning_idempotencia.py tests/test_finetuning_benchmark.py tests/test_finetuning_sft.py -v
+
+  # Recorte unitário (sem AppTest — útil em sandboxes Windows onde o runtime do Streamlit bloqueia)
+  .\.venv\Scripts\python.exe -m pytest -q --ignore=tests/test_idioma_apptest.py --ignore=tests/test_interface_internacional_apptest.py --ignore=tests/test_ui_governanca.py --ignore=tests/test_ui_sondagem_idempotente.py --ignore=tests/test_ui_tab_chat.py --ignore=tests/test_ui_tab_sondagem.py --ignore=tests/test_ui_tab_spatial.py --ignore=tests/test_workstation_layout.py -k "not AppTest"
+  ```
+- **Executar testes offline com `unittest` (caminho canônico equivalente):** `.\.venv\Scripts\python.exe -m unittest discover -s tests -p "test_*.py" -v`
+- **Auditar o pacote de fine-tuning (dataset, split e guarda do banco):** `.\.venv\Scripts\python.exe -m finetuning.auditoria`
+- **Executar os testes do fine-tuning (offline, sem Ollama, via `unittest`):** `.\.venv\Scripts\python.exe -m unittest tests.test_finetuning_dataset tests.test_finetuning_split tests.test_finetuning_idempotencia tests.test_finetuning_benchmark tests.test_finetuning_sft -v`
 
 ### Ambiente, Empacotamento e Testes — Validação Nativa
 
@@ -96,7 +135,7 @@ Regras:
 
 Estas regras são **obrigatórias para todas as sessões futuras** e têm precedência sobre atalhos de implementação. Qualquer exceção precisa ser justificada explicitamente na resposta e aprovada antes de ser aplicada.
 
-- **Internacionalização estrita (`i18n`):** nunca deixe textos de interface, mensagens de erro, labels, placeholders, avisos, títulos de relatórios ou textos de parecer *hardcoded* fora de `utils/i18n.py`. Todo texto visível deve existir em `TEXTOS_I18N` nos **dois** idiomas (`"pt"` e `"en"`) e ser consumido por `t(...)`/`tf(...)`; exceções são apenas nomes próprios, códigos técnicos, citações e conteúdo retornado por fontes externas. Ao criar uma chave nova, adicione PT-BR e EN na mesma alteração e valide com `tests/test_i18n.py`, `tests/test_idioma_assistente.py` e `tests/test_idioma_apptest.py`.
+- **Internacionalização estrita (`i18n`) e paridade documental (`README.md` / `README.en.md`):** nunca deixe textos de interface, mensagens de erro, labels, placeholders, avisos, títulos de relatórios ou textos de parecer *hardcoded* fora de `utils/i18n.py`. Todo texto visível deve existir em `TEXTOS_I18N` nos **dois** idiomas (`"pt"` e `"en"`) e ser consumido por `t(...)`/`tf(...)`; exceções são apenas nomes próprios, códigos técnicos, citações e conteúdo retornado por fontes externas. Ao criar uma chave nova, adicione PT-BR e EN na mesma alteração e valide com `tests/test_i18n.py`, `tests/test_idioma_assistente.py` e `tests/test_idioma_apptest.py`. Da mesma forma, mantenha **`README.md` (PT-BR)** e **`README.en.md` (EN)** estritamente sincronizados em estrutura, comandos, métricas, arquitetura e versão (`APP_VERSION`), preservando o link de alternância de idioma no topo de ambos.
 - **Ambiente alvo:** mantenha **100% de compatibilidade com Python 3.14** e execução nativa no **Windows** (PowerShell/cmd), sem depender de WSL2, Linux, Docker ou containers. Não introduza APIs removidas, dependências exclusivas de POSIX nem caminhos com barras invertidas fora de strings de plataforma; valide imports e testes com `.\.venv\Scripts\python.exe` (Python 3.14.x).
 - **Prevenção de `MAX_PATH` no Windows:** não crie subdiretórios aninhados desnecessários nem caminhos longos que comprometam o empacotamento portátil, a extração do `.zip` pelo Explorer ou o PyInstaller/Inno Setup. Prefira nomes curtos e estáveis; ao limpar diretórios profundos, use o fallback com `\\?\` já presente em `packaging/build_portatil.ps1`. O build avisa quando o caminho base passa de 100 caracteres e quando a pasta de trabalho do PyInstaller passa de 180; o `packaging/assistente.spec` filtra `__pycache__`, `tests` e segredos do bundle antes de compactar. O pacote portátil deve continuar extraível e executável em Windows x64.
 - **Fine-tuning isolado e banco intocado:** o pacote `finetuning/` não pode importar `streamlit`, `sqlite3`, `database` ou os serviços de persistência, nem abrir `data/nexusgeoia.db`. A única leitura permitida do banco é a guarda SHA-256 de `finetuning/seguranca.py`, que deve terminar com `DB_INTOCADO=True`. Benchmarks com Ollama só rodam por pedido explícito do usuário; a auditoria e os testes offline não dependem dele.

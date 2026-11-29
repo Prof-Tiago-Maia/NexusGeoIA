@@ -45,7 +45,6 @@ LIMITE_HISTORICO = 8
 PREFERRED_LOCAL_MODELS = (
     "nexusgeo-qwen3-4b-v2-q4",
     "nexusgeo-qwen3-4b-v2",
-    "qwen3:4b",
 )
 
 # Tempo limite (em segundos) da consulta a /api/tags usada na resolução
@@ -791,7 +790,7 @@ def _escolher_modelo_preferido(instalados, configured_model=None):
         if _nome_base_modelo(candidato) in bases_instaladas:
             return candidato
 
-    return "qwen3:4b"
+    return "nexusgeo-qwen3-4b-v2-q4"
 
 
 def resolve_default_ollama_model(
@@ -969,6 +968,50 @@ def _fechar_fluxo(fluxo):
             pass
 
 
+def _erro_conexao_ollama(erro):
+    """Identifica falhas de conexão local com o servidor Ollama."""
+
+    if isinstance(erro, ConnectionError):
+        return True
+
+    nome = type(erro).__name__.lower()
+    return nome in {"connecterror", "connectionerror", "connecttimeout"}
+
+
+def _em_modo_teste():
+    """Indica execução sob suíte de testes automatizados."""
+
+    return os.getenv("NEXUSGEO_TEST_MODE", "").strip().lower() in {
+        "1",
+        "true",
+        "sim",
+        "yes",
+        "on",
+    }
+
+
+def _abrir_fluxo_chat(argumentos, cancelamento=None):
+    """Abre o stream (ou resposta única) com auto-start sob demanda em falha."""
+
+    for tentativa in range(2):
+        try:
+            try:
+                return cliente.chat(stream=True, **argumentos), True
+            except TypeError:
+                verificar_cancelamento(cancelamento, ETAPA_LLM)
+                return cliente.chat(**argumentos), False
+        except Exception as erro:  # noqa: BLE001
+            if (
+                tentativa == 0
+                and _erro_conexao_ollama(erro)
+                and not _em_modo_teste()
+                and garantir_ollama_ativo()
+            ):
+                verificar_cancelamento(cancelamento, ETAPA_LLM)
+                continue
+            raise
+
+
 def gerar_resposta(
     pergunta,
     dados=None,
@@ -1051,16 +1094,10 @@ def gerar_resposta(
     ultimo_relato = 0.0
 
     try:
-        try:
-            # Streaming habilitado: o primeiro token chega assim que o
-            # Ollama o produz, e o cancelamento pode fechar o stream sem
-            # esperar o fim da geração.
-            fluxo = cliente.chat(stream=True, **argumentos)
-        except TypeError:
-            # Cliente ou dublê antigo sem o parâmetro stream=True.
-            verificar_cancelamento(cancelamento, ETAPA_LLM)
-            resposta = cliente.chat(**argumentos)
-            return _extrair_conteudo(resposta)
+        fluxo, em_stream = _abrir_fluxo_chat(argumentos, cancelamento)
+
+        if not em_stream:
+            return _extrair_conteudo(fluxo)
 
         if isinstance(fluxo, dict) or not hasattr(fluxo, "__iter__"):
             return _extrair_conteudo(fluxo)

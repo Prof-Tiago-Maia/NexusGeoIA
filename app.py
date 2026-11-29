@@ -153,6 +153,7 @@ from services.table_extractor import (
     consolidar_dados_sessao,
     extrair_tabelas_documento,
     gerar_csv,
+    gerar_csv_qgis,
     gerar_excel,
     nome_arquivo_tabela,
 )
@@ -492,29 +493,66 @@ CSS_INTERFACE = f"""
 
 /* 1. Chrome do Streamlit ------------------------------------------------ */
 
-/* O botão de publicar (``Deploy``) é o ÚNICO item do chrome que sai da
-   barra superior: o fluxo é local e não há deploy a fazer. Todo o resto
-   (menu ``⋮``, botão ``Parar`` e ações nativas) permanece visível e
-   clicável, e é traduzido por ``_traduzir_interface_streamlit()``. */
+/* A barra de ferramentas (``stToolbar``) hospeda o botão de reabrir a
+   barra lateral (``stExpandSidebarButton``) nas versões atuais do
+   Streamlit. Mantemos o contêiner transparente e não bloqueante
+   (``pointer-events: none``), ocultando apenas os controles de deploy,
+   menu e status, para o botão de expandir permanecer sempre acessível. */
+[data-testid="stToolbar"] {{
+    background: transparent !important;
+    right: 0 !important;
+    left: 0 !important;
+    pointer-events: none !important;
+}}
+
+#MainMenu,
+[data-testid="stToolbarActions"],
+[data-testid="stDeployButton"],
+[data-testid="stAppDeployButton"],
 .stDeployButton,
-[data-testid="stAppDeployButton"] {{
+[data-testid="stStatusWidget"],
+[data-testid="stDecoration"] {{
     display: none !important;
 }}
 
-/* Trava de visibilidade do chrome. O ``toolbarMode = "auto"`` do
-   ``.streamlit/config.toml`` garante que o Streamlit renderize a barra;
-   estas regras apenas impedem que qualquer estilo do tema (ou um
-   ``data-testid`` reaproveitado por outra versão) recolha o menu
-   principal, as ações da barra ou o botão ``Parar``. Nada aqui usa
-   ``display: none`` nem ``visibility: hidden``. */
-[data-testid="stToolbar"],
-[data-testid="stToolbarActions"],
-[data-testid="stMainMenu"],
-#MainMenu {{
-    visibility: visible !important;
+.flag-svg-active svg {{
+    border: 1.5px solid #00B4D8 !important;
+    box-shadow: 0 0 8px rgba(0, 180, 216, 0.45);
+}}
+
+[data-testid="stSidebar"] {{
+    background-color: #11151C !important;
+    border-right: 1px solid #262C36 !important;
+}}
+
+[data-testid="stAppViewContainer"] > .main {{
+    background-color: #161B22 !important;
+}}
+
+[data-testid="stSidebar"] [data-testid="stVerticalBlock"] {{
+    gap: 0.38rem !important;
+}}
+
+[data-testid="stMainBlockContainer"],
+.block-container {{
+    padding-top: 0.75rem !important;
+}}
+
+[data-testid="stExpandSidebarButton"],
+[data-testid="stSidebarCollapseButton"] {{
     display: flex !important;
-    align-items: center;
-    opacity: 1 !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+}}
+
+[data-testid="stSidebar"] [data-testid="stPills"] button[aria-pressed="true"] {{
+    border-color: #2EA043 !important;
+    background-color: rgba(46, 160, 67, 0.16) !important;
+    color: #3FB950 !important;
+}}
+
+code, pre, .badge-tecnico, .badge-modelo, .badge-cim {{
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
 }}
 
 /* A barra superior permanece na árvore (é ali que ficam o menu ``⋮``, o
@@ -523,26 +561,18 @@ CSS_INTERFACE = f"""
    continua visível atrás dela. A altura acompanha o padding-top do
    conteúdo abaixo. */
 header[data-testid="stHeader"] {{
-    height: 2.875rem;
-    min-height: 2.875rem;
-    background: transparent;
-    box-shadow: none;
-    border-bottom: 0;
+    height: 0 !important;
+    min-height: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    border-bottom: 0 !important;
     pointer-events: none;
-    visibility: visible !important;
 }}
 
-/* Só a barra de ferramentas (onde ficam o menu ``⋮`` e o botão ``Parar``)
-   continua clicável. */
-[data-testid="stToolbar"] {{
-    pointer-events: auto;
-}}
-
-/* Topo e base do conteúdo principal mais compactos. O topo é igual à
-   altura da barra superior para o conteúdo não ficar por baixo dela. */
+/* Topo e base do conteúdo principal mais compactos. */
 [data-testid="stMainBlockContainer"],
 .block-container {{
-    padding-top: 2.875rem !important;
+    padding-top: 0.75rem !important;
     padding-bottom: 2.5rem !important;
 }}
 
@@ -1274,6 +1304,53 @@ st.set_page_config(
     layout="wide"
 )
 
+st.markdown(
+    """
+<style>
+/* 1. Barra Superior & Topo Encostado */
+[data-testid="stToolbar"] {
+    background: transparent !important;
+    right: 0 !important;
+    left: 0 !important;
+    pointer-events: none !important;
+}
+#MainMenu, [data-testid="stToolbarActions"], [data-testid="stDeployButton"], [data-testid="stAppDeployButton"], [data-testid="stStatusWidget"], [data-testid="stDecoration"] {
+    display: none !important;
+}
+header[data-testid="stHeader"] {
+    background: transparent !important;
+    height: 2.2rem !important;
+    min-height: 2.2rem !important;
+    pointer-events: none !important;
+}
+[data-testid="stExpandSidebarButton"], [data-testid="stSidebarCollapseButton"] {
+    display: flex !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+}
+[data-testid="stAppViewContainer"] > .main .block-container, [data-testid="stMainBlockContainer"] {
+    padding-top: 0.75rem !important;
+    margin-top: 0 !important;
+}
+
+/* 2. Paleta Workstation de Alto Contraste */
+[data-testid="stSidebar"] {
+    background-color: #11151C !important;
+    border-right: 1px solid #262C36 !important;
+}
+[data-testid="stAppViewContainer"], [data-testid="stMain"] {
+    background-color: #161B22 !important;
+}
+
+/* 3. Tipografia Monospace */
+code, pre, .badge-tecnico, .badge-modelo, .badge-cim {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+}
+</style>
+""",
+    unsafe_allow_html=True,
+)
+
 st.html(CSS_INTERFACE)
 
 # A tradução DOM do chrome nativo do Streamlit é aplicada apenas em
@@ -1619,20 +1696,57 @@ def _gerar_titulo_conversa():
 
 
 
+def _em_modo_teste():
+    """Indica se o app está sob testes automatizados (sem auto-start real)."""
+
+    return os.getenv("NEXUSGEO_TEST_MODE", "").strip().lower() in {
+        "1",
+        "true",
+        "sim",
+        "yes",
+        "on",
+    }
+
+
+def _garantir_ollama_dinamico(cooldown_s=15.0):
+    """Tenta subir o Ollama dinamicamente quando ele cair após o boot.
+
+    O ``@st.cache_resource`` original executava uma única vez na vida do
+    servidor Streamlit; se o ``ollama.exe`` fosse encerrado depois, um
+    reload (F5) encontrava o cache já preenchido e ficava offline. Esta
+    função aplica um cooldown curto por sessão para acionar
+    ``garantir_ollama_ativo()`` automaticamente quando o serviço estiver
+    fora do ar, limpando o cache de status caso a subida tenha êxito.
+    """
+
+    if os.getenv("PYTEST_CURRENT_TEST"):
+        return False, "pytest"
+
+    online, detalhe = _verificar_conexao_ollama(OLLAMA_HOST)
+
+    if online or _em_modo_teste():
+        return online, detalhe
+
+    agora = time.monotonic()
+    ultima = float(
+        st.session_state.get("ollama_ultima_tentativa_auto_start") or 0.0
+    )
+
+    if (agora - ultima) < float(cooldown_s):
+        return online, detalhe
+
+    st.session_state["ollama_ultima_tentativa_auto_start"] = agora
+
+    if garantir_ollama_ativo():
+        _verificar_conexao_ollama.clear()
+        return _verificar_conexao_ollama(OLLAMA_HOST)
+
+    return _verificar_conexao_ollama(OLLAMA_HOST)
+
+
 @st.cache_resource(show_spinner=t("spinner_ollama"))
 def _iniciar_ollama():
-    """Sobe o Ollama uma única vez, quando o app é carregado.
-
-    O ``st.cache_resource`` mantém o resultado entre reruns e sessões,
-    então a verificação (e o eventual ``ollama serve``) acontece só no
-    primeiro carregamento do servidor. O retorno é o booleano devolvido
-    por ``garantir_ollama_ativo`` e não é usado diretamente: o badge
-    abaixo continua consultando o estado real do serviço.
-
-    O texto do spinner é resolvido por ``t("spinner_ollama")`` no
-    decorador, que é reavaliado a cada execução do script — depois do
-    ``setdefault`` do idioma —, então ele já sai no idioma ativo.
-    """
+    """Sobe o Ollama no primeiro carregamento do servidor."""
 
     return garantir_ollama_ativo()
 
@@ -1670,6 +1784,11 @@ def _verificar_conexao_ollama(host):
     return True, f"{url} respondeu (versão {versao or 'não informada'})."
 
 
+# Se o Ollama foi encerrado após o boot inicial, tenta reiniciá-lo de forma
+# automática e transparente antes de desenhar a barra lateral e os modelos.
+_garantir_ollama_dinamico()
+
+
 @st.fragment(run_every=INTERVALO_STATUS_OLLAMA)
 def _badge_status_ollama():
     """Badge com o estado atual da conexão com o Ollama local.
@@ -1678,7 +1797,7 @@ def _badge_status_ollama():
     reflete o estado do servidor sem exigir recarregar a página.
     """
 
-    online, detalhe = _verificar_conexao_ollama(OLLAMA_HOST)
+    online, detalhe = _garantir_ollama_dinamico()
 
     if online:
         st.badge(
@@ -1742,6 +1861,18 @@ def _renderizar_guia_rapido():
 
         st.space("small")
         st.caption(f"💡 {t('guia_dica')}")
+
+        st.space("small")
+        col_c1, col_c2, col_c3 = st.columns(3, gap="small")
+        for _col, _idx in ((col_c1, 1), (col_c2, 2), (col_c3, 3)):
+            with _col:
+                if st.button(
+                    t(f"chip_{_idx}_rotulo"),
+                    key=f"chip_exemplo_{_idx}",
+                    use_container_width=True,
+                ):
+                    st.session_state["_pergunta_chip_pendente"] = t(f"chip_{_idx}_prompt")
+                    st.rerun()
 
 
 @st.cache_data(show_spinner=False, ttl="30m", max_entries=200)
@@ -2887,12 +3018,32 @@ def _renderizar_mapa_espacial(feicoes, chave):
             ],
         })
 
+        lats = df_mapa["lat"].tolist()
+        lons = df_mapa["lon"].tolist()
+        amplitude = max(
+            max(lats) - min(lats),
+            max(lons) - min(lons),
+        )
+        if amplitude <= 0.15:
+            zoom_mapa = 10
+        elif amplitude <= 0.8:
+            zoom_mapa = 8
+        elif amplitude <= 3.0:
+            zoom_mapa = 6
+        elif amplitude <= 8.0:
+            zoom_mapa = 4
+        elif amplitude <= 18.0:
+            zoom_mapa = 3
+        else:
+            zoom_mapa = 2
+
         st.map(
             df_mapa,
             latitude="lat",
             longitude="lon",
             color="cor_hex",
             size=60,
+            zoom=zoom_mapa,
             height=420,
             alt=tf("mapa_alt", n=len(filtradas)),
         )
@@ -3490,7 +3641,8 @@ def _parecer_docx_cache(
     resposta,
     metadados_json,
     perfil_analitico,
-    feicoes_json
+    feicoes_json,
+    governanca_json="",
 ):
     """Gera o .docx uma única vez por conteúdo e o reutiliza nos reruns.
 
@@ -3501,6 +3653,7 @@ def _parecer_docx_cache(
 
     metadados = json.loads(metadados_json) if metadados_json else []
     feicoes = json.loads(feicoes_json) if feicoes_json else []
+    governanca = json.loads(governanca_json) if governanca_json else None
 
     return gerar_parecer_docx(
         pergunta,
@@ -3508,7 +3661,8 @@ def _parecer_docx_cache(
         metadados,
         perfil_analitico,
         feicoes or None,
-        None
+        None,
+        governanca=governanca,
     )
 
 
@@ -3550,6 +3704,14 @@ def _renderizar_exportacao_parecer(mensagem, pergunta, chave):
 
     coluna_docx, coluna_md = st.columns(2, gap="small")
 
+    governanca = mensagem.get("governanca")
+    governanca_json = json.dumps(
+        governanca or {},
+        ensure_ascii=False,
+        sort_keys=True,
+        default=str,
+    )
+
     with coluna_docx:
         try:
             conteudo_docx = _parecer_docx_cache(
@@ -3567,7 +3729,8 @@ def _renderizar_exportacao_parecer(mensagem, pergunta, chave):
                     ensure_ascii=False,
                     sort_keys=True,
                     default=str
-                )
+                ),
+                governanca_json,
             )
         except RelatorioError as erro:
             st.warning(str(erro), title=t("word_indisponivel"))
@@ -3596,7 +3759,8 @@ def _renderizar_exportacao_parecer(mensagem, pergunta, chave):
                 metadados,
                 perfil,
                 feicoes or None,
-                None
+                None,
+                governanca=governanca,
             )
         except Exception as erro:
             print("Falha ao gerar o parecer .md:", repr(erro))
@@ -4198,9 +4362,21 @@ def _renderizar_exportacao_dados(tabela, df_limpo, df_bruto, indice):
 
     st.caption(t("exportacao_caption"))
 
-    colunas = st.columns(2)
+    colunas = st.columns(3)
 
     with colunas[0]:
+        st.download_button(
+            t("baixar_csv_qgis"),
+            data=gerar_csv_qgis(tabela_exportavel),
+            file_name=nome_arquivo_tabela(tabela_exportavel, "csv"),
+            mime="text/csv",
+            icon=":material/download:",
+            width="stretch",
+            key=f"dados_csv_qgis_{chave}",
+            help=t("ajuda_csv_qgis_dados"),
+        )
+
+    with colunas[1]:
         st.download_button(
             t("baixar_csv"),
             data=gerar_csv(tabela_exportavel),
@@ -4212,7 +4388,7 @@ def _renderizar_exportacao_dados(tabela, df_limpo, df_bruto, indice):
             help=t("ajuda_csv_dados"),
         )
 
-    with colunas[1]:
+    with colunas[2]:
         try:
             conteudo_excel = gerar_excel(tabela_exportavel)
         except Exception as erro:
@@ -4251,6 +4427,10 @@ def _renderizar_painel_dados(documentos):
     )
 
     if not documentos and not metadados_sessao:
+        st.info(
+            t("dados_sem_tabelas"),
+            icon=":material/grid_off:",
+        )
         return
 
     painel = st.expander(
@@ -4286,7 +4466,7 @@ def _renderizar_painel_dados(documentos):
         if not tabelas:
             st.info(
                 t("dados_sem_tabelas"),
-                icon=":material/table_off:",
+                icon=":material/grid_off:",
             )
             return
 
@@ -4533,8 +4713,7 @@ if (
     del st.session_state["modelo_ollama"]
 
 # O padrão preferencial é o modelo fine-tuned local
-# (nexusgeo-qwen3-4b-v2-q4) quando instalado; sem ele, cai para o
-# modelo configurado (qwen3:4b como fallback silencioso).
+# (nexusgeo-qwen3-4b-v2-q4).
 modelo_padrao_interface = modelo_padrao_do_sistema(
     consultar_ollama=False
 )
@@ -4582,255 +4761,106 @@ with st.sidebar:
     # booleano alimenta a barra lateral e o cartão "Governança & Motor"
     # da coluna de rastreabilidade (Fase D4).
     _ollama_online = _verificar_conexao_ollama(OLLAMA_HOST)[0]
+    _fontes_externas_sidebar = any(
+        st.session_state.get(chave, CONECTORES_POR_CHAVE[chave]["padrao"])
+        for chave in CONECTORES_POR_CHAVE
+    )
 
     ui_sidebar.renderizar_indicadores(
         modelo=st.session_state.get("modelo_ollama", modelo_padrao_interface),
         ollama_online=_ollama_online,
         roteamento=_roteamento_status,
+        fontes_externas_ativas=_fontes_externas_sidebar,
     )
 
     st.divider()
 
-    # -- 1. Base de documentos (Upload) ----------------------------------
-    # A seção começa logo após o seletor de idioma: o antigo cabeçalho
-    # "Conversa atual: ..." saiu, porque repetia a conversa aberta
-    # (destacada na lista de histórico) e consumia a primeira linha da
-    # barra lateral. O botão "Novo Chat" vive no rodapé da área
-    # principal, ao lado do campo de mensagem.
-    st.subheader(t("secao_documentos"))
-    st.caption(t("texto_documentos"))
+    # -- Modo de análise no topo fixo da sidebar -------------------------
+    if erro_prompt_base:
+        st.error(erro_prompt_base)
 
-    if not document_parser.ocr_disponivel():
-        st.caption(t("ocr_indisponivel"))
-
-    arquivos_enviados = st.file_uploader(
-        t("rotulo_upload"),
-        type=["txt", "md", "pdf"],
-        accept_multiple_files=True,
-        label_visibility="collapsed"
+    perfis_disponiveis = list(PERFIS_ANALITICOS)
+    perfil_sessao = st.session_state.get(
+        "perfil_analitico",
+        PERFIL_PADRAO,
     )
-
-    if arquivos_enviados and st.button(
-        t("botao_salvar_documentos"),
-        width="stretch"
-    ):
-        salvos = []
-        # Arquivos recusados por falta de texto útil (PDF escaneado sem
-        # imagem legível, arquivo vazio): cada um vira um aviso explícito,
-        # para o usuário não achar que um arquivo sem texto foi indexado.
-        sem_texto = []
-        # Falhas que não são de conteúdo (dependência ausente, nome
-        # inválido): aparecem como erro, fora do status de progresso.
-        sem_conversao = []
-        total_arquivos = len(arquivos_enviados)
-
-        with st.status(
-            t("status_convertendo"),
-            expanded=True
-        ) as status:
-            barra = st.progress(
-                0.0,
-                text=tf(
-                    "progresso_convertidos",
-                    feitos=0,
-                    total=total_arquivos,
-                )
-            )
-
-            for indice, arquivo in enumerate(arquivos_enviados, start=1):
-                st.write(f"**{arquivo.name}**")
-
-                def ao_progredir(
-                    fracao,
-                    texto,
-                    indice=indice,
-                    nome=arquivo.name,
-                ):
-                    """Atualiza a barra enquanto as páginas são lidas."""
-
-                    progresso = (
-                        (indice - 1) + max(0.0, min(1.0, fracao))
-                    ) / total_arquivos
-
-                    barra.progress(
-                        min(1.0, progresso),
-                        text=f"{nome} · {texto}",
-                    )
-
-                try:
-                    documento = salvar_documento(
-                        arquivo.name,
-                        arquivo.getvalue(),
-                        ao_progredir=ao_progredir,
-                    )
-                except DocumentoInvalidoError as erro:
-                    avaliacao = getattr(erro, "avaliacao", None)
-
-                    if avaliacao and not avaliacao.get("valido"):
-                        sem_texto.append({
-                            "documento": arquivo.name,
-                            "mensagem": str(erro),
-                        })
-                    else:
-                        sem_conversao.append({
-                            "documento": arquivo.name,
-                            "mensagem": str(erro),
-                        })
-                    continue
-
-                salvos.append(documento)
-
-                detalhe = tf(
-                    "detalhe_paginas",
-                    paginas=documento.paginas,
-                )
-
-                if documento.paginas_ocr:
-                    detalhe += tf(
-                        "detalhe_ocr",
-                        paginas=documento.paginas_ocr,
-                    )
-
-                if documento.do_cache:
-                    detalhe += t("detalhe_cache")
-
-                st.caption(f"{detalhe}.")
-
-            barra.progress(
-                1.0,
-                text=tf(
-                    "progresso_processados",
-                    total=total_arquivos,
-                )
-            )
-
-        # ``status.update`` fica fora do bloco: dentro do ``with`` o
-        # Streamlit força o estado "complete" ao sair.
-        status.update(
-            label=tf(
-                "status_convertidos_resumo",
-                salvos=len(salvos),
-                total=total_arquivos,
-            ),
-            state="complete" if len(salvos) == total_arquivos else "error",
-            expanded=False,
-        )
-
-        if salvos:
-            limpar_cache()
-            _avaliacao_cacheada.clear()
-
-            total_ocr = sum(item.paginas_ocr for item in salvos)
-            total_paginas = sum(item.paginas for item in salvos)
-            reaproveitados = sum(1 for item in salvos if item.do_cache)
-
-            st.success(
-                tf("sucesso_indexados", n=len(salvos))
-            )
-
-            if total_ocr:
-                st.caption(
-                    tf(
-                        "ocr_aplicado",
-                        ocr=total_ocr,
-                        total=total_paginas,
-                    )
-                )
-            else:
-                st.caption(tf("sem_ocr", total=total_paginas))
-
-            if reaproveitados:
-                st.caption(
-                    tf("cache_reaproveitado", n=reaproveitados)
-                )
-
-        for item in sem_conversao:
-            st.error(
-                item["mensagem"],
-                title=t("titulo_arquivo_nao_indexado"),
-                icon=":material/error:"
-            )
-
-        for item in sem_texto:
-            st.warning(
-                item["mensagem"],
-                title=t("titulo_arquivo_nao_indexado"),
-                icon=":material/scan_delete:"
-            )
-
-    documentos = listar_documentos()
-
-    # Avaliação única por arquivo: a lista e os avisos abaixo usam o
-    # mesmo resultado, sem converter o mesmo PDF duas vezes no rerun.
-    avaliacoes = {
-        documento: _avaliar_documento(documento)
-        for documento in documentos
-    }
-
-    # Lista o que está realmente indexado em ``data/docs``: cada arquivo
-    # com ícone e selo de status, em linha compacta.
-    if documentos:
-        st.caption(
-            tf("documentos_contagem", n=len(documentos))
-        )
-        _renderizar_documentos_sidebar(
-            documentos[:LIMITE_DOCUMENTOS_VISIVEIS],
-            avaliacoes,
-        )
-
-        excedente = len(documentos) - LIMITE_DOCUMENTOS_VISIVEIS
-
-        if excedente > 0:
-            st.caption(tf("documentos_excedente", n=excedente))
-
-        # Exclusão em massa: remove todos os arquivos locais e os caches
-        # de uma vez. O ``st.rerun()`` refaz a listagem e o rodapé, que
-        # passa a exibir ``Documentos indexados: 0``.
-        if st.button(
-            t("botao_limpar_base"),
-            key="limpar_base_documentos",
-            type="secondary",
-            width="stretch",
-            help=t("ajuda_limpar_base"),
-        ):
-            _limpar_base_documentos()
-            st.rerun()
-
-        # Blindagem também para o que já está no disco: um PDF escaneado
-        # gravado manualmente em data/docs não pode ser tratado como
-        # indexado silenciosamente.
-        for aviso in descrever_extracoes(documentos, avaliacoes):
-            st.warning(
-                aviso["mensagem"],
-                title=t("titulo_arquivo_sem_texto"),
-                icon=":material/scan_delete:"
-            )
+    if perfil_sessao in PERFIS_ANALITICOS:
+        perfil_canonico = perfil_sessao
     else:
-        st.caption(t("documentos_vazio"))
+        perfil_canonico = (
+            perfil_do_rotulo(perfil_sessao) or PERFIL_PADRAO
+        )
+    if perfil_canonico not in PERFIS_ANALITICOS:
+        perfil_canonico = PERFIL_PADRAO
 
-    _exibir_aviso_documentos()
+    st.session_state["perfil_analitico"] = rotulo_perfil(perfil_canonico)
 
-    # -- 2. Histórico transacional (SQLite) ------------------------------
-    # A lista, o botão de nova conversa, os marcadores de workflow/folha
-    # CIM e a exclusão em duas etapas ficam em ui/sidebar.py, sobre
-    # services.history_db (chat_sessions/chat_messages).
+    perfil_selecionado = st.selectbox(
+        t("modo_analise"),
+        [rotulo_perfil(perfil) for perfil in perfis_disponiveis],
+        key="perfil_analitico",
+        on_change=_aplicar_perfil_analitico,
+        help=t("ajuda_modo_analise")
+    )
+    perfil_analitico = (
+        perfil_do_rotulo(perfil_selecionado) or PERFIL_PADRAO
+    )
+    descricao_perfil_ativo = descricao_perfil(
+        perfil_analitico,
+        padrao=dados_do_perfil(perfil_analitico)["descricao"],
+    )
+    st.caption(descricao_perfil_ativo)
+    if perfil_analitico == PERFIL_PERSONALIZADO:
+        st.caption(t("perfil_personalizado_texto"))
+
+    # -- 1. Histórico de Conversas (sempre 1º expander) ------------------
     ui_sidebar.renderizar_historico()
 
-    st.divider()
 
-    # -- 3. Fontes de dados ativas ---------------------------------------
-    # Um toggle por fonte, agrupados por domínio. O roteador consulta
-    # exatamente o que estiver ligado aqui: a classificação de intenção
-    # só otimiza os filtros (município, UF, substância e rio).
-    st.subheader(t("secao_fontes"))
-    st.caption(t("texto_fontes"))
-
-    local_docs_enabled = st.toggle(
-        t("toggle_local_docs"),
-        value=True,
-        key="local_docs_enabled",
-        help=t("ajuda_local_docs")
+    # -- 2. Fontes de dados ativas ---------------------------------------
+    _qtd_fontes_ativas = int(bool(st.session_state.get("local_docs_enabled", True))) + sum(
+        1
+        for _chave, _cfg in CONECTORES_POR_CHAVE.items()
+        if st.session_state.get(_chave, _cfg["padrao"])
     )
+    with st.expander(
+        tf("sidebar_fontes_titulo", n=_qtd_fontes_ativas),
+        expanded=False,
+    ):
+        _opcoes_presets = [
+            t("preset_mineral"),
+            t("preset_hidro"),
+            t("preset_literatura"),
+            t("preset_completo"),
+        ]
+        _preset_sel = st.pills(
+            t("presets_fontes_rotulo"),
+            _opcoes_presets,
+            key="preset_fontes_pills",
+        )
+        if _preset_sel and _preset_sel != st.session_state.get("_ultimo_preset_fontes"):
+            st.session_state["_ultimo_preset_fontes"] = _preset_sel
+            if _preset_sel == t("preset_mineral"):
+                _ativos_preset = {"local_docs_enabled", "rigeo_enabled", "anm_enabled", "cprm_geosgb_enabled"}
+            elif _preset_sel == t("preset_hidro"):
+                _ativos_preset = {"local_docs_enabled", "siagas_enabled", "ana_hidroweb_enabled"}
+            elif _preset_sel == t("preset_literatura"):
+                _ativos_preset = {"local_docs_enabled", "rigeo_enabled", "openalex_enabled"}
+            else:
+                _ativos_preset = {"local_docs_enabled"} | set(CONECTORES_POR_CHAVE.keys())
+            st.session_state["local_docs_enabled"] = "local_docs_enabled" in _ativos_preset
+            for _chave in CONECTORES_POR_CHAVE:
+                st.session_state[_chave] = _chave in _ativos_preset
+            st.rerun()
+
+        st.caption(t("texto_fontes"))
+
+        local_docs_enabled = st.toggle(
+            t("toggle_local_docs"),
+            value=True,
+            key="local_docs_enabled",
+            help=t("ajuda_local_docs")
+        )
 
     # Opção da Web: fica logo abaixo do interruptor que a habilita.
     web_apenas_tecnico = False
@@ -4941,168 +4971,426 @@ with st.sidebar:
     intl_ativo = conectores_ativos["intl_geo_enabled"]
     intl_geo_enabled = intl_ativo
 
-    # -- 4. Perfil analítico e system prompt: também fora dos ajustes ----
-    # O modo de análise preenche o texto base com o bloco do perfil; o
-    # editor continua livre e o texto ativo aparece na prévia abaixo.
-    st.divider()
-    st.subheader(t("secao_perfil"))
+    # -- 3. Base de documentos (Upload) ----------------------------------
+    _docs_sidebar_contagem = listar_documentos() or []
+    with st.expander(
+        tf('sidebar_documentos_titulo', n=len(_docs_sidebar_contagem)),
+        expanded=bool(_docs_sidebar_contagem),
+    ):
+        # -- 1. Base de documentos (Upload) ----------------------------------
+        # A seção começa logo após o seletor de idioma: o antigo cabeçalho
+        # "Conversa atual: ..." saiu, porque repetia a conversa aberta
+        # (destacada na lista de histórico) e consumia a primeira linha da
+        # barra lateral. O botão "Novo Chat" vive no rodapé da área
+        # principal, ao lado do campo de mensagem.
+        st.subheader(t("secao_documentos"))
+        st.caption(t("texto_documentos"))
 
-    if erro_prompt_base:
-        st.error(erro_prompt_base)
+        if not document_parser.ocr_disponivel():
+            st.caption(t("ocr_indisponivel"))
 
-    # O seletor exibe os nomes traduzidos, mas a chave de sessão guarda
-    # sempre o nome canônico em português (é o valor usado no prompt). O
-    # bloco normaliza a chave ao trocar de idioma e restaura o padrão se
-    # uma sessão antiga trouxer um modo que não existe mais.
-    perfis_disponiveis = list(PERFIS_ANALITICOS)
-
-    perfil_sessao = st.session_state.get(
-        "perfil_analitico",
-        PERFIL_PADRAO,
-    )
-
-    if perfil_sessao in PERFIS_ANALITICOS:
-        perfil_canonico = perfil_sessao
-    else:
-        perfil_canonico = (
-            perfil_do_rotulo(perfil_sessao) or PERFIL_PADRAO
+        st.session_state.setdefault("upload_documentos_chave", 0)
+        arquivos_enviados = st.file_uploader(
+            t("rotulo_upload"),
+            type=["txt", "md", "pdf"],
+            accept_multiple_files=True,
+            label_visibility="collapsed",
+            key=f"upload_documentos_{st.session_state['upload_documentos_chave']}",
         )
 
-    if perfil_canonico not in PERFIS_ANALITICOS:
-        perfil_canonico = PERFIL_PADRAO
-
-    st.session_state["perfil_analitico"] = rotulo_perfil(perfil_canonico)
-
-    perfil_selecionado = st.selectbox(
-        t("modo_analise"),
-        [rotulo_perfil(perfil) for perfil in perfis_disponiveis],
-        key="perfil_analitico",
-        on_change=_aplicar_perfil_analitico,
-        help=t("ajuda_modo_analise")
-    )
-
-    perfil_analitico = (
-        perfil_do_rotulo(perfil_selecionado) or PERFIL_PADRAO
-    )
-
-    # A descrição acompanha o idioma ativo; o valor salvo do perfil
-    # continua sendo o nome canônico em português.
-    descricao_perfil_ativo = descricao_perfil(
-        perfil_analitico,
-        padrao=dados_do_perfil(perfil_analitico)["descricao"],
-    )
-
-    st.caption(descricao_perfil_ativo)
-
-    if perfil_analitico == PERFIL_PERSONALIZADO:
-        st.caption(t("perfil_personalizado_texto"))
-
-    editar_prompt = st.toggle(
-        t("editar_prompt"),
-        key="editor_prompt_aberto",
-        help=t("ajuda_editar_prompt")
-    )
-
-    if editar_prompt:
-        st.caption(t("texto_edicao"))
-
-        # ``persist_state="session"`` é essencial aqui: sem ele, fechar o
-        # editor descartaria o texto digitado, e o perfil selecionado
-        # também perderia o bloco aplicado.
-        st.text_area(
-            t("rotulo_prompt_ativo"),
-            key="prompt_sistema_editado",
-            height=200,
-            persist_state="session",
-            help=t("ajuda_prompt_ativo")
-        )
-
-        st.button(
-            t("botao_salvar_padrao"),
-            key="salvar_prompt_padrao",
-            width="stretch",
-            on_click=_salvar_prompt_padrao
-        )
-
-        st.button(
-            t("botao_restaurar"),
-            key="restaurar_prompt_original",
-            width="stretch",
-            on_click=_restaurar_prompt_original
-        )
-
-    else:
-        # Com o editor fechado, a prévia mantém o prompt ativo acessível
-        # sem ocupar a altura de uma caixa de edição.
-        prompt_ativo = st.session_state.get(
-            "prompt_sistema_editado",
-            ""
-        )
-
-        if prompt_ativo:
-            with st.expander(t("expander_ver_prompt"), expanded=False):
-                st.caption(
-                    tf("texto_ver_prompt", n=len(prompt_ativo))
+        _feedback_upload = st.session_state.pop("_feedback_upload_docs", None)
+        if isinstance(_feedback_upload, dict):
+            if _feedback_upload.get("salvos"):
+                st.success(
+                    tf("sucesso_indexados", n=_feedback_upload["salvos"])
                 )
-                st.code(prompt_ativo, language=None, height=240)
+                if _feedback_upload.get("total_ocr"):
+                    st.caption(
+                        tf(
+                            "ocr_aplicado",
+                            ocr=_feedback_upload["total_ocr"],
+                            total=_feedback_upload["total_paginas"],
+                        )
+                    )
+                else:
+                    st.caption(
+                        tf("sem_ocr", total=_feedback_upload["total_paginas"])
+                    )
+                if _feedback_upload.get("reaproveitados"):
+                    st.caption(
+                        tf(
+                            "cache_reaproveitado",
+                            n=_feedback_upload["reaproveitados"],
+                        )
+                    )
+            for item in _feedback_upload.get("sem_conversao") or ():
+                st.error(
+                    item["mensagem"],
+                    title=t("titulo_arquivo_nao_indexado"),
+                    icon=":material/error:",
+                )
+            for item in _feedback_upload.get("sem_texto") or ():
+                st.warning(
+                    item["mensagem"],
+                    title=t("titulo_arquivo_nao_indexado"),
+                    icon=":material/scan_delete:",
+                )
 
-    _exibir_aviso_prompt()
+        if arquivos_enviados and st.button(
+            t("botao_salvar_documentos"),
+            width="stretch"
+        ):
+            salvos = []
+            # Arquivos recusados por falta de texto útil (PDF escaneado sem
+            # imagem legível, arquivo vazio): cada um vira um aviso explícito,
+            # para o usuário não achar que um arquivo sem texto foi indexado.
+            sem_texto = []
+            # Falhas que não são de conteúdo (dependência ausente, nome
+            # inválido): aparecem como erro, fora do status de progresso.
+            sem_conversao = []
+            total_arquivos = len(arquivos_enviados)
 
-    st.divider()
+            with st.status(
+                t("status_convertendo"),
+                expanded=True
+            ) as status:
+                barra = st.progress(
+                    0.0,
+                    text=tf(
+                        "progresso_convertidos",
+                        feitos=0,
+                        total=total_arquivos,
+                    )
+                )
+
+                for indice, arquivo in enumerate(arquivos_enviados, start=1):
+                    st.write(f"**{arquivo.name}**")
+
+                    def ao_progredir(
+                        fracao,
+                        texto,
+                        indice=indice,
+                        nome=arquivo.name,
+                    ):
+                        """Atualiza a barra enquanto as páginas são lidas."""
+
+                        progresso = (
+                            (indice - 1) + max(0.0, min(1.0, fracao))
+                        ) / total_arquivos
+
+                        barra.progress(
+                            min(1.0, progresso),
+                            text=f"{nome} · {texto}",
+                        )
+
+                    try:
+                        documento = salvar_documento(
+                            arquivo.name,
+                            arquivo.getvalue(),
+                            ao_progredir=ao_progredir,
+                        )
+                    except DocumentoInvalidoError as erro:
+                        avaliacao = getattr(erro, "avaliacao", None)
+
+                        if avaliacao and not avaliacao.get("valido"):
+                            sem_texto.append({
+                                "documento": arquivo.name,
+                                "mensagem": str(erro),
+                            })
+                        else:
+                            sem_conversao.append({
+                                "documento": arquivo.name,
+                                "mensagem": str(erro),
+                            })
+                        continue
+
+                    salvos.append(documento)
+
+                    detalhe = tf(
+                        "detalhe_paginas",
+                        paginas=documento.paginas,
+                    )
+
+                    if documento.paginas_ocr:
+                        detalhe += tf(
+                            "detalhe_ocr",
+                            paginas=documento.paginas_ocr,
+                        )
+
+                    if documento.do_cache:
+                        detalhe += t("detalhe_cache")
+
+                    st.caption(f"{detalhe}.")
+
+                barra.progress(
+                    1.0,
+                    text=tf(
+                        "progresso_processados",
+                        total=total_arquivos,
+                    )
+                )
+
+            # ``status.update`` fica fora do bloco: dentro do ``with`` o
+            # Streamlit força o estado "complete" ao sair.
+            status.update(
+                label=tf(
+                    "status_convertidos_resumo",
+                    salvos=len(salvos),
+                    total=total_arquivos,
+                ),
+                state="complete" if len(salvos) == total_arquivos else "error",
+                expanded=False,
+            )
+
+            if salvos:
+                limpar_cache()
+                _avaliacao_cacheada.clear()
+
+                total_ocr = sum(item.paginas_ocr for item in salvos)
+                total_paginas = sum(item.paginas for item in salvos)
+                reaproveitados = sum(1 for item in salvos if item.do_cache)
+
+                # Limpa a fila do st.file_uploader incrementando sua chave,
+                # evitando regravação duplicada em novos envios da mesma sessão.
+                st.session_state["upload_documentos_chave"] = (
+                    int(st.session_state.get("upload_documentos_chave", 0)) + 1
+                )
+                st.session_state["_feedback_upload_docs"] = {
+                    "salvos": len(salvos),
+                    "total_ocr": total_ocr,
+                    "total_paginas": total_paginas,
+                    "reaproveitados": reaproveitados,
+                    "sem_conversao": sem_conversao,
+                    "sem_texto": sem_texto,
+                }
+                st.rerun()
+
+            for item in sem_conversao:
+                st.error(
+                    item["mensagem"],
+                    title=t("titulo_arquivo_nao_indexado"),
+                    icon=":material/error:"
+                )
+
+            for item in sem_texto:
+                st.warning(
+                    item["mensagem"],
+                    title=t("titulo_arquivo_nao_indexado"),
+                    icon=":material/scan_delete:"
+                )
+
+        documentos = listar_documentos()
+
+        # Avaliação única por arquivo: a lista e os avisos abaixo usam o
+        # mesmo resultado, sem converter o mesmo PDF duas vezes no rerun.
+        avaliacoes = {
+            documento: _avaliar_documento(documento)
+            for documento in documentos
+        }
+
+        # Lista o que está realmente indexado em ``data/docs``: cada arquivo
+        # com ícone e selo de status, em linha compacta.
+        if documentos:
+            st.caption(
+                tf("documentos_contagem", n=len(documentos))
+            )
+            _renderizar_documentos_sidebar(
+                documentos[:LIMITE_DOCUMENTOS_VISIVEIS],
+                avaliacoes,
+            )
+
+            excedente = len(documentos) - LIMITE_DOCUMENTOS_VISIVEIS
+
+            if excedente > 0:
+                st.caption(tf("documentos_excedente", n=excedente))
+
+            documentos_validos = [
+                doc for doc in documentos
+                if (avaliacoes.get(doc) or {}).get("valido")
+            ]
+            if documentos_validos:
+                with st.expander(t("doc_previa_expander"), expanded=False):
+                    doc_sel = st.selectbox(
+                        t("doc_previa_seletor"),
+                        documentos_validos,
+                        format_func=lambda caminho: caminho.name,
+                        key="doc_previa_selecionado",
+                    )
+                    texto_md = document_parser.ler_markdown(doc_sel) or ""
+                    if texto_md.strip():
+                        previa = texto_md[:2000]
+                        if len(texto_md) > 2000:
+                            previa += "\n\n…"
+                        st.code(previa, language="markdown")
+                        st.download_button(
+                            t("doc_previa_baixar_md"),
+                            data=texto_md.encode("utf-8"),
+                            file_name=f"{doc_sel.stem}.md",
+                            mime="text/markdown",
+                            key="doc_previa_baixar_md_btn",
+                            icon=":material/download:",
+                            width="stretch",
+                        )
+                    else:
+                        st.caption(t("doc_previa_vazia"))
+
+            # Exclusão em massa: remove todos os arquivos locais e os caches
+            # de uma vez. O ``st.rerun()`` refaz a listagem e o rodapé, que
+            # passa a exibir ``Documentos indexados: 0``.
+            with st.popover(
+                t("popover_limpar_docs_btn"),
+                use_container_width=True,
+            ):
+                st.warning(t("popover_confirmar_exclusao"))
+                if st.button(
+                    t("botao_limpar_base"),
+                    key="limpar_base_documentos",
+                    type="primary",
+                    use_container_width=True,
+                    help=t("ajuda_limpar_base"),
+                ):
+                    _limpar_base_documentos()
+                    st.rerun()
+
+            # Blindagem também para o que já está no disco: um PDF escaneado
+            # gravado manualmente em data/docs não pode ser tratado como
+            # indexado silenciosamente.
+            for aviso in descrever_extracoes(documentos, avaliacoes):
+                st.warning(
+                    aviso["mensagem"],
+                    title=t("titulo_arquivo_sem_texto"),
+                    icon=":material/scan_delete:"
+                )
+        else:
+            st.caption(t("documentos_vazio"))
+
+        _exibir_aviso_documentos()
 
     # -- 5. Configurações avançadas e rodapé -----------------------------
     # Só infraestrutura e busca: fontes e system prompt ficam nas seções
     # visíveis acima.
-    with st.expander(t("config_avancadas"), expanded=False):
-        modelo_ollama = st.selectbox(
+    @st.dialog(t("modal_config_titulo"))
+    def _abrir_modal_configuracoes():
+        modelo_sel = st.selectbox(
             t("modelo_ollama"),
             modelos_disponiveis,
             index=indice_modelo_padrao,
             key="modelo_ollama",
-            help=t("ajuda_modelo_ollama")
+            help=t("ajuda_modelo_ollama"),
         )
-
-        limite_rigeo = st.slider(
+        st.caption(
+            tf(
+                "workstation_modelo_ativo",
+                modelo=modelo_sel or modelo_padrao_interface,
+            )
+        )
+        st.session_state.setdefault("limite_rigeo_cfg", 5)
+        st.slider(
             t("limite_rigeo"),
             min_value=3,
             max_value=10,
-            value=5,
             step=1,
-            help=t("ajuda_limite_rigeo")
+            key="limite_rigeo_cfg",
+            help=t("ajuda_limite_rigeo"),
         )
-
-        comunidade_rigeo = st.selectbox(
+        st.selectbox(
             t("comunidade_rigeo"),
             [COMUNIDADE_TODAS, *COMUNIDADES_RIGEO],
-            help=t("ajuda_comunidade_rigeo")
+            key="comunidade_rigeo_cfg",
+            help=t("ajuda_comunidade_rigeo"),
         )
-
-        # Extração opcional dos termos de busca pelo Ollama. Desligada, a
-        # remoção de stopwords e palavras conversacionais (a via rápida e
-        # determinística) é a única usada.
-        termos_via_ollama = st.toggle(
+        st.toggle(
             t("refinar_termos"),
-            value=False,
+            value=st.session_state.get("termos_via_ollama", False),
             key="termos_via_ollama",
-            help=t("ajuda_refinar_termos")
+            help=t("ajuda_refinar_termos"),
         )
+        st.divider()
+        editar_prompt = st.toggle(
+            t("editar_prompt"),
+            key="editor_prompt_aberto",
+            help=t("ajuda_editar_prompt"),
+        )
+        if editar_prompt:
+            st.caption(t("texto_edicao"))
+            st.text_area(
+                t("rotulo_prompt_ativo"),
+                key="prompt_sistema_editado",
+                height=200,
+                persist_state="session",
+                help=t("ajuda_prompt_ativo"),
+            )
+            col_s, col_r = st.columns(2)
+            with col_s:
+                st.button(
+                    t("botao_salvar_padrao"),
+                    key="salvar_prompt_padrao",
+                    use_container_width=True,
+                    on_click=_salvar_prompt_padrao,
+                )
+            with col_r:
+                st.button(
+                    t("botao_restaurar"),
+                    key="restaurar_prompt_original",
+                    use_container_width=True,
+                    on_click=_restaurar_prompt_original,
+                )
+        else:
+            prompt_atual = st.session_state.get("prompt_sistema_editado", "")
+            if prompt_atual:
+                with st.expander(t("expander_ver_prompt"), expanded=False):
+                    st.caption(tf("texto_ver_prompt", n=len(prompt_atual)))
+                    st.code(prompt_atual, language=None, height=200)
+        _exibir_aviso_prompt()
+        st.divider()
+        ui_sidebar.renderizar_diretorio_dados()
+        ui_sidebar.renderizar_botao_encerramento()
 
-    # Rodapé apenas informativo: sem botões duplicados, só o estado do
-    # modelo e da base documental. As duas informações cabem em uma única
-    # linha, o que encurta a barra lateral e dispensa um segundo caption.
+    @st.dialog(t("modal_guia_titulo"), width="large")
+    def _abrir_modal_guia():
+        manual = ui_sidebar.carregar_manual_ilustrado(
+            idioma=st.session_state.get("idioma", IDIOMA_PADRAO),
+        )
+        if not manual["ok"]:
+            st.warning(
+                tf("modal_guia_indisponivel", caminho=manual["caminho"]),
+                icon=":material/menu_book:",
+            )
+            return
+
+        st.download_button(
+            t("modal_guia_baixar_md"),
+            data=manual["conteudo_bruto"].encode("utf-8"),
+            file_name=manual["nome_arquivo"],
+            mime="text/markdown",
+            key="baixar_manual_usuario_md",
+            icon=":material/download:",
+            use_container_width=True,
+        )
+        st.markdown(manual["conteudo_exibicao"], unsafe_allow_html=True)
+
+    modelo_ollama = st.session_state.get("modelo_ollama", modelo_padrao_interface)
+    limite_rigeo = st.session_state.get("limite_rigeo_cfg", 5)
+    comunidade_rigeo = st.session_state.get("comunidade_rigeo_cfg", COMUNIDADE_TODAS)
+    termos_via_ollama = st.session_state.get("termos_via_ollama", False)
+
     st.divider()
-    st.caption(
-        tf(
-            "rodape_modelo",
-            modelo=modelo_ollama,
-            documentos=len(documentos),
-        )
-    )
+    if st.button(
+        t("sidebar_guia_botao"),
+        key="abrir_modal_guia_tutorial",
+        type="secondary",
+        use_container_width=True,
+        help=t("ajuda_sidebar_guia"),
+    ):
+        _abrir_modal_guia()
 
-    # Ação discreta de encerramento: finaliza subprocessos filhos, o
-    # runtime do Streamlit e as threads auxiliares (ui/sidebar.py). O
-    # histórico SQLite já gravado é preservado.
-    ui_sidebar.renderizar_botao_encerramento()
+    if st.button(
+        t("sidebar_motor_botao"),
+        key="abrir_modal_motor_prompt",
+        type="secondary",
+        use_container_width=True,
+    ):
+        _abrir_modal_configuracoes()
 
 
 # Texto atual da caixa de edição, mesmo que o editor esteja fechado.
@@ -5368,18 +5656,15 @@ _fontes_ativas_workspace = ui_workstation.contar_fontes_ativas(
 )
 
 if _workspace_ativo:
+    ui_workstation.renderizar_indicadores(
+        fontes_ativas=_fontes_ativas_workspace,
+        alvos_cim=len(_folhas_cim_workspace),
+        proporcoes=_proporcoes_epistemicas,
+    )
     (
-        _col_indicadores,
         _col_workspace,
         _col_rastreabilidade,
-    ) = st.columns([1.4, 4.6, 2.0], gap="medium")
-
-    with _col_indicadores:
-        ui_workstation.renderizar_indicadores(
-            fontes_ativas=_fontes_ativas_workspace,
-            alvos_cim=len(_folhas_cim_workspace),
-            proporcoes=_proporcoes_epistemicas,
-        )
+    ) = st.columns([5.2, 2.4], gap="medium")
 
     with _col_rastreabilidade:
         ui_workstation.renderizar_rastreabilidade(
@@ -5390,6 +5675,8 @@ if _workspace_ativo:
             ),
             online=_ollama_online,
             proporcoes=_proporcoes_epistemicas,
+            fontes_externas_ativas=any(conectores_ativos.values()),
+            governancas=_governancas_workspace,
         )
 else:
     # Estado vazio: um container de largura total no lugar da grade.
@@ -5523,6 +5810,8 @@ with st.bottom, st.container(key="rodape_chat"):
 
     with col_pergunta:
         pergunta = st.chat_input(t("chat_placeholder"))
+        if not pergunta:
+            pergunta = st.session_state.pop("_pergunta_chip_pendente", None)
 
 st.caption(t("aba_ajuda"))
 
@@ -5686,12 +5975,24 @@ with aba_consulta:
 with aba_espacial:
     if _workspace_ativo:
         # Aba "Mapa Espacial" do layout ativo: visão rápida com st.map
-        # sobre os pontos e folhas CIM já gravados nas mensagens, com
+        # sobre os pontos e folhas CIM já gravados nas mensagens (mais
+        # a posição eventualmente resolvida nas ferramentas CIM), com
         # prévia tabular e CSV. As ferramentas CIM completas da Fase D2
         # (resolução por coordenada/GMS e pacote offline) continuam
-        # disponíveis no expander, sem duplicar o mapa principal.
+        # disponíveis no expander.
+        _feicoes_mapa_ws = list(
+            ui_workstation.feicoes_detectadas(st.session_state.mensagens)
+        )
+        _resultado_cim_ws = st.session_state.get(
+            ui_tab_spatial.CHAVE_RESULTADO
+        )
+        for _feicao_cim in ui_tab_spatial._feicao_da_folha(_resultado_cim_ws):
+            if _feicao_cim not in _feicoes_mapa_ws:
+                _feicoes_mapa_ws.append(_feicao_cim)
+
         ui_workstation.renderizar_mapa_workspace(
-            mensagens=st.session_state.mensagens
+            mensagens=st.session_state.mensagens,
+            feicoes=_feicoes_mapa_ws,
         )
 
         with st.expander(

@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Compila o NexusGeo IA com PyInstaller e monta o pacote portatil (.zip).
 
@@ -923,7 +923,7 @@ if (-not (Test-Path -LiteralPath $PastaInterna -PathType Container)) {
 # O _internal precisa trazer os recursos lidos por caminho: o
 # sys._MEIPASS do modo --onedir aponta para ele. O certifi/cacert.pem e
 # obrigatorio: sem ele o import de services.llm_service quebra no boot.
-foreach ($recursoInterno in @("app.py", "prompts\system_base.txt", ".streamlit\config.toml", "certifi\cacert.pem")) {
+foreach ($recursoInterno in @("app.py", "prompts\system_base.txt", ".streamlit\config.toml", "certifi\cacert.pem", "docs\MANUAL_USUARIO.md", "docs\USER_GUIDE.md")) {
     $caminhoRecurso = Join-Path $PastaInterna $recursoInterno
 
     if (-not (Test-Path -LiteralPath $caminhoRecurso -PathType Leaf)) {
@@ -1095,6 +1095,7 @@ foreach ($arquivo in $arquivos) {
 
 Copy-PastaPublicavel (Join-Path $Raiz "prompts") (Join-Path $Staging "prompts")
 Copy-PastaPublicavel (Join-Path $Raiz ".streamlit") (Join-Path $Staging ".streamlit")
+Copy-PastaPublicavel (Join-Path $Raiz "docs") (Join-Path $Staging "docs")
 
 # Documento de apoio: o executavel ja traz tudo embutido, mas o .zip
 # precisa explicar a montagem e o destino dos dados. O texto e bilingue:
@@ -1131,6 +1132,7 @@ Conteudo do pacote:
   README.md       visao geral, instalacao e uso do aplicativo.
   prompts\        copia de referencia do system prompt padrao.
   .streamlit\     copia de referencia da configuracao do Streamlit.
+  docs\           manuais ilustrados bilingues (PT-BR e EN) e capturas.
   ui\             modulos de apresentacao (workstation_layout.py e demais).
   finetuning\     templates Modelfile do modelo NexusGeo Qwen3 4B v2.
 
@@ -1173,6 +1175,7 @@ Conteudo do pacote (English):
   README.md       overview, installation and usage of the application.
   prompts\        reference copy of the default system prompt.
   .streamlit\     reference copy of the Streamlit configuration.
+  docs\           bilingual illustrated user guides (PT-BR and EN) and screenshots.
   ui\             presentation modules (workstation_layout.py and others).
   finetuning\     Modelfile templates for the NexusGeo Qwen3 4B v2 model.
 
@@ -1245,6 +1248,7 @@ $conteudoEsperado = @(
     "PROTOCOLO_PESQUISA.md",
     "prompts",
     ".streamlit",
+    "docs",
     "ui",
     "finetuning"
 )
@@ -1264,7 +1268,7 @@ foreach ($item in $conteudoEsperado) {
 # O _internal e a saida do PyInstaller: precisa continuar ao lado do .exe
 # e conter os recursos lidos por caminho (sys._MEIPASS no --onedir),
 # incluindo o certificado TLS usado pelo httpx/ollama.
-foreach ($recursoPortatil in @("app.py", "prompts\system_base.txt", ".streamlit\config.toml", "certifi\cacert.pem")) {
+foreach ($recursoPortatil in @("app.py", "prompts\system_base.txt", ".streamlit\config.toml", "certifi\cacert.pem", "docs\MANUAL_USUARIO.md", "docs\USER_GUIDE.md")) {
     $caminhoRecursoPortatil = Join-Path $StagingInterna $recursoPortatil
 
     if (-not (Test-Path -LiteralPath $caminhoRecursoPortatil -PathType Leaf)) {

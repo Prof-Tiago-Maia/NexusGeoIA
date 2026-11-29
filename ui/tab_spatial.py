@@ -219,7 +219,7 @@ def _entrada_resolucao():
             placeholder=t("espacial_placeholder_folha"),
         )
 
-    colunas_acoes = st.columns([1, 1, 3], vertical_alignment="bottom")
+    colunas_acoes = st.columns(2, vertical_alignment="bottom")
 
     with colunas_acoes[0]:
         resolver = st.button(
@@ -607,11 +607,24 @@ def _renderizar_mapa(feicoes, chave="aba_espacial"):
         }
     )
 
+    chave_fontes = f"{chave}_fontes_mapa"
+    chave_fontes_opcoes = f"{chave}_fontes_mapa_opcoes"
+    opcoes_anteriores = st.session_state.get(chave_fontes_opcoes)
+
+    if opcoes_anteriores != fontes:
+        atual = st.session_state.get(chave_fontes)
+        if isinstance(atual, list):
+            novas = [f for f in fontes if f not in (opcoes_anteriores or [])]
+            st.session_state[chave_fontes] = [
+                f for f in atual if f in fontes
+            ] + novas
+        st.session_state[chave_fontes_opcoes] = list(fontes)
+
     selecionadas = st.multiselect(
         t("espacial_mapa_fontes"),
         fontes,
         default=fontes,
-        key=f"{chave}_fontes_mapa",
+        key=chave_fontes,
     )
 
     filtradas = [
@@ -629,6 +642,7 @@ def _renderizar_mapa(feicoes, chave="aba_espacial"):
         return
 
     registros = []
+    poligonos_cim = []
 
     for feicao in filtradas:
         lat = feicao.get("lat")
@@ -637,20 +651,55 @@ def _renderizar_mapa(feicoes, chave="aba_espacial"):
         if lat is None or lon is None:
             continue
 
+        cor_rgb = _cor_rgb(feicao.get("cor_hex"))
+        nome_esc = escapar_tooltip(feicao.get("nome"))
+        fonte_esc = escapar_tooltip(
+            feicao.get("fonte")
+            or feicao.get("camada")
+            or t("outras_fontes")
+        )
+        folha_esc = escapar_tooltip(feicao.get("folha_cim"))
+
         registros.append(
             {
-                "nome": escapar_tooltip(feicao.get("nome")),
-                "fonte": escapar_tooltip(
-                    feicao.get("fonte")
-                    or feicao.get("camada")
-                    or t("outras_fontes")
-                ),
-                "folha": escapar_tooltip(feicao.get("folha_cim")),
+                "nome": nome_esc,
+                "fonte": fonte_esc,
+                "folha": folha_esc,
                 "lat": float(lat),
                 "lon": float(lon),
-                "cor_rgb": _cor_rgb(feicao.get("cor_hex")),
+                "cor_rgb": cor_rgb,
             }
         )
+
+        lat_min = feicao.get("lat_min")
+        lat_max = feicao.get("lat_max")
+        lon_min = feicao.get("lon_min")
+        lon_max = feicao.get("lon_max")
+
+        if (
+            lat_min is not None
+            and lat_max is not None
+            and lon_min is not None
+            and lon_max is not None
+        ):
+            poligonos_cim.append(
+                {
+                    "nome": nome_esc,
+                    "fonte": fonte_esc,
+                    "folha": folha_esc,
+                    "lat": float(lat),
+                    "lon": float(lon),
+                    "cor_preenchimento": [*cor_rgb, 45],
+                    "cor_borda": [*cor_rgb, 220],
+                    "poligono": [
+                        [float(lon_min), float(lat_min)],
+                        [float(lon_max), float(lat_min)],
+                        [float(lon_max), float(lat_max)],
+                        [float(lon_min), float(lat_max)],
+                        [float(lon_min), float(lat_min)],
+                    ],
+                }
+            )
 
     if not registros:
         st.caption(t("espacial_mapa_sem_feicoes"))
@@ -669,23 +718,58 @@ def _renderizar_mapa(feicoes, chave="aba_espacial"):
             alt=tf("espacial_mapa_alt", n=len(registros)),
         )
     else:
-        camada = pdk.Layer(
-            "ScatterplotLayer",
-            data=registros,
-            get_position="[lon, lat]",
-            get_fill_color="cor_rgb",
-            get_radius=18000,
-            pickable=True,
-            auto_highlight=True,
+        camadas_deck = []
+
+        if poligonos_cim:
+            camadas_deck.append(
+                pdk.Layer(
+                    "PolygonLayer",
+                    data=poligonos_cim,
+                    get_polygon="poligono",
+                    get_fill_color="cor_preenchimento",
+                    get_line_color="cor_borda",
+                    line_width_min_pixels=2,
+                    stroked=True,
+                    filled=True,
+                    pickable=True,
+                )
+            )
+
+        camadas_deck.append(
+            pdk.Layer(
+                "ScatterplotLayer",
+                data=registros,
+                get_position="[lon, lat]",
+                get_fill_color="cor_rgb",
+                get_radius=18000,
+                pickable=True,
+                auto_highlight=True,
+            )
         )
+
+        lats = [item["lat"] for item in registros]
+        lons = [item["lon"] for item in registros]
+        amplitude = max(
+            max(lats) - min(lats),
+            max(lons) - min(lons),
+        )
+        if amplitude <= 0.25:
+            zoom_calc = 9
+        elif amplitude <= 1.5:
+            zoom_calc = 7
+        elif amplitude <= 5.0:
+            zoom_calc = 5
+        elif amplitude <= 12.0:
+            zoom_calc = 4
+        else:
+            zoom_calc = 3
+
         deck = pdk.Deck(
-            layers=[camada],
+            layers=camadas_deck,
             initial_view_state=pdk.ViewState(
-                latitude=sum(item["lat"] for item in registros)
-                / len(registros),
-                longitude=sum(item["lon"] for item in registros)
-                / len(registros),
-                zoom=5,
+                latitude=(min(lats) + max(lats)) / 2.0,
+                longitude=(min(lons) + max(lons)) / 2.0,
+                zoom=zoom_calc,
                 pitch=0,
             ),
             tooltip={"html": t("espacial_mapa_tooltip")},
@@ -792,10 +876,15 @@ def renderizar_aba_espacial(
     folha = _gerenciador_pacote(resultado, feicoes_sessao)
     offline = _consulta_offline(folha)
 
-    # O mapa usa as feições da sessão e, quando há pacote offline, também
-    # os registros gravados. Assim a aba funciona tanto online quanto
-    # depois do download da folha.
+    # O mapa usa as feições da sessão, a posição/folha recém-resolvida
+    # nesta aba e, quando há pacote offline, também os registros gravados.
+    # Assim o mapa responde imediatamente tanto à resolução manual quanto
+    # às consultas online e ao pacote offline.
     combinadas = list(feicoes_sessao)
+
+    for feicao in _feicao_da_folha(resultado):
+        if feicao not in combinadas:
+            combinadas.append(feicao)
 
     for feicao in offline:
         if feicao not in combinadas:

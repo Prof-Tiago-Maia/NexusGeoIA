@@ -145,6 +145,28 @@ class TestHierarquiaCim(BaseEspacial):
                 nivel["codigo"],
             )
 
+    def test_terceira_coluna_100k_contem_manaus_e_quadrante_vi(self):
+        # Regressão: na escala 1:100.000 (grade 2x3: I..III e IV..VI),
+        # pontos no terço leste devem cair na coluna 3 (III ou VI),
+        # mantendo o invariante de que todos os níveis contêm o ponto.
+        niveis_manaus = spatial_cim.hierarquia_cim(lat=-3.1190, lon=-60.0217)
+        self.assertEqual(len(niveis_manaus), 6)
+        self.assertEqual(niveis_manaus[3]["codigo"], "SA.20-Z-D-III")
+        for nivel in niveis_manaus:
+            self.assertTrue(
+                spatial_cim.folha_contem(nivel["codigo"], -3.1190, -60.0217),
+                f"{nivel['codigo']} ({nivel['limites']}) não contém Manaus",
+            )
+
+        # Terço leste, metade sul de SA.20-Z-D -> quadrante VI.
+        niveis_vi = spatial_cim.hierarquia_cim(lat=-3.75, lon=-60.25)
+        self.assertEqual(niveis_vi[3]["codigo"], "SA.20-Z-D-VI")
+        for nivel in niveis_vi:
+            self.assertTrue(
+                spatial_cim.folha_contem(nivel["codigo"], -3.75, -60.25),
+                f"{nivel['codigo']} ({nivel['limites']}) não contém ponto VI",
+            )
+
     def test_codigo_de_1_50_mil_devolve_prefixos(self):
         niveis = spatial_cim.hierarquia_cim(codigo="SB.21-X-B-IV-1")
 

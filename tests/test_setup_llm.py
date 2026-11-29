@@ -1487,7 +1487,7 @@ class TestConfigPrioridade(unittest.TestCase):
             config.resolver_modelo_inicial({}, {}),
             config.MODELO_FALLBACK,
         )
-        self.assertEqual(config.MODELO_FALLBACK, "qwen3:4b")
+        self.assertEqual(config.MODELO_FALLBACK, "nexusgeo-qwen3-4b-v2-q4")
 
     def test_prioridade_do_modelo_oficial(self):
         self.assertEqual(
@@ -1509,7 +1509,7 @@ class TestConfigPrioridade(unittest.TestCase):
         )
         self.assertEqual(
             config.PRIORIDADE_MODELOS_PADRAO,
-            ("nexusgeo-qwen3-4b-v2-q4", "qwen3:4b"),
+            ("nexusgeo-qwen3-4b-v2-q4",),
         )
 
     def test_normalizar_lista_modelos(self):
@@ -1521,6 +1521,44 @@ class TestConfigPrioridade(unittest.TestCase):
         )
         self.assertEqual(config.normalizar_lista_modelos("qwen3:4b"), ["qwen3:4b"])
         self.assertEqual(config.normalizar_lista_modelos(None), [])
+
+    def test_subprocess_run_usa_encoding_utf8_com_replace(self):
+        import ast
+
+        fonte = (RAIZ / "setup_llm.py").read_text(encoding="utf-8")
+        arvore = ast.parse(fonte)
+        encontradas = 0
+
+        for no in ast.walk(arvore):
+            if not isinstance(no, ast.Call):
+                continue
+            func = no.func
+            eh_subprocess = (
+                isinstance(func, ast.Attribute)
+                and isinstance(func.value, ast.Name)
+                and func.value.id == "subprocess"
+                and func.attr in {"run", "Popen"}
+            )
+            if not eh_subprocess:
+                continue
+
+            kwargs = {kw.arg: kw.value for kw in no.keywords if kw.arg}
+            usa_texto = any(
+                k in kwargs
+                and isinstance(kwargs[k], ast.Constant)
+                and kwargs[k].value is True
+                for k in ("text", "universal_newlines")
+            )
+            if not usa_texto:
+                continue
+
+            encontradas += 1
+            self.assertIn("encoding", kwargs)
+            self.assertEqual(kwargs["encoding"].value, "utf-8")
+            self.assertIn("errors", kwargs)
+            self.assertEqual(kwargs["errors"].value, "replace")
+
+        self.assertGreaterEqual(encontradas, 2)
 
 
 if __name__ == "__main__":

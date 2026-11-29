@@ -242,6 +242,53 @@ _PADRAO_COORDENADAS = re.compile(
 )
 
 
+_PADRAO_BRASIL = re.compile(
+    r"\b("
+    r"brasil|brazil|sgb|rigeo|cprm|anm|sigmine|siagas|rimas|"
+    r"ana|hidroweb|geosgb|geossit|amazonas|para|carajas|manaus|"
+    r"minas\s+gerais|bahia|goias|mato\s+grosso|sao\s+paulo|"
+    r"rio\s+de\s+janeiro|parana|santa\s+catarina|rio\s+grande|"
+    r"pernambuco|ceara|maranhao|tocantins|rondonia|roraima|"
+    r"acre|amapa|piaui|paraiba|alagoas|sergipe|espirito\s+santo"
+    r")\b",
+    re.IGNORECASE,
+)
+
+
+def _ponto_no_brasil(lat, lon):
+    """Indica se um par (lat, lon) cai dentro da caixa envolvente do Brasil."""
+
+    return -34.5 <= float(lat) <= 6.0 and -74.5 <= float(lon) <= -34.0
+
+
+def _consulta_fora_do_brasil(pergunta):
+    """True quando a pergunta cita apenas coordenadas fora do Brasil.
+
+    Evita disparar conectores exclusivamente brasileiros (RIGeo/SGB,
+    ANM/SIGMINE, SIAGAS/RIMAS, ANA/HidroWeb, GeoSGB e GEOSSIT) quando o
+    usuário consulta localidades internacionais (ex.: Califórnia, Japão)
+    com os toggles nacionais ainda ligados na barra lateral.
+    """
+
+    texto = str(pergunta or "").strip()
+
+    if not texto or _PADRAO_BRASIL.search(texto):
+        return False
+
+    pares = []
+
+    for casamento in _PADRAO_COORDENADAS.finditer(texto):
+        lat = _coordenada_numero(casamento.group("lat"), casamento.group("hlat"))
+        lon = _coordenada_numero(casamento.group("lon"), casamento.group("hlon"))
+        if lat is not None and lon is not None and -90.0 <= lat <= 90.0 and -180.0 <= lon <= 180.0:
+            pares.append((lat, lon))
+
+    if not pares:
+        return False
+
+    return all(not _ponto_no_brasil(lat, lon) for lat, lon in pares)
+
+
 def _coordenada_numero(texto, hemisferio):
     """Converte o texto de uma coordenada em ``float`` com sinal.
 
@@ -580,6 +627,18 @@ def consultar_fonte(
 
     if not usar_sgb:
         fontes.discard("sgb")
+
+    # Guarda geográfica: quando a pergunta traz coordenadas explicitamente
+    # fora do território brasileiro (e não cita o Brasil nem órgãos
+    # brasileiros), evita disparar conectores exclusivamente nacionais
+    # (RIGeo/SGB, ANM/SIGMINE, SIAGAS/RIMAS, ANA/HidroWeb, GeoSGB, GEOSSIT).
+    if _consulta_fora_do_brasil(pergunta):
+        fontes.discard("sgb")
+        usar_ana = False
+        usar_anm = False
+        usar_siagas = False
+        usar_geosgb = False
+        usar_geossit = False
 
     dados = {}
 

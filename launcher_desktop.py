@@ -403,7 +403,7 @@ PACOTES_INTERNOS_SELFTEST = ("core", "services", "ui", "adapters", "utils")
 
 # Recursos de runtime conferidos além de RECURSOS_OBRIGATORIOS. O tema
 # escuro, os prompts e os templates Modelfile são lidos por caminho.
-DIRETORIOS_RUNTIME_SELFTEST = ("prompts", ".streamlit", "ui", "finetuning")
+DIRETORIOS_RUNTIME_SELFTEST = ("prompts", ".streamlit", "ui", "finetuning", "docs")
 
 # Modelo oficial fine-tuned da v1.0.0. A string aparece aqui de propósito:
 # o smoke test do executável falha se o bundle resolver outro modelo.

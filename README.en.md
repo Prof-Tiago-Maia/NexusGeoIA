@@ -1,6 +1,6 @@
-# NexusGeo IA · v1.0.0
+# 🌍 NexusGeo IA · v1.0.0
 
-**🌐 Language / Idioma:** [🇧🇷 Português (BR)](README.md) · [🇬🇧 English](README.en.md)
+> **🌐 Language / Idioma:** [🇧🇷 Português (BR) (`README.md`)](README.md) · **🇬🇧 English (`README.en.md`)** · **📖 Illustrated Guides:** [Manual do Usuário (PT-BR)](docs/MANUAL_USUARIO.md) · [User Guide (EN)](docs/USER_GUIDE.md)
 
 ![Version](https://img.shields.io/badge/version-v1.0.0-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
@@ -19,6 +19,8 @@ interpreting coordinates and Map Index (CIM) sheets, extracting lithology from
 drill-hole logs, rendering spatial maps, and issuing technical reports in Word
 and Markdown — with explicit epistemic governance (`OBSERVED`/`INFERRED` and
 `PASS`/`HOLD`/`FAIL`) and **100% local inference** through Ollama.
+
+![NexusGeo IA — Workstation GIS Dark Mode (EN)](docs/images/en/01_workstation_home.png)
 
 > **Visão geral (PT-BR).** O NexusGeo IA v1.0.0 é uma estação de trabalho
 > geocientífica offline-first: um assistente com LLM local (Ollama) que
@@ -104,7 +106,9 @@ synthesis produced by the model.
 - **Automatic fallback** to `qwen3:4b` when the fine-tuned model is not
   registered, Ollama is unavailable, or the user selects another model.
 - **Workstation GIS Dark Mode (Phase D4):** technical dark theme, adaptive
-  three-column layout, and visual epistemic traceability.
+  three-column layout, visual epistemic traceability, and 1-click in-app access
+  to the illustrated bilingual **Guide & Tutorial** (100% offline, including in
+  the portable package).
 - **Drill-hole/lithology extraction (Phase D3b)** consolidated in
   `services/sondagem.py`, with interval validation, overlap, and gap checks.
 - **Source catalog by macro-domain** in the sidebar, covering Brazil,
@@ -516,6 +520,7 @@ NexusGeoIA_v1.0.0_Portatil/
 ├── setup_llm.py            # Official local model configurator
 ├── prompts/                # Base system prompt
 ├── .streamlit/             # UI configuration
+├── docs/                   # Bilingual illustrated user guides and screenshots
 ├── ui/                     # Modularized interface modules
 ├── finetuning/             # Datasets, Modelfile templates, and reports
 ├── PROTOCOLO_PESQUISA.md   # Research and citation protocol
@@ -785,6 +790,7 @@ NexusGeoIA/
 │   └── system_base.txt        # Editable default system prompt
 ├── .streamlit/
 │   └── config.toml            # Workstation GIS Dark Mode theme and server
+├── docs/                      # Illustrated user guides (MANUAL_USUARIO.md, USER_GUIDE.md) and images
 ├── packaging/                 # PyInstaller and portable build (internal scripts)
 ├── finetuning/                # Dataset, SFT, QLoRA, GGUF, benchmark, and audit
 │   ├── datasets/              # Frozen v1, v2, split, and SFT

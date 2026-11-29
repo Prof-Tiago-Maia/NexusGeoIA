@@ -563,6 +563,26 @@ def _migrar_uma_vez(caminho):
     return migrar_historico_json(caminho_db=caminho)
 
 
+@_traduzir_erros_sqlite("Não foi possível renomear a conversa no histórico.")
+def renomear_conversa(session_id, novo_titulo, caminho_db=None):
+    """Atualiza o título de uma conversa existente no SQLite WAL."""
+
+    titulo = " ".join(str(novo_titulo or "").split()).strip()
+
+    if not session_id or not titulo:
+        return False
+
+    caminho = inicializar(caminho_db)
+
+    return bool(
+        db_service.atualizar_titulo_sessao(
+            session_id,
+            titulo[:120],
+            caminho_db=caminho,
+        )
+    )
+
+
 # ---------------------------------------------------------------------------
 # Compatibilidade com o serviço legado
 # ---------------------------------------------------------------------------

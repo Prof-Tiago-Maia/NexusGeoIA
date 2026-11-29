@@ -157,7 +157,7 @@ class TestResolveDefaultOllamaModel(unittest.TestCase):
         ):
             self.assertEqual(
                 llm_service.resolve_default_ollama_model(),
-                "qwen3:4b",
+                "nexusgeo-qwen3-4b-v2-q4",
             )
 
     def test_fallback_quando_api_tags_falha(self):
@@ -168,7 +168,7 @@ class TestResolveDefaultOllamaModel(unittest.TestCase):
         ):
             self.assertEqual(
                 llm_service.resolve_default_ollama_model(),
-                "qwen3:4b",
+                "nexusgeo-qwen3-4b-v2-q4",
             )
 
     def test_modelo_configurado_tem_prioridade(self):
@@ -270,7 +270,7 @@ class TestModeloPadraoDoSistema(unittest.TestCase):
 
             self.assertEqual(
                 llm_service.modelo_padrao_do_sistema(),
-                "qwen3:4b",
+                "nexusgeo-qwen3-4b-v2-q4",
             )
 
 
@@ -326,7 +326,7 @@ class TestListarModelosLocaisCache(unittest.TestCase):
                 llm_service.modelo_padrao_do_sistema(
                     consultar_ollama=False
                 ),
-                "qwen3:4b",
+                "nexusgeo-qwen3-4b-v2-q4",
             )
 
         listar.assert_not_called()
@@ -341,7 +341,6 @@ class TestConstantes(unittest.TestCase):
             (
                 "nexusgeo-qwen3-4b-v2-q4",
                 "nexusgeo-qwen3-4b-v2",
-                "qwen3:4b",
             ),
         )
 
