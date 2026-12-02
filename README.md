@@ -1059,10 +1059,37 @@ maiores, abra uma issue descrevendo a proposta antes de enviar o código.
 
 ```text
 MAIA, Tiago Felipe Arruda. NexusGeo IA: plataforma integrada de dados
-geocientíficos e inteligência artificial local. Versão 1.0.0. Manaus:
-Universidade Federal do Amazonas, 2026. Disponível em:
-https://github.com/Prof-Tiago-Maia/NexusGeoIA. Acesso em: [data].
+geocientíficos e inteligência artificial local. Versão 1.0.0. Projeto pessoal
+independente, 2026. Disponível em:
+https://github.com/Prof-Tiago-Maia/NexusGeoIA.
 ```
+
+```bibtex
+@software{nexusgeo_ia_2026,
+  author  = {Tiago Felipe Arruda Maia},
+  title   = {NexusGeo IA},
+  version = {1.0.0},
+  year    = {2026},
+  url     = {https://github.com/Prof-Tiago-Maia/NexusGeoIA}
+}
+```
+
+### Variáveis de Ambiente de Operação e Auditoria
+| Variável | Padrão | Descrição |
+| --- | --- | --- |
+| `NEXUSGEO_GOVERNANCA_ATIVA` | `1` | Ativa (`1`) ou desativa (`0`) a segunda chamada de auditoria epistêmica. |
+| `NEXUSGEO_GOVERNANCA_TIMEOUT_S` | `45` | Timeout em segundos da auditoria (mínimo `5`). |
+| `NEXUSGEO_GOVERNANCA_MAX_EVIDENCIAS` | `120` | Limite de evidências enviadas ao extrator de governança. |
+| `NEXUSGEO_GOVERNANCA_MAX_CARACTERES` | `12000` | Limite de caracteres da resposta na auditoria (exceder força `HOLD` parcial). |
+| `NEXUSGEO_COMPACTAR_AUTO` | `0` | Executa `VACUUM` assíncrono após exclusão de sessões quando `1`. |
+| `NEXUSGEO_DOCS_COTA_BYTES` | `524288000` | Cota total de armazenamento local de documentos em bytes. |
+| `NEXUSGEO_GGUF_SHA256` | *(oficial)* | Override opcional do SHA-256 esperado para o modelo GGUF local. |
+
+### Índice de Documentação
+- [Manual do Usuário (PT-BR)](docs/MANUAL_USUARIO.md) | [User Guide (EN)](docs/USER_GUIDE.md)
+- [Metodologia Técnica e Epistêmica (PT-BR)](docs/METODOLOGIA.md) | [Methodology (EN)](docs/METHODOLOGY.md)
+- [Referências Científicas e Bases](docs/REFERENCES.md)
+- [Notas de Release v1.0.0](docs/RELEASE_v1.0.0.md) | [Changelog](CHANGELOG.md) | [Citação (CITATION.cff)](CITATION.cff)
 
 ---
 

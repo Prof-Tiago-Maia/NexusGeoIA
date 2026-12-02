@@ -46,6 +46,7 @@ do instalador executa).
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import queue
@@ -1441,6 +1442,56 @@ def baixar_modelos(
 # Registro do modelo fine-tuned local (GGUF)
 # ---------------------------------------------------------------------------
 
+SHA256_GGUF_OFICIAL = "4a7aa87e922af40fd238599d2bb06a859bdbfe5e49f0d839ef5fbbc2c8932d05"
+
+
+def obter_sha256_gguf_esperado():
+    """Retorna o SHA-256 esperado do GGUF (override via NEXUSGEO_GGUF_SHA256 ou hash oficial)."""
+    override = str(os.environ.get("NEXUSGEO_GGUF_SHA256", "")).strip().lower()
+    return override or SHA256_GGUF_OFICIAL
+
+
+_CACHE_SHA256_GGUF = {}
+
+
+def calcular_sha256_arquivo(caminho):
+    """Calcula o SHA-256 de um arquivo em streaming, com cache por (caminho, size, mtime_ns)."""
+    caminho_path = Path(caminho)
+    try:
+        st = caminho_path.stat()
+        chave = (str(caminho_path.resolve()), st.st_size, st.st_mtime_ns)
+    except OSError:
+        chave = None
+
+    if chave is not None and chave in _CACHE_SHA256_GGUF:
+        return _CACHE_SHA256_GGUF[chave]
+
+    hasher = hashlib.sha256()
+    with open(caminho_path, "rb") as arq:
+        while True:
+            bloco = arq.read(TAMANHO_BLOCO_DOWNLOAD)
+            if not bloco:
+                break
+            hasher.update(bloco)
+    digest = hasher.hexdigest().lower()
+    if chave is not None:
+        _CACHE_SHA256_GGUF[chave] = digest
+    return digest
+
+
+def verificar_sha256_gguf(caminho, sha256_esperado=None):
+    """Valida o SHA-256 de um arquivo GGUF, falhando fechado se ausente ou divergente."""
+    esperado = str(sha256_esperado or obter_sha256_gguf_esperado()).strip().lower()
+    if not esperado:
+        raise ErroDownload("SHA-256 esperado do GGUF não configurado (NEXUSGEO_GGUF_SHA256)")
+    calculado = calcular_sha256_arquivo(caminho)
+    if calculado != esperado:
+        raise ErroDownload(
+            f"SHA-256 divergente para {Path(caminho).name}: esperado {esperado[:12]}..., obtido {calculado[:12]}..."
+        )
+    return calculado
+
+
 def caminho_gguf_local():
     r"""Caminho do GGUF fine-tuned disponível, ou None.
 
@@ -1458,8 +1509,9 @@ def caminho_gguf_local():
     for candidato in candidatos:
         try:
             if candidato.is_file():
+                verificar_sha256_gguf(candidato)
                 return candidato
-        except OSError:
+        except (OSError, ErroDownload):
             continue
 
     return None
@@ -1620,6 +1672,7 @@ def baixar_gguf_oficial(
     ao_progresso=None,
     abrir=None,
     timeout=TIMEOUT_DOWNLOAD_OLLAMA,
+    sha256_esperado=None,
 ):
     """Baixa o GGUF oficial para ``models\\`` com progresso em MB.
 
@@ -1633,6 +1686,7 @@ def baixar_gguf_oficial(
     abrir = abrir or (lambda endereco: _abrir_url(endereco, timeout=timeout))
 
     baixado = 0
+    hasher = hashlib.sha256()
 
     try:
         destino.parent.mkdir(parents=True, exist_ok=True)
@@ -1648,6 +1702,7 @@ def baixar_gguf_oficial(
                         break
 
                     arquivo.write(bloco)
+                    hasher.update(bloco)
                     baixado += len(bloco)
 
                     _emitir_progresso(
@@ -1665,6 +1720,15 @@ def baixar_gguf_oficial(
 
         if baixado <= 0:
             raise ErroDownload("O download do GGUF retornou vazio")
+
+        esperado = str(sha256_esperado or obter_sha256_gguf_esperado()).strip().lower()
+        if not esperado:
+            raise ErroDownload("SHA-256 esperado do GGUF não configurado (NEXUSGEO_GGUF_SHA256)")
+        calculado = hasher.hexdigest().lower()
+        if calculado != esperado:
+            raise ErroDownload(
+                f"SHA-256 divergente no download do GGUF: esperado {esperado[:12]}..., obtido {calculado[:12]}..."
+            )
 
         os.replace(parcial, destino)
     except ErroDownload:
@@ -1705,7 +1769,7 @@ def modelos_ja_instalados(caminho=None):
     return config.normalizar_lista_modelos(dados.get("modelos_instalados"))
 
 
-def persistir_modelo(modelo=NOME_MODELO_LOCAL, caminho=None):
+def persistir_modelo(modelo=NOME_MODELO_LOCAL, caminho=None, sha256_gguf=None):
     """Grava o modelo único da v1.0.0 no ``config_local.json``.
 
     Escreve ``modelo_ollama``, ``modelo_padrao`` e
@@ -1736,6 +1800,7 @@ def persistir_modelo(modelo=NOME_MODELO_LOCAL, caminho=None):
             "modelo_ollama": modelo,
             "modelos_instalados": acumulados,
             "modelo_padrao": modelo,
+            **({"sha256_gguf": sha256_gguf} if sha256_gguf else {}),
             "atualizado_em": datetime.now(timezone.utc)
             .replace(microsecond=0)
             .isoformat(),
@@ -1885,7 +1950,8 @@ def garantir_modelo_oficial(
     )
 
     if registrado:
-        dados = persistir_modelo(NOME_MODELO_LOCAL)
+        sha_gguf = calcular_sha256_arquivo(gguf) if gguf is not None else None
+        dados = persistir_modelo(NOME_MODELO_LOCAL, sha256_gguf=sha_gguf)
         resultado = _resultado_fluxo(
             NOME_MODELO_LOCAL,
             "gguf",
@@ -2783,7 +2849,8 @@ def principal(argv=None):
         registrado = registrar_modelo_local(host=host, gguf=gguf)
 
         if registrado:
-            persistir_modelo(NOME_MODELO_LOCAL)
+            sha_gguf = calcular_sha256_arquivo(gguf) if gguf is not None else None
+            persistir_modelo(NOME_MODELO_LOCAL, sha256_gguf=sha_gguf)
             _imprimir(
                 texto(
                     "cli_sucesso",

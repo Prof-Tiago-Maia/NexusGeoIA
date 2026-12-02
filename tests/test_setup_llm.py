@@ -1093,11 +1093,14 @@ class TestDownloadGgufOficial(unittest.TestCase):
         blocos = [b"a" * 1024, b"b" * 1024, b""]
         resposta = RespostaGgufFalsa(blocos, total=2048)
         eventos = []
+        import hashlib
+        digest = hashlib.sha256(b"a" * 1024 + b"b" * 1024).hexdigest()
 
         caminho = setup_llm.baixar_gguf_oficial(
             destino=self.destino,
             ao_progresso=eventos.append,
             abrir=_abrir_com(resposta),
+            sha256_esperado=digest,
         )
 
         self.assertEqual(caminho, self.destino)

@@ -288,10 +288,13 @@ class TestListarModelosLocaisCache(unittest.TestCase):
             ]
         )
 
+        cliente_falso = mock.MagicMock()
+        cliente_falso.list.return_value = resposta
+
         with mock.patch.object(
-            llm_service.cliente,
-            "list",
-            return_value=resposta,
+            llm_service,
+            "Client",
+            return_value=cliente_falso,
         ), mock.patch.object(
             llm_service,
             "OLLAMA_MODEL",

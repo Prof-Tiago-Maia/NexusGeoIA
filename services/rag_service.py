@@ -36,11 +36,12 @@ O dicionário de retorno mantém o contrato público (``fonte``,
 import html
 import json
 import math
+import os
 import re
 import threading
 import time
 import unicodedata
-from collections import Counter
+from collections import Counter, OrderedDict
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -266,9 +267,12 @@ def tem_documentos():
 
 
 def limpar_cache():
-    """Descarta os caches de trechos e de queries (após upload manual)."""
+    """Descarta os caches de trechos, índice e de queries (após upload manual)."""
 
     _CACHE_TRECHOS.clear()
+
+    with _LOCK_CACHE_INDICE:
+        _CACHE_INDICE.clear()
 
     with _LOCK_CACHE_QUERIES:
         _CACHE_QUERIES.clear()
@@ -562,17 +566,76 @@ def salvar_documento(
         }
         raise erro
 
-    destino = DIRETORIO_DOCS / nome
-    contador = 1
-
-    while destino.exists():
-        destino = DIRETORIO_DOCS / (
-            f"{Path(nome).stem}_{contador}{sufixo}"
+    if len(conteudo) > document_parser.TAMANHO_MAXIMO_ARQUIVO:
+        limite_mb = document_parser.TAMANHO_MAXIMO_ARQUIVO // (1024 * 1024)
+        erro = DocumentoInvalidoError(
+            f"O arquivo {nome} excede o limite de {limite_mb} MB."
         )
-        contador += 1
+        erro.motivo_codigo = "documento_muito_grande"
+        erro.valores = {"nome": nome, "limite_mb": limite_mb}
+        raise erro
+
+    if sufixo == ".pdf":
+        if b"%PDF-" not in bytes(conteudo)[:1024]:
+            erro = DocumentoInvalidoError(
+                f"O arquivo {nome} não possui assinatura PDF válida (%PDF-)."
+            )
+            erro.motivo_codigo = "documento_pdf_invalido"
+            erro.valores = {"nome": nome}
+            raise erro
+    else:
+        decodificado = False
+        for encoding in ("utf-8-sig", "cp1252"):
+            try:
+                bytes(conteudo).decode(encoding)
+                decodificado = True
+                break
+            except UnicodeDecodeError:
+                continue
+        if not decodificado:
+            erro = DocumentoInvalidoError(
+                f"O arquivo {nome} não é um texto UTF-8 ou CP1252 válido."
+            )
+            erro.motivo_codigo = "documento_codificacao_invalida"
+            erro.valores = {"nome": nome}
+            raise erro
+
+    cota_padrao = 500 * 1024 * 1024
+    try:
+        cota_total = int(os.environ.get("NEXUSGEO_DOCS_COTA_BYTES", cota_padrao))
+        if cota_total <= 0:
+            cota_total = cota_padrao
+    except (TypeError, ValueError):
+        cota_total = cota_padrao
+
+    ocupado = sum(
+        p.stat().st_size
+        for p in DIRETORIO_DOCS.iterdir()
+        if p.is_file()
+    )
+    if ocupado + len(conteudo) > cota_total:
+        erro = DocumentoInvalidoError("Cota total de armazenamento de documentos atingida.")
+        erro.motivo_codigo = "documento_cota_excedida"
+        erro.valores = {}
+        raise erro
 
     verificar_cancelamento(cancelamento, ETAPA_DOCUMENTOS)
-    destino.write_bytes(conteudo)
+
+    destino = None
+    contador = 0
+    while True:
+        candidato = (
+            DIRETORIO_DOCS / nome
+            if contador == 0
+            else DIRETORIO_DOCS / f"{Path(nome).stem}_{contador}{sufixo}"
+        )
+        try:
+            with open(candidato, "xb") as arquivo:
+                arquivo.write(conteudo)
+            destino = candidato
+            break
+        except FileExistsError:
+            contador += 1
 
     try:
         resultado = document_parser.converter_arquivo(
@@ -894,7 +957,32 @@ def _tokens_da_query(texto, idioma):
     return {token for token in tokens if token}
 
 
+_CACHE_INDICE = OrderedDict()
+MAXIMO_CACHE_INDICE = 3
+_LOCK_CACHE_INDICE = threading.Lock()
+
+
+def _assinatura_arquivos(arquivos):
+    """Gera assinatura imutável com chave ``(caminho, mtime_ns, tamanho)``."""
+    assinatura = []
+    for arq in arquivos:
+        try:
+            st = arq.stat()
+            assinatura.append((str(arq), st.st_mtime_ns, st.st_size))
+        except OSError:
+            assinatura.append((str(arq), 0, 0))
+    return tuple(assinatura)
+
+
 def _montar_indice(arquivos, progresso=None, cancelamento=None):
+    """Monta índice em memória cacheado por ``(caminho, mtime_ns, tamanho)`` (LRU)."""
+    chave_cache = _assinatura_arquivos(arquivos)
+    with _LOCK_CACHE_INDICE:
+        if chave_cache in _CACHE_INDICE:
+            _CACHE_INDICE.move_to_end(chave_cache)
+            indice_cached, freq_cached = _CACHE_INDICE[chave_cache]
+            return list(indice_cached), Counter(freq_cached)
+
     indice = []
     ordem = 0
     frequencia = Counter()
@@ -930,7 +1018,13 @@ def _montar_indice(arquivos, progresso=None, cancelamento=None):
     for item in indice:
         item["_total_arquivo"] = totais[item["documento"]]
 
-    return indice, frequencia
+    resultado = (list(indice), Counter(frequencia))
+    with _LOCK_CACHE_INDICE:
+        _CACHE_INDICE[chave_cache] = resultado
+        _CACHE_INDICE.move_to_end(chave_cache)
+        while len(_CACHE_INDICE) > MAXIMO_CACHE_INDICE:
+            _CACHE_INDICE.popitem(last=False)
+    return list(indice), Counter(frequencia)
 
 
 def _pontuar_indice(indice, frequencia, tokens_query):

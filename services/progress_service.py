@@ -60,6 +60,7 @@ ETAPA_MACROSTRAT = "progresso_etapa_macrostrat"
 ETAPA_SIAGAS = "progresso_etapa_siagas"
 ETAPA_GEOSSIT = "progresso_etapa_geossit"
 ETAPA_LLM = "progresso_etapa_llm"
+ETAPA_GOVERNANCA = "progresso_etapa_governanca"
 ETAPA_CONCLUIDA = "progresso_etapa_concluida"
 ETAPA_CANCELANDO = "progresso_etapa_cancelando"
 ETAPA_CANCELADA = "progresso_etapa_cancelada"
@@ -85,6 +86,7 @@ ETAPAS = (
     ETAPA_SIAGAS,
     ETAPA_GEOSSIT,
     ETAPA_LLM,
+    ETAPA_GOVERNANCA,
     ETAPA_CONCLUIDA,
     ETAPA_CANCELANDO,
     ETAPA_CANCELADA,

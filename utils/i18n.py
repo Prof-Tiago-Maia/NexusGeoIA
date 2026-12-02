@@ -966,6 +966,9 @@ TEXTOS_I18N = {
             "Formato livre detectado: a resposta foi preservada, mas "
             "exige revisão humana."
         ),
+        "governanca_indisponivel": (
+            "Auditoria automática indisponível neste turno; resposta preservada em revisão (HOLD)."
+        ),
         "governanca_motivo_resposta_vazia": (
             "O modelo devolveu uma resposta vazia."
         ),
@@ -1046,23 +1049,24 @@ TEXTOS_I18N = {
         "workstation_modelo_ativo": "Modelo ativo: {modelo}",
         "workstation_modelo_fallback": "fallback local",
         "workstation_criterios": "Critérios de classificação",
-        "preset_mineral": "Pacote Mineral",
-        "preset_hidro": "Pacote Hidro",
-        "preset_literatura": "Literatura",
-        "preset_completo": "Completo",
-        "presets_fontes_rotulo": "Ativação rápida por perfil",
         "presets_fontes_ajuda": (
             "Ativa um conjunto pré-definido de fontes; ajuste os toggles "
             "individuais abaixo se precisar."
         ),
         "sidebar_historico_titulo": ":material/history: Histórico de Conversas",
-        "sidebar_fontes_titulo": ":material/database: Fontes de Dados ({n} ativas)",
         "sidebar_documentos_titulo": ":material/folder_open: Base de Documentos ({n})",
         "presets_fontes_rotulo": "Pacotes rápidos",
         "preset_mineral": "Pacote Mineral",
         "preset_hidro": "Pacote Hidro",
         "preset_literatura": "Literatura",
         "preset_completo": "Completo",
+        "governanca_parcial": "Auditoria parcial por limite de tamanho/evidências; revisão recomendada (HOLD).",
+        "progresso_etapa_governanca": "Auditando governança",
+        "progresso_detalhe_governanca": "verificando evidências",
+        "documento_muito_grande": "O arquivo {nome} excede o limite de {limite_mb} MB.",
+        "documento_pdf_invalido": "O arquivo {nome} não possui assinatura PDF válida (%PDF-).",
+        "documento_codificacao_invalida": "O arquivo {nome} não é um texto UTF-8 ou CP1252 válido.",
+        "documento_cota_excedida": "Cota total de armazenamento de documentos atingida.",
         "chip_1_rotulo": "Análise CIM & Mineral (Manaus)",
         "chip_1_prompt": "Analise a folha CIM e os dados minerais disponíveis para Manaus (-3.1190, -60.0217).",
         "chip_2_rotulo": "Hidrogeologia SIAGAS / ANA",
@@ -2438,6 +2442,9 @@ TEXTOS_I18N = {
             "Free-form output detected: the answer was preserved but "
             "requires human review."
         ),
+        "governanca_indisponivel": (
+            "Automatic governance audit unavailable in this turn; answer preserved under review (HOLD)."
+        ),
         "governanca_motivo_resposta_vazia": (
             "The model returned an empty answer."
         ),
@@ -2517,23 +2524,24 @@ TEXTOS_I18N = {
         "workstation_modelo_ativo": "Active model: {modelo}",
         "workstation_modelo_fallback": "local fallback",
         "workstation_criterios": "Classification criteria",
-        "preset_mineral": "Mineral Pack",
-        "preset_hidro": "Hydro Pack",
-        "preset_literatura": "Literature",
-        "preset_completo": "Full",
-        "presets_fontes_rotulo": "Quick profile activation",
         "presets_fontes_ajuda": (
             "Enables a preset group of sources; fine-tune individual "
             "toggles below if needed."
         ),
         "sidebar_historico_titulo": ":material/history: Conversation History",
-        "sidebar_fontes_titulo": ":material/database: Data Sources ({n} active)",
         "sidebar_documentos_titulo": ":material/folder_open: Document Base ({n})",
         "presets_fontes_rotulo": "Quick presets",
         "preset_mineral": "Mineral Pack",
         "preset_hidro": "Hydro Pack",
         "preset_literatura": "Literature",
         "preset_completo": "All Sources",
+        "governanca_parcial": "Partial audit due to size/evidence limits; review recommended (HOLD).",
+        "progresso_etapa_governanca": "Auditing governance",
+        "progresso_detalhe_governanca": "checking evidence",
+        "documento_muito_grande": "File {nome} exceeds the {limite_mb} MB limit.",
+        "documento_pdf_invalido": "File {nome} does not have a valid PDF signature (%PDF-).",
+        "documento_codificacao_invalida": "File {nome} is not valid UTF-8 or CP1252 text.",
+        "documento_cota_excedida": "Total document storage quota reached.",
         "chip_1_rotulo": "CIM & Mineral Analysis (Manaus)",
         "chip_1_prompt": "Analyze the CIM sheet and available mineral data for Manaus (-3.1190, -60.0217).",
         "chip_2_rotulo": "SIAGAS / ANA Hydrogeology",

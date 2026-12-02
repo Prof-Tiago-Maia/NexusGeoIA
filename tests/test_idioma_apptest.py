@@ -81,7 +81,7 @@ class TestSeletorBilingue(unittest.TestCase):
         captions = " ".join(item.value for item in at.caption)
 
         self.assertIn("Base de documentos", subtitulos)
-        self.assertIn("Fontes de Dados Ativas", subtitulos)
+        self.assertIn("Fontes de Dados", markdown + " " + subtitulos)
         self.assertIn("Como usar o NexusGeo IA", markdown)
         self.assertIn("Idioma e Modo de Análise", markdown)
         self.assertIn("Dica:", captions)
@@ -102,7 +102,7 @@ class TestSeletorBilingue(unittest.TestCase):
         captions = " ".join(item.value for item in at.caption)
 
         self.assertIn("Document Base (Upload)", subtitulos)
-        self.assertIn("Active Data Sources", subtitulos)
+        self.assertIn("Data Sources", markdown + " " + subtitulos)
         expanders = " ".join(item.label for item in at.expander)
         self.assertIn("Conversation History", expanders)
         self.assertIn("How to use NexusGeo IA", markdown)
@@ -138,7 +138,7 @@ class TestSeletorBilingue(unittest.TestCase):
         subtitulos = " ".join(item.value for item in at.subheader)
         markdown = " ".join(item.value for item in at.markdown)
 
-        self.assertIn("Fontes de Dados Ativas", subtitulos)
+        self.assertIn("Fontes de Dados", markdown + " " + subtitulos)
         self.assertIn("Como usar o NexusGeo IA", markdown)
 
     def test_regioes_em_ingles_chegam_canonicas_ao_backend(self):

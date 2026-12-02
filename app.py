@@ -53,6 +53,7 @@ fontes, tanto na resposta nova quanto ao renderizar o histórico.
 import json
 import os
 import re
+import time
 import urllib.parse
 from importlib import import_module
 from pathlib import Path
@@ -3888,12 +3889,37 @@ def _iniciar_trabalho_consulta(parametros, workflow, perfil, documentos):
     """Cria o trabalho em background e guarda o contexto do turno."""
 
     def executar(controle):
-        return responder(
+        res = responder(
             **parametros,
             progresso=controle.relatar,
             cancelamento=controle.evento,
             ao_token=controle.anexar_texto,
         )
+        if isinstance(res, dict) and not controle.evento.is_set() and not os.environ.get("PYTEST_CURRENT_TEST"):
+            from core.evidence_catalog import montar_catalogo
+            from services.llm_service import (
+                eh_resposta_erro,
+                extrair_contrato_governanca,
+                governanca_auditoria_ativa,
+            )
+
+            resp_texto = str(res.get("resposta") or "")
+            if governanca_auditoria_ativa() and resp_texto.strip() and not eh_resposta_erro(res):
+                idioma_ctrl = st.session_state.get("idioma", IDIOMA_PADRAO)
+                controle.relatar(
+                    progress_service.ETAPA_GOVERNANCA,
+                    0.95,
+                    t("progresso_detalhe_governanca", idioma=idioma_ctrl),
+                )
+                catalogo = montar_catalogo(res.get("dados") or {})
+                res["catalogo_evidencias"] = catalogo
+                if not controle.evento.is_set():
+                    res["contrato_gov"] = extrair_contrato_governanca(
+                        resp_texto,
+                        catalogo,
+                        modelo=parametros.get("modelo"),
+                    )
+        return res
 
     trabalho = progress_service.TrabalhoConsulta(executar)
     st.session_state[_CHAVE_CONTEXTO_CONSULTA] = {
@@ -3901,6 +3927,7 @@ def _iniciar_trabalho_consulta(parametros, workflow, perfil, documentos):
         "perfil_analitico": perfil,
         "documentos": list(documentos or []),
         "idioma": st.session_state.get("idioma", IDIOMA_PADRAO),
+        "modelo": parametros.get("modelo"),
     }
     st.session_state[_CHAVE_TRABALHO_CONSULTA] = trabalho
     trabalho.iniciar()
@@ -3963,7 +3990,65 @@ def _aplicar_resultado_consulta(trabalho):
     idioma = contexto.get("idioma", IDIOMA_PADRAO)
     fontes = _fontes_da_mensagem(dados)
 
-    governanca = avaliar_governanca(resposta, idioma=idioma)
+    from core.evidence_catalog import montar_catalogo
+    from services.llm_service import eh_resposta_erro, governanca_auditoria_ativa
+
+    catalogo_evidencias = resultado.get("catalogo_evidencias") or montar_catalogo(dados)
+    ids_evidencias = {item["evidence_id"] for item in catalogo_evidencias}
+    contrato_gov = resultado.get("contrato_gov")
+    if not governanca_auditoria_ativa():
+        governanca = avaliar_governanca(
+            resposta,
+            evidencias_validas=ids_evidencias,
+            idioma=idioma,
+        )
+    elif contrato_gov is not None:
+        governanca = avaliar_governanca(
+            contrato_gov,
+            evidencias_validas=ids_evidencias,
+            idioma=idioma,
+        )
+        if governanca is not None and isinstance(contrato_gov, dict) and contrato_gov.get("parcial"):
+            if governanca.veredito == "PASS":
+                from dataclasses import replace as _dc_replace
+
+                motivo_parcial = t("governanca_parcial", idioma=idioma)
+                avisos_atualizados = list(governanca.avisos or [])
+                if motivo_parcial not in avisos_atualizados:
+                    avisos_atualizados.append(motivo_parcial)
+                governanca = _dc_replace(
+                    governanca,
+                    motivo_codigo="governanca_parcial",
+                    motivo=motivo_parcial,
+                    avisos=avisos_atualizados,
+                    veredito="HOLD",
+                )
+    else:
+        governanca = avaliar_governanca(
+            resposta,
+            evidencias_validas=ids_evidencias,
+            idioma=idioma,
+        )
+        if governanca is not None and resposta.strip() and not eh_resposta_erro(resultado):
+            from dataclasses import replace as _dc_replace
+
+            motivo_indisp = t("governanca_indisponivel", idioma=idioma)
+            avisos_atualizados = list(governanca.avisos or [])
+            if motivo_indisp not in avisos_atualizados:
+                avisos_atualizados.append(motivo_indisp)
+            if governanca.veredito == "FAIL":
+                governanca = _dc_replace(
+                    governanca,
+                    avisos=avisos_atualizados,
+                )
+            else:
+                governanca = _dc_replace(
+                    governanca,
+                    motivo_codigo="governanca_indisponivel",
+                    motivo=motivo_indisp,
+                    avisos=avisos_atualizados,
+                    veredito="HOLD",
+                )
     proveniencia = ui_tab_chat.montar_proveniencia(
         dados=dados,
         roteamento=roteamento,
@@ -4702,7 +4787,15 @@ def _renderizar_painel_dados(documentos):
 
 # Lista os modelos instalados no Ollama. Se o serviço estiver offline, a
 # função devolve apenas o modelo padrão e a interface continua abrindo.
-modelos_disponiveis = listar_modelos_locais()
+@st.cache_data(ttl=60, show_spinner=False)
+def _listar_modelos_cacheados():
+    try:
+        return tuple(listar_modelos_locais(timeout=3.0))
+    except Exception:
+        return (modelo_padrao_do_sistema(consultar_ollama=False),)
+
+
+modelos_disponiveis = list(_listar_modelos_cacheados())
 
 # Uma escolha antiga pode não existir mais na lista (modelo removido do
 # Ollama). Nesse caso o estado é limpo antes de criar o widget.
@@ -4841,9 +4934,9 @@ with st.sidebar:
         if _preset_sel and _preset_sel != st.session_state.get("_ultimo_preset_fontes"):
             st.session_state["_ultimo_preset_fontes"] = _preset_sel
             if _preset_sel == t("preset_mineral"):
-                _ativos_preset = {"local_docs_enabled", "rigeo_enabled", "anm_enabled", "cprm_geosgb_enabled"}
+                _ativos_preset = {"local_docs_enabled", "rigeo_enabled", "anm_enabled", "geosgb_enabled"}
             elif _preset_sel == t("preset_hidro"):
-                _ativos_preset = {"local_docs_enabled", "siagas_enabled", "ana_hidroweb_enabled"}
+                _ativos_preset = {"local_docs_enabled", "siagas_enabled", "ana_enabled"}
             elif _preset_sel == t("preset_literatura"):
                 _ativos_preset = {"local_docs_enabled", "rigeo_enabled", "openalex_enabled"}
             else:

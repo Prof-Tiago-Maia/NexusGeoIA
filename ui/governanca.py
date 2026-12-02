@@ -134,14 +134,15 @@ def renderizar_badges(resumo):
     if not resumo:
         return
 
+    import html
     import streamlit as st
 
-    veredito = resumo["veredito"]
-    motivo = resumo.get("motivo") or ""
-    ajuda = " · ".join(parte for parte in (rotulo_veredito(veredito), motivo) if parte)
-    obs_txt = tf("governanca_badge_observed", n=resumo.get("observed", 0))
-    inf_txt = tf("governanca_badge_inferred", n=resumo.get("inferred", 0))
-    cor_v = {"green": "#2EA043", "orange": "#D29922", "red": "#F85149"}.get(cor_veredito(veredito), "#8B949E")
+    veredito = html.escape(str(resumo["veredito"]))
+    motivo = str(resumo.get("motivo") or "")
+    ajuda = html.escape(" · ".join(parte for parte in (rotulo_veredito(resumo["veredito"]), motivo) if parte), quote=True)
+    obs_txt = html.escape(tf("governanca_badge_observed", n=resumo.get("observed", 0)))
+    inf_txt = html.escape(tf("governanca_badge_inferred", n=resumo.get("inferred", 0)))
+    cor_v = {"green": "#2EA043", "orange": "#D29922", "red": "#F85149"}.get(cor_veredito(resumo["veredito"]), "#8B949E")
 
     st.markdown(
         f"""

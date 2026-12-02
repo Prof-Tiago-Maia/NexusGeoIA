@@ -1058,10 +1058,36 @@ open an issue describing the proposal before sending code.
 
 ```text
 MAIA, Tiago Felipe Arruda. NexusGeo IA: integrated geoscience data and local
-artificial intelligence platform. Version 1.0.0. Manaus: Federal University of
-Amazonas, 2026. Available at: https://github.com/Prof-Tiago-Maia/NexusGeoIA.
-Accessed: [date].
+artificial intelligence platform. Version 1.0.0. Independent personal project,
+2026. Available at: https://github.com/Prof-Tiago-Maia/NexusGeoIA.
 ```
+
+```bibtex
+@software{nexusgeo_ia_2026,
+  author  = {Tiago Felipe Arruda Maia},
+  title   = {NexusGeo IA},
+  version = {1.0.0},
+  year    = {2026},
+  url     = {https://github.com/Prof-Tiago-Maia/NexusGeoIA}
+}
+```
+
+### Runtime and Audit Environment Variables
+| Variable | Default | Description |
+| --- | --- | --- |
+| `NEXUSGEO_GOVERNANCA_ATIVA` | `1` | Enables (`1`) or disables (`0`) the second-pass epistemic audit. |
+| `NEXUSGEO_GOVERNANCA_TIMEOUT_S` | `45` | Audit timeout in seconds (minimum `5`). |
+| `NEXUSGEO_GOVERNANCA_MAX_EVIDENCIAS` | `120` | Maximum evidence items sent to the governance extractor. |
+| `NEXUSGEO_GOVERNANCA_MAX_CARACTERES` | `12000` | Maximum response characters in the audit (exceeding forces partial `HOLD`). |
+| `NEXUSGEO_COMPACTAR_AUTO` | `0` | Runs asynchronous `VACUUM` after session deletion when `1`. |
+| `NEXUSGEO_DOCS_COTA_BYTES` | `524288000` | Total local document storage quota in bytes. |
+| `NEXUSGEO_GGUF_SHA256` | *(official)* | Optional SHA-256 override for the local GGUF model. |
+
+### Documentation Index
+- [User Guide (EN)](docs/USER_GUIDE.md) | [Manual do Usuário (PT-BR)](docs/MANUAL_USUARIO.md)
+- [Technical and Epistemic Methodology (EN)](docs/METHODOLOGY.md) | [Metodologia (PT-BR)](docs/METODOLOGIA.md)
+- [Scientific References and Data Sources](docs/REFERENCES.md)
+- [Release Notes v1.0.0](docs/RELEASE_v1.0.0.md) | [Changelog](CHANGELOG.md) | [Citation (CITATION.cff)](CITATION.cff)
 
 ---
 

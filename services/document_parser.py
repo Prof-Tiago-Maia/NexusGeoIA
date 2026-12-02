@@ -542,12 +542,38 @@ def _textos_do_ocr(saida) -> list[str]:
     return []
 
 
-def ocr_pagina(pagina) -> str:
-    """Renderiza a página em imagem (~200 DPI) e lê o texto com OCR."""
+MAXIMO_LADO_PAGINA_PT = 5000
+MAXIMO_PIXELS_PAGINA = 70_000_000
+DPI_OCR_MINIMO = 120
+
+
+def ocr_pagina(pagina, registro_motivo=None) -> str:
+    """Renderiza a página em imagem e lê o texto com OCR, ajustando DPI para A0/A1."""
+    import math
+
+    dpi_efetivo = DPI_OCR
+    rect = getattr(pagina, "rect", None)
+    if rect is not None:
+        largura_pt = float(getattr(rect, "width", 0) or 0)
+        altura_pt = float(getattr(rect, "height", 0) or 0)
+        if largura_pt > MAXIMO_LADO_PAGINA_PT or altura_pt > MAXIMO_LADO_PAGINA_PT:
+            if isinstance(registro_motivo, dict):
+                registro_motivo["paginas_puladas"] = registro_motivo.get("paginas_puladas", 0) + 1
+                registro_motivo["motivo"] = "lado_excede_limite"
+            return ""
+        if largura_pt > 0 and altura_pt > 0:
+            area_pol = (largura_pt / 72.0) * (altura_pt / 72.0)
+            dpi_teto = int(math.sqrt(MAXIMO_PIXELS_PAGINA / area_pol))
+            dpi_efetivo = min(DPI_OCR, dpi_teto)
+            if dpi_efetivo < DPI_OCR_MINIMO:
+                if isinstance(registro_motivo, dict):
+                    registro_motivo["paginas_puladas"] = registro_motivo.get("paginas_puladas", 0) + 1
+                    registro_motivo["motivo"] = "pixels_excede_limite_mesmo_no_piso"
+                return ""
 
     motor = obter_motor_ocr()
 
-    imagem = pagina.get_pixmap(dpi=DPI_OCR)
+    imagem = pagina.get_pixmap(dpi=dpi_efetivo)
 
     if not imagem.width or not imagem.height:
         return ""

@@ -8,11 +8,16 @@ e o projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 ## [Não lançado]
 
 ### Added
+- **Documentação Científica Bilíngue (`CITATION.cff`, `docs/METODOLOGIA.md`, `docs/METHODOLOGY.md`, `docs/REFERENCES.md`)** — metadados de citação acadêmica e documentação metodológica/bibliográfica alinhada ao padrão RSE.
 - **Documentação Oficial Bilíngue Ilustrada (`docs/`)** — criação de `docs/MANUAL_USUARIO.md` (PT-BR) e `docs/USER_GUIDE.md` (EN) com capturas de tela reais da workstation em ambos os idiomas (`docs/images/pt-br/*.png` e `docs/images/en/*.png`).
 - **Acesso Rápido Offline ao Tutorial na Interface** — novo botão `:material/menu_book: Guia & Tutorial` / `Guide & Tutorial` na barra lateral, abrindo modal `@st.dialog(..., width="large")` com incorporação automática de imagens em Base64 (100 % offline) e botão de download `.md`.
 - **Empacotamento de `docs/`** — inclusão da pasta `docs/` (manuais e capturas) em `packaging/assistente.spec`, `packaging/build_portatil.ps1` e `launcher_desktop.py` (`DIRETORIOS_RUNTIME_SELFTEST`).
 
 ### Fixed
+- **Auditoria de Governança e Fail-Closed** — timeout configurável (`NEXUSGEO_GOVERNANCA_TIMEOUT_S`, padrão `45s`), limites explícitos (`NEXUSGEO_GOVERNANCA_MAX_EVIDENCIAS`, `NEXUSGEO_GOVERNANCA_MAX_CARACTERES`) com sinalização `parcial=True` (`HOLD`), preservação de veredito `FAIL` existente e remoção de acoplamento por string de erro.
+- **Persistência SQLite e VACUUM Assíncrono** — remoção do `VACUUM` síncrono em `excluir_sessao`/`excluir_todas_sessoes`, introdução de `compactar_banco()` e `NEXUSGEO_COMPACTAR_AUTO` (padrão `0`).
+- **OCR A0/A1 e Cache RAG** — suporte a pranchas até `5000 pt` com DPI dinâmico (`120`–`200 DPI`) e cache LRU thread-safe no índice RAG (`MAXIMO_CACHE_INDICE = 3`).
+- **GGUF, PDF e i18n** — cache de SHA-256 do GGUF, validação de `%PDF-` nos primeiros `1024` bytes, parse defensivo de `NEXUSGEO_DOCS_COTA_BYTES` e remoção de chaves duplicadas em `utils/i18n.py`.
 - **Botão de Expandir Sidebar (`[data-testid="stExpandSidebarButton"]`)** — corrigido o CSS global de `app.py` para manter `[data-testid="stToolbar"]` transparente e não bloqueante (`pointer-events: none`), ocultando apenas botões de deploy/menu/status e preservando `[data-testid="stExpandSidebarButton"]` visível e clicável quando a barra lateral é recolhida.
 
 ## [1.0.0] - 2026-11-24

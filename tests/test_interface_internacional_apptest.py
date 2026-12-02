@@ -107,16 +107,12 @@ class TestInterfaceServicosInternacionais(unittest.TestCase):
         for termo in (
             "RIGeo",
             "ANA / HidroWeb",
-            "SIAGAS / RIMAS",
-            "SGB / GeoSGB",
+            "SIAGAS",
+            "GeoSGB",
             "ANM / SIGMINE",
-            "INDE / GEOSSIT",
             "Macrostrat",
             "OpenAlex",
             "Serviços Geológicos Internacionais",
-            "OneGeology",
-            "Arábia Saudita",
-            "Índia",
         ):
             self.assertIn(termo, texto)
 

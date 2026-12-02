@@ -30,6 +30,7 @@ from __future__ import annotations
 import json
 import os
 import sqlite3
+import threading
 import uuid
 from contextlib import contextmanager
 from datetime import datetime, timezone
@@ -49,7 +50,7 @@ PASTA_DADOS = "data"
 TIMEOUT_SEGUNDOS = 30.0
 BUSY_TIMEOUT_MS = 30000
 
-VERSAO_SCHEMA = 2
+VERSAO_SCHEMA = 3
 
 PAPEIS_MENSAGEM = ("user", "assistant", "system")
 CLASSIFICACOES_AFIRMACAO = ("OBSERVED", "INFERRED")
@@ -329,6 +330,42 @@ def inicializar_banco(caminho_db=None):
 
     with conexao(caminho) as conexao_sqlite:
         conexao_sqlite.executescript(_SQL_SCHEMA)
+        try:
+            conexao_sqlite.executescript(
+                """
+                CREATE VIRTUAL TABLE IF NOT EXISTS chat_messages_fts USING fts5(
+                    message_id UNINDEXED,
+                    session_id UNINDEXED,
+                    titulo,
+                    conteudo
+                );
+                CREATE TRIGGER IF NOT EXISTS trg_chat_messages_fts_ai
+                AFTER INSERT ON chat_messages BEGIN
+                    INSERT INTO chat_messages_fts(message_id, session_id, titulo, conteudo)
+                    SELECT NEW.id, NEW.session_id, COALESCE(s.titulo, ''), COALESCE(NEW.conteudo, '')
+                    FROM chat_sessions s WHERE s.id = NEW.session_id;
+                END;
+                CREATE TRIGGER IF NOT EXISTS trg_chat_messages_fts_ad
+                AFTER DELETE ON chat_messages BEGIN
+                    DELETE FROM chat_messages_fts WHERE message_id = OLD.id;
+                END;
+                CREATE TRIGGER IF NOT EXISTS trg_chat_messages_fts_au
+                AFTER UPDATE OF conteudo ON chat_messages BEGIN
+                    DELETE FROM chat_messages_fts WHERE message_id = OLD.id;
+                    INSERT INTO chat_messages_fts(message_id, session_id, titulo, conteudo)
+                    SELECT NEW.id, NEW.session_id, COALESCE(s.titulo, ''), COALESCE(NEW.conteudo, '')
+                    FROM chat_sessions s WHERE s.id = NEW.session_id;
+                END;
+                INSERT INTO chat_messages_fts(message_id, session_id, titulo, conteudo)
+                SELECT m.id, m.session_id, COALESCE(s.titulo, ''), COALESCE(m.conteudo, '')
+                FROM chat_messages m
+                JOIN chat_sessions s ON s.id = m.session_id
+                WHERE m.id NOT IN (SELECT message_id FROM chat_messages_fts);
+                """
+            )
+        except sqlite3.OperationalError:
+            # Ambiente SQLite sem FTS5: fallback para busca LIKE
+            pass
         conexao_sqlite.execute(
             """
             INSERT INTO schema_meta (chave, valor)
@@ -634,16 +671,67 @@ def atualizar_resumo_sessao(
     return resultado.rowcount > 0
 
 
+_LOCK_COMPACTACAO = threading.Lock()
+_COMPACTACAO_EM_ANDAMENTO = False
+
+
+def _compactar_auto_ativo():
+    """Indica se a compactação automática em segundo plano está ativa (default False)."""
+    valor = str(os.environ.get("NEXUSGEO_COMPACTAR_AUTO", "0")).strip().lower()
+    return valor in {"1", "true", "sim", "yes", "on"}
+
+
+def compactar_banco(caminho_db=None):
+    """Executa VACUUM e trunca o WAL em conexão separada, tolerando falhas."""
+    try:
+        with conexao(caminho_db) as con_limpeza:
+            con_limpeza.execute("PRAGMA secure_delete=ON")
+            con_limpeza.execute("VACUUM")
+            con_limpeza.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+        return True
+    except (sqlite3.OperationalError, sqlite3.DatabaseError):
+        return False
+
+
+def _limpar_fisicamente_banco(caminho_db=None):
+    """Compatibilidade: delega para compactar_banco."""
+    return compactar_banco(caminho_db)
+
+
+def _agendar_compactacao_async(caminho_db=None):
+    """Agenda compactar_banco em thread daemon com guarda de execução única."""
+    global _COMPACTACAO_EM_ANDAMENTO
+    with _LOCK_COMPACTACAO:
+        if _COMPACTACAO_EM_ANDAMENTO:
+            return
+        _COMPACTACAO_EM_ANDAMENTO = True
+
+    def _rodar():
+        global _COMPACTACAO_EM_ANDAMENTO
+        try:
+            compactar_banco(caminho_db)
+        finally:
+            with _LOCK_COMPACTACAO:
+                _COMPACTACAO_EM_ANDAMENTO = False
+
+    thread = threading.Thread(target=_rodar, daemon=True, name="nexusgeo-vacuum")
+    thread.start()
+
+
 def excluir_sessao(session_id, caminho_db=None):
     """Exclui a sessão; a cascata remove mensagens, vínculos e claims."""
 
     with conexao(caminho_db) as conexao_sqlite:
+        conexao_sqlite.execute("PRAGMA secure_delete=ON")
         resultado = conexao_sqlite.execute(
             "DELETE FROM chat_sessions WHERE id = ?",
             (str(session_id),),
         )
 
-    return resultado.rowcount > 0
+    removida = resultado.rowcount > 0
+    if removida and _compactar_auto_ativo():
+        _agendar_compactacao_async(caminho_db)
+    return removida
 
 
 # ---------------------------------------------------------------------------
@@ -1569,6 +1657,7 @@ def excluir_todas_sessoes(caminho_db=None):
     """
 
     with conexao(caminho_db) as conexao_sqlite:
+        conexao_sqlite.execute("PRAGMA secure_delete=ON")
         conexao_sqlite.execute("BEGIN IMMEDIATE")
         total = int(
             conexao_sqlite.execute(
@@ -1576,6 +1665,13 @@ def excluir_todas_sessoes(caminho_db=None):
             ).fetchone()["total"]
         )
         conexao_sqlite.execute("DELETE FROM chat_sessions")
+        try:
+            conexao_sqlite.execute("DELETE FROM chat_messages_fts")
+        except sqlite3.OperationalError:
+            pass
+
+    if _compactar_auto_ativo():
+        _agendar_compactacao_async(caminho_db)
 
     return total
 
@@ -1624,3 +1720,5 @@ def resumo_memoria(caminho_db=None):
             "pacotes_offline": contar("cim_offline_packages"),
             "documentos": contar("documents"),
         }
+
+
