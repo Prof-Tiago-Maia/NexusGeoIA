@@ -1,0 +1,21 @@
+# Configuração versionada das ferramentas de qualidade do NexusGeo IA.
+# A versão do Ruff é fixada em requirements-dev.txt; aqui fica só a regra.
+
+[tool.ruff]
+# Alvo do projeto (AGENTS.md): Python 3.14 compatível, piso 3.13.
+target-version = "py314"
+# Nunca analisar ambiente virtual, artefatos de build, dados locais nem
+# caches: o lint é do código-fonte versionado.
+extend-exclude = [
+    ".venv",
+    "build",
+    "dist",
+    "data",
+    "__pycache__",
+]
+
+[tool.ruff.lint]
+# Recorte do portão (plano F0.1): erros de importação e nome (F), erros de
+# sintaxe (E9) e bugs comuns do flake8-bugbear (B). O repositório tem avisos
+# preexistentes fora deste recorte; o critério é não introduzir avisos novos.
+select = ["F", "E9", "B"]
