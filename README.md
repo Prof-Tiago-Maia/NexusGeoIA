@@ -652,12 +652,7 @@ obtido diretamente do Hugging Face (Apache-2.0), sem clonar pesos para
 ollama run hf.co/tiagotmaia/nexusgeo-qwen3-4b-v2-GGUF:Q4_K_M
 ```
 
-O banco principal é criado automaticamente na primeira execução. Para criar a
-tabela do serviço legado de atendimentos (fora do fluxo principal):
-
-```powershell
-.\.venv\Scripts\python.exe -c "from database.init_db import inicializar_banco; inicializar_banco()"
-```
+O banco principal é criado automaticamente na primeira execução.
 
 ### Variáveis de ambiente principais
 
@@ -729,8 +724,7 @@ Esse é o único artefato compilado da distribuição oficial da `v1.0.0`.
 
 A persistência é centralizada em `services/db_service.py` (schema, WAL e
 migrações) e `services/history_db.py` (histórico transacional), no diretório
-de dados (por padrão, `data/nexusgeoia.db`). O diretório `database/` mantém
-apenas o serviço legado de atendimentos, fora do fluxo principal. A governança
+de dados (por padrão, `data/nexusgeoia.db`). A governança
 não é uma etapa opcional: `core/governance.py` valida o contrato de saída e
 `ui/governanca.py` expõe os selos `OBSERVED`/`INFERRED` e o veredito
 `PASS`/`HOLD`/`FAIL`.
@@ -767,7 +761,6 @@ NexusGeoIA/
 │   ├── progress_service.py    # Progresso por etapa e cancelamento (D3a)
 │   ├── geocoding_service.py   # Geocodificação de localidades
 │   ├── weather_service.py     # Integração meteorológica (Open-Meteo)
-│   ├── database_service.py    # Serviço legado de atendimentos
 │   └── glossario_bilingue.py  # Glossário geológico PT-BR/EN
 ├── adapters/
 │   └── spatial_cim.py         # Resolução espacial e pacote offline CIM (D2)
@@ -781,7 +774,6 @@ NexusGeoIA/
 │   └── governanca.py          # Badges PASS/HOLD/FAIL e OBSERVED/INFERRED
 ├── utils/
 │   └── i18n.py                # Dicionário PT-BR/EN e instrução de idioma
-├── database/                  # Serviço legado de atendimentos
 ├── data/                      # Dados locais (conteúdo do usuário ignorado)
 │   ├── docs/                  # Documentos enviados (RAG)
 │   ├── cache_md/              # Markdown derivado de PDFs

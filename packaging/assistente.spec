@@ -26,7 +26,7 @@ Gera o pacote no modo ``--onedir`` em ``dist/NexusGeoIA/``:
   (``python-docx``, ``openpyxl`` e ``PyMuPDF``), com
   ``hiddenimports``, ``collect_data_files`` e ``copy_metadata`` em
   ``try/except`` para nao falhar quando alguma nao esta instalada;
-- os pacotes internos ``core``, ``services``, ``database`` e ``utils``.
+- os pacotes internos ``core``, ``services``, ``ui``, ``adapters`` e ``utils``.
 
 O instalador do Inno Setup (``packaging/installer.iss``) empacota
 recursivamente a pasta ``dist/NexusGeoIA/`` inteira (``.exe`` +
@@ -352,14 +352,10 @@ for modulo in MODULOS_DOCUMENTO:
 #
 # O pacote ``ui`` não existia na primeira versão do .spec e por isso o
 # executável quebrava ao importar ``ui.*``; ``adapters`` segue o mesmo
-# caminho (antes só ``core``, ``services``, ``database`` e ``utils``).
+# caminho.
 PACOTES_INTERNOS = ("core", "services", "ui", "adapters", "utils")
 
-# database/ é o serviço legado de atendimentos, fora do fluxo principal,
-# mas continua no bundle por compatibilidade.
-PACOTES_LEGADOS = ("database",)
-
-for pacote in PACOTES_INTERNOS + PACOTES_LEGADOS:
+for pacote in PACOTES_INTERNOS:
     if not _modulo_instalado(pacote):
         continue
 
@@ -451,7 +447,6 @@ hiddenimports += [
     "tkinter",
     "tkinter.ttk",
     "tkinter.messagebox",
-    "database.init_db",
     "streamlit.web.cli",
     "streamlit.runtime.scriptrunner.magic_funcs",
     "streamlit.runtime.scriptrunner.script_runner",

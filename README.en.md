@@ -649,12 +649,7 @@ obtained directly from Hugging Face (Apache-2.0), without copying weights into
 ollama run hf.co/tiagotmaia/nexusgeo-qwen3-4b-v2-GGUF:Q4_K_M
 ```
 
-The main database is created automatically on first run. To create the legacy
-service table (outside the main flow):
-
-```powershell
-.\.venv\Scripts\python.exe -c "from database.init_db import inicializar_banco; inicializar_banco()"
-```
+The main database is created automatically on first run.
 
 ### Main environment variables
 
@@ -726,8 +721,7 @@ That is the only compiled artifact of the official `v1.0.0` distribution.
 
 Persistence is centralized in `services/db_service.py` (schema, WAL, and
 migrations) and `services/history_db.py` (transactional history), in the data
-directory (by default, `data/nexusgeoia.db`). The `database/` directory holds
-only the legacy service, outside the main flow. Governance is not an optional
+directory (by default, `data/nexusgeoia.db`). Governance is not an optional
 step: `core/governance.py` validates the output contract, and
 `ui/governanca.py` exposes the `OBSERVED`/`INFERRED` badges and the
 `PASS`/`HOLD`/`FAIL` verdict.
@@ -764,7 +758,6 @@ NexusGeoIA/
 │   ├── progress_service.py    # Per-step progress and cancellation (D3a)
 │   ├── geocoding_service.py   # Locality geocoding
 │   ├── weather_service.py     # Weather integration (Open-Meteo)
-│   ├── database_service.py    # Legacy service
 │   └── glossario_bilingue.py  # PT-BR/EN geological glossary
 ├── adapters/
 │   └── spatial_cim.py         # Spatial resolution and offline CIM package (D2)
@@ -778,7 +771,6 @@ NexusGeoIA/
 │   └── governanca.py          # PASS/HOLD/FAIL and OBSERVED/INFERRED badges
 ├── utils/
 │   └── i18n.py                # PT-BR/EN dictionary and language instruction
-├── database/                  # Legacy service
 ├── data/                      # Local data (user content ignored)
 │   ├── docs/                  # Uploaded documents (RAG)
 │   ├── cache_md/              # Markdown derived from PDFs

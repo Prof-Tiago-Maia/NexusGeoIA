@@ -226,7 +226,7 @@ class TestSpec(unittest.TestCase):
         self.assertIn("prompts", self.spec)
 
     def test_pacotes_internos_incluidos(self):
-        for pacote in ("core", "services", "database", "utils"):
+        for pacote in ("core", "services", "ui", "adapters", "utils"):
             self.assertIn(pacote, self.spec)
 
     def test_gera_pacote_onedir(self):

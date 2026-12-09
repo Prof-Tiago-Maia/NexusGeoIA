@@ -1911,7 +1911,6 @@ MODULOS_CRITICOS = (
     "services.report_generator",
     "services.table_extractor",
     "services.external_api_service",
-    "database.connection",
     "utils.i18n",
 )
 
