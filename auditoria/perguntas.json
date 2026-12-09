@@ -1,0 +1,109 @@
+{
+  "descricao": "Perguntas fixas da auditoria de latência (F0.6). Cada item liga apenas as fontes que a pergunta precisa, para o tempo por etapa ser comparável entre fases.",
+  "perguntas": [
+    {
+      "id": "p01",
+      "pergunta": "Explique a diferença entre latossolo e argissolo.",
+      "idioma": "pt",
+      "limite": 4,
+      "fontes": {
+        "usar_documentos": true,
+        "usar_sgb": false
+      }
+    },
+    {
+      "id": "p02",
+      "pergunta": "Quais ocorrências de ouro existem em Alta Floresta, Mato Grosso?",
+      "idioma": "pt",
+      "limite": 5,
+      "fontes": {
+        "usar_sgb": true,
+        "usar_geosgb": true,
+        "usar_documentos": false
+      }
+    },
+    {
+      "id": "p03",
+      "pergunta": "O que existe na coordenada -3.2134, -60.0123?",
+      "idioma": "pt",
+      "limite": 5,
+      "fontes": {
+        "usar_sgb": true,
+        "usar_macrostrat": true,
+        "usar_documentos": false
+      }
+    },
+    {
+      "id": "p04",
+      "pergunta": "Descreva a folha CIM SA.20-Z-D-III.",
+      "idioma": "pt",
+      "limite": 4,
+      "fontes": {
+        "usar_sgb": true,
+        "usar_documentos": false
+      }
+    },
+    {
+      "id": "p05",
+      "pergunta": "Furo de sondagem de 0 a 5,2 m e de 5,3 a 12 m: há lacuna entre os trechos?",
+      "idioma": "pt",
+      "limite": 3,
+      "fontes": {
+        "usar_sgb": false,
+        "usar_documentos": true
+      }
+    },
+    {
+      "id": "p06",
+      "pergunta": "Quais processos minerários de manganês estão ativos no Pará?",
+      "idioma": "pt",
+      "limite": 5,
+      "fontes": {
+        "usar_anm": true,
+        "usar_documentos": false
+      }
+    },
+    {
+      "id": "p07",
+      "pergunta": "Há poços do SIAGAS registrados em Manaus?",
+      "idioma": "pt",
+      "limite": 5,
+      "fontes": {
+        "usar_siagas": true,
+        "usar_ana": true,
+        "usar_documentos": false
+      }
+    },
+    {
+      "id": "p08",
+      "pergunta": "Quais artigos recentes tratam da evolução tectônica do Cráton Amazônico?",
+      "idioma": "pt",
+      "limite": 5,
+      "fontes": {
+        "usar_openalex": true,
+        "usar_documentos": false
+      }
+    },
+    {
+      "id": "p09",
+      "pergunta": "What is the geology of the Amazon Craton?",
+      "idioma": "en",
+      "limite": 5,
+      "fontes": {
+        "usar_sgb": true,
+        "usar_intl_geo": true,
+        "usar_documentos": false
+      }
+    },
+    {
+      "id": "p10",
+      "pergunta": "Qual é a capital do Brasil?",
+      "idioma": "pt",
+      "limite": 3,
+      "fontes": {
+        "usar_documentos": false,
+        "usar_sgb": false
+      }
+    }
+  ]
+}
