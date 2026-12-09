@@ -1903,7 +1903,6 @@ MODULOS_CRITICOS = (
     "httpx",
     "ollama",
     "pydantic",
-    "pypdf",
     "services.llm_service",
     "core.smart_router",
     "core.assistant",
@@ -2647,7 +2646,7 @@ def autoteste(relatorio=None):
        criado de verdade — é a cadeia do ``FileNotFoundError`` do
        ``import ollama``;
     3. imports críticos (Streamlit, Tkinter, ``certifi``, ``httpx``,
-       ``ollama``, ``pydantic``, ``pypdf``, ``services.llm_service``,
+       ``ollama``, ``pydantic``, ``services.llm_service``,
        ``core.smart_router``, ``core.assistant``, ``python-docx``,
        ``openpyxl`` e PyMuPDF) resolvidos de dentro do bundle;
     4. o system prompt é lido pelo mesmo caminho usado em produção;

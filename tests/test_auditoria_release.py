@@ -145,6 +145,10 @@ class TestAuditoriaEstatica(unittest.TestCase):
         self.assertEqual(relatorio["ciclos"], [])
 
 
+@unittest.skipUnless(
+    SKILL.is_file(),
+    "skill qa-windows-release não versionada (vive em .claude/, fora do repositório)",
+)
 class TestSkillQaWindowsRelease(unittest.TestCase):
     """A skill reutilizavel documenta o protocolo completo."""
 

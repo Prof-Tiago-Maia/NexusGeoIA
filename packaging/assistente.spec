@@ -23,7 +23,7 @@ Gera o pacote no modo ``--onedir`` em ``dist/NexusGeoIA/``:
 - os dados do RapidOCR (``.yaml`` de configuracao e modelos ONNX), que
   ele resolve por caminho dentro do pacote;
 - as bibliotecas opcionais de exportacao/leitura de documentos
-  (``python-docx``, ``openpyxl``, ``pypdf`` e ``PyMuPDF``), com
+  (``python-docx``, ``openpyxl`` e ``PyMuPDF``), com
   ``hiddenimports``, ``collect_data_files`` e ``copy_metadata`` em
   ``try/except`` para nao falhar quando alguma nao esta instalada;
 - os pacotes internos ``core``, ``services``, ``database`` e ``utils``.
@@ -183,7 +183,6 @@ MODULOS_BOOT = (
     "pydantic_core",
     "pydantic.deprecated",
     "pydantic.v1",
-    "pypdf",
     "docx",
     "services.llm_service",
     "core.smart_router",
@@ -271,7 +270,6 @@ except Exception:
 PACOTES_DOCUMENTO = (
     ("docx", "python-docx"),
     ("openpyxl", "openpyxl"),
-    ("pypdf", "pypdf"),
     ("pymupdf", "PyMuPDF"),
 )
 
@@ -317,7 +315,6 @@ MODULOS_DOCUMENTO = (
     "openpyxl.workbook",
     "pandas.io.excel._openpyxl",
     # Leitura de PDF (servicos/document_parser.py)
-    "pypdf",
     "pymupdf",
     "fitz",
 )
