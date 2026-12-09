@@ -680,8 +680,8 @@ TEXTOS_I18N = {
         ),
         "guia_passo_4_texto": (
             "Consulte por coordenadas (decimais/GMS) ou folhas CIM "
-            "(SA.20-Z-D-III) com plotagem na aba Mapa Espacial, auditoria "
-            "epistêmica (OBSERVED / INFERRED) no painel lateral direito e "
+            "(SA.20-Z-D-III) com plotagem na aba Mapa Espacial, triagem "
+            "automática epistêmica (OBSERVED / INFERRED) no painel lateral direito e "
             "ajustes avançados em Motor & System Prompt."
         ),
         "guia_combinacao_titulo": (
@@ -967,7 +967,7 @@ TEXTOS_I18N = {
             "exige revisão humana."
         ),
         "governanca_indisponivel": (
-            "Auditoria automática indisponível neste turno; resposta preservada em revisão (HOLD)."
+            "Triagem automática indisponível neste turno; resposta preservada em revisão (HOLD)."
         ),
         "governanca_motivo_resposta_vazia": (
             "O modelo devolveu uma resposta vazia."
@@ -1060,8 +1060,8 @@ TEXTOS_I18N = {
         "preset_hidro": "Pacote Hidro",
         "preset_literatura": "Literatura",
         "preset_completo": "Completo",
-        "governanca_parcial": "Auditoria parcial por limite de tamanho/evidências; revisão recomendada (HOLD).",
-        "progresso_etapa_governanca": "Auditando governança",
+        "governanca_parcial": "Triagem parcial por limite de tamanho/evidências; revisão recomendada (HOLD).",
+        "progresso_etapa_governanca": "Triagem automática",
         "progresso_detalhe_governanca": "verificando evidências",
         "documento_muito_grande": "O arquivo {nome} excede o limite de {limite_mb} MB.",
         "documento_pdf_invalido": "O arquivo {nome} não possui assinatura PDF válida (%PDF-).",
@@ -2173,7 +2173,7 @@ TEXTOS_I18N = {
         "guia_passo_4_texto": (
             "Query by coordinates (decimal/DMS) or CIM sheets "
             "(SA.20-Z-D-III) with immediate plotting on the Spatial Map tab, "
-            "epistemic audit (OBSERVED / INFERRED) in the right panel and "
+            "automatic epistemic triage (OBSERVED / INFERRED) in the right panel and "
             "advanced settings in Engine & System Prompt."
         ),
         "guia_combinacao_titulo": (
@@ -2444,7 +2444,7 @@ TEXTOS_I18N = {
             "requires human review."
         ),
         "governanca_indisponivel": (
-            "Automatic governance audit unavailable in this turn; answer preserved under review (HOLD)."
+            "Automatic triage unavailable in this turn; answer preserved under review (HOLD)."
         ),
         "governanca_motivo_resposta_vazia": (
             "The model returned an empty answer."
@@ -2536,8 +2536,8 @@ TEXTOS_I18N = {
         "preset_hidro": "Hydro Pack",
         "preset_literatura": "Literature",
         "preset_completo": "All Sources",
-        "governanca_parcial": "Partial audit due to size/evidence limits; review recommended (HOLD).",
-        "progresso_etapa_governanca": "Auditing governance",
+        "governanca_parcial": "Partial triage due to size/evidence limits; review recommended (HOLD).",
+        "progresso_etapa_governanca": "Automatic triage",
         "progresso_detalhe_governanca": "checking evidence",
         "documento_muito_grande": "File {nome} exceeds the {limite_mb} MB limit.",
         "documento_pdf_invalido": "File {nome} does not have a valid PDF signature (%PDF-).",

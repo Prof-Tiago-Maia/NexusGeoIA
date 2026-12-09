@@ -1069,10 +1069,10 @@ https://github.com/Prof-Tiago-Maia/NexusGeoIA.
 ### Variáveis de Ambiente de Operação e Auditoria
 | Variável | Padrão | Descrição |
 | --- | --- | --- |
-| `NEXUSGEO_GOVERNANCA_ATIVA` | `1` | Ativa (`1`) ou desativa (`0`) a segunda chamada de auditoria epistêmica. |
-| `NEXUSGEO_GOVERNANCA_TIMEOUT_S` | `45` | Timeout em segundos da auditoria (mínimo `5`). |
+| `NEXUSGEO_GOVERNANCA_ATIVA` | `1` | Ativa (`1`) ou desativa (`0`) a segunda chamada da triagem automática epistêmica. |
+| `NEXUSGEO_GOVERNANCA_TIMEOUT_S` | `45` | Timeout em segundos da triagem (mínimo `5`). |
 | `NEXUSGEO_GOVERNANCA_MAX_EVIDENCIAS` | `120` | Limite de evidências enviadas ao extrator de governança. |
-| `NEXUSGEO_GOVERNANCA_MAX_CARACTERES` | `12000` | Limite de caracteres da resposta na auditoria (exceder força `HOLD` parcial). |
+| `NEXUSGEO_GOVERNANCA_MAX_CARACTERES` | `12000` | Limite de caracteres da resposta na triagem (exceder força `HOLD` parcial). |
 | `NEXUSGEO_COMPACTAR_AUTO` | `0` | Executa `VACUUM` assíncrono após exclusão de sessões quando `1`. |
 | `NEXUSGEO_DOCS_COTA_BYTES` | `524288000` | Cota total de armazenamento local de documentos em bytes. |
 | `NEXUSGEO_GGUF_SHA256` | *(oficial)* | Override opcional do SHA-256 esperado para o modelo GGUF local. |
