@@ -1224,6 +1224,8 @@ class TestFluxoModeloOficial(unittest.TestCase):
     def setUp(self):
         self._pasta = novo_diretorio_temporario()
         self.gguf = self._pasta / setup_llm.ARQUIVO_GGUF_LOCAL
+        # O fluxo passou a hashear o GGUF (F0.9): o arquivo precisa existir.
+        self.gguf.write_bytes(b"GGUF-ficticio-para-teste")
         self.eventos = []
 
     def tearDown(self):
@@ -1376,6 +1378,8 @@ class TestEntradaPrincipal(unittest.TestCase):
         ), mock.patch.object(
             setup_llm, "caminho_gguf_local", return_value=Path("gguf.gguf")
         ), mock.patch.object(
+            setup_llm, "calcular_sha256_arquivo", return_value="0" * 64
+        ), mock.patch.object(
             setup_llm, "registrar_modelo_local", return_value=setup_llm.NOME_MODELO_LOCAL
         ), mock.patch.object(
             setup_llm, "persistir_modelo"
@@ -1384,7 +1388,9 @@ class TestEntradaPrincipal(unittest.TestCase):
         ) as abrir:
             self.assertEqual(setup_llm.principal(["--forcar"]), 0)
 
-        persistir.assert_called_once_with(setup_llm.NOME_MODELO_LOCAL)
+        persistir.assert_called_once_with(
+            setup_llm.NOME_MODELO_LOCAL, sha256_gguf="0" * 64
+        )
         abrir.assert_not_called()
 
     def test_sem_gguf_usa_interface(self):
