@@ -129,6 +129,7 @@ from services.external_api_service import (
 from services.glossario_bilingue import rotulo_idioma
 from services.history_service import agora_iso, gerar_titulo, novo_session_id
 from services.llm_service import (
+    avaliar_versao_ollama,
     garantir_ollama_ativo,
     listar_modelos_locais,
     modelo_padrao_do_sistema,
@@ -1790,6 +1791,21 @@ def _verificar_conexao_ollama(host):
 _garantir_ollama_dinamico()
 
 
+@st.cache_data(ttl=INTERVALO_STATUS_OLLAMA, show_spinner=False)
+def _avaliar_versao_ollama():
+    """Avalia a versão do servidor um vez por intervalo do badge.
+
+    O ``/api/version`` já é consultado pelo badge; esta leitura extra
+    acontece no mesmo intervalo e mantém a interface avisando quando o
+    servidor está abaixo do piso exigido pelo aplicativo.
+    """
+
+    if os.getenv("PYTEST_CURRENT_TEST"):
+        return {}
+
+    return avaliar_versao_ollama(host=OLLAMA_HOST)
+
+
 @st.fragment(run_every=INTERVALO_STATUS_OLLAMA)
 def _badge_status_ollama():
     """Badge com o estado atual da conexão com o Ollama local.
@@ -1813,6 +1829,28 @@ def _badge_status_ollama():
             icon=":material/error:",
             color="red",
             help=detalhe
+        )
+
+        return
+
+    avaliacao = _avaliar_versao_ollama() or {}
+    aviso = avaliacao.get("aviso")
+
+    if aviso == "minima":
+        st.warning(
+            tf(
+                "ollama_versao_abaixo_minima",
+                versao=avaliacao.get("versao") or "?",
+                minima=avaliacao.get("minima") or "",
+            )
+        )
+    elif aviso == "visao":
+        st.caption(
+            tf(
+                "ollama_versao_sem_visao",
+                versao=avaliacao.get("versao") or "?",
+                minima=avaliacao.get("minima_visao") or "",
+            )
         )
 
 

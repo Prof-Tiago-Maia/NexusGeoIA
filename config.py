@@ -345,6 +345,14 @@ OLLAMA_HOST = os.getenv(
     "http://localhost:11434"
 )
 
+# Versões mínimas do SERVIDOR Ollama exigidas por recursos do aplicativo.
+#
+# 0.5.0: saída estruturada (JSON Schema no "format"), base do contrato de
+#        citação da F2;
+# 0.12.7: "qwen3-vl", usado pela leitura de figuras e tabelas da F7.
+OLLAMA_VERSAO_MINIMA = "0.5.0"
+OLLAMA_VERSAO_MINIMA_VISAO = "0.12.7"
+
 # Janela de contexto (em tokens) usada pelo modelo local.
 OLLAMA_NUM_CTX = int(
     os.getenv("OLLAMA_NUM_CTX", "32000")

@@ -67,6 +67,14 @@ TEXTOS_I18N = {
         ),
         "ollama_online": "Ollama online · {host}",
         "ollama_offline": "Ollama offline · {host}",
+        "ollama_versao_abaixo_minima": (
+            "Ollama {versao} está abaixo da versão mínima {minima}. "
+            "Atualize o Ollama para manter a citação verificável."
+        ),
+        "ollama_versao_sem_visao": (
+            "Ollama {versao} não suporta modelos de visão; a leitura de "
+            "figuras exige {minima} ou superior."
+        ),
         "badge_base_local": "📄 Base local",
         "badge_base_local_off": "Base local desligada",
         "ajuda_base_local": "Os arquivos de data/docs entram nas respostas.",
@@ -1578,6 +1586,14 @@ TEXTOS_I18N = {
         ),
         "ollama_online": "Ollama online · {host}",
         "ollama_offline": "Ollama offline · {host}",
+        "ollama_versao_abaixo_minima": (
+            "Ollama {versao} is below the minimum required version {minima}. "
+            "Update Ollama to keep verifiable citations."
+        ),
+        "ollama_versao_sem_visao": (
+            "Ollama {versao} does not support vision models; figure reading "
+            "requires {minima} or newer."
+        ),
         "badge_base_local": "📄 Local base",
         "badge_base_local_off": "Local base off",
         "ajuda_base_local": "Files in data/docs are used in the answers.",
