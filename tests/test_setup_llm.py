@@ -624,6 +624,9 @@ class TestDeteccaoOllama(unittest.TestCase):
                 r"C:\Ferramentas\ollama.exe",
             )
 
+    @unittest.skipUnless(
+        os.name == "nt", "as pastas padrão do Ollama são as do Windows"
+    )
     def test_localizar_usa_caminho_padrao_sem_which(self):
         pasta = novo_diretorio_temporario()
 
@@ -648,6 +651,9 @@ class TestDeteccaoOllama(unittest.TestCase):
         finally:
             shutil.rmtree(pasta, ignore_errors=True)
 
+    @unittest.skipUnless(
+        os.name == "nt", "as pastas padrão do Ollama são as do Windows"
+    )
     def test_adicionar_ollama_ao_path_e_idempotente(self):
         pasta = novo_diretorio_temporario()
 

@@ -985,6 +985,9 @@ class TestResolucaoEmModoCongelado(unittest.TestCase):
                 Path(r"C:\Temp\_MEI123").resolve(),
             )
 
+    @unittest.skipUnless(
+        os.name == "nt", "o caminho de sys.executable do teste é do Windows"
+    )
     def test_config_cai_para_a_pasta_do_executavel(self):
         import config
 
@@ -1811,6 +1814,9 @@ class TestSmokeTestArtefatos(unittest.TestCase):
         finally:
             shutil.rmtree(pasta, ignore_errors=True)
 
+    @unittest.skipUnless(
+        os.name == "nt", "o PATH do teste usa o separador do Windows"
+    )
     def test_ambiente_sem_venv_remove_o_ambiente_do_build(self):
         modulo = self._modulo()
 
@@ -2898,6 +2904,9 @@ class TestJobObjectEEncerramento(unittest.TestCase):
 
         self.assertFalse(job.ativo)
 
+    @unittest.skipUnless(
+        os.name == "nt", "taskkill é específico do Windows"
+    )
     def test_encerrar_arvore_usa_taskkill_no_windows(self):
         class ProcessoFalso:
             pid = 1234
