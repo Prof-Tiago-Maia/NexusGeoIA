@@ -1095,7 +1095,8 @@ TEXTOS_I18N = {
         "status_local_only": "Offline (RAG local)",
         "workstation_resumo_consulta_titulo": "Resumo estruturado da consulta",
         "workstation_resumo_folhas": "Folhas CIM detectadas",
-        "workstation_resumo_coords": "Coordenadas extraídas",
+        "workstation_resumo_coords_pergunta": "Coordenada da pergunta",
+        "workstation_resumo_coords_folha": "Centróide da folha CIM",
         "workstation_resumo_alvos": "Litologias / alvos citados",
         "workstation_resumo_nenhum": (
             "Nenhum alvo espacial ou litológico detectado ainda."
@@ -2570,7 +2571,8 @@ TEXTOS_I18N = {
         "status_local_only": "Offline (Local RAG)",
         "workstation_resumo_consulta_titulo": "Structured query summary",
         "workstation_resumo_folhas": "Detected CIM sheets",
-        "workstation_resumo_coords": "Extracted coordinates",
+        "workstation_resumo_coords_pergunta": "Query coordinate",
+        "workstation_resumo_coords_folha": "CIM sheet centroid",
         "workstation_resumo_alvos": "Cited lithologies / targets",
         "workstation_resumo_nenhum": (
             "No spatial or lithological targets detected yet."

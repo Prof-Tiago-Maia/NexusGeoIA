@@ -32,7 +32,7 @@ Windows autoverificável.
 - **Modelo Especializado Único (`nexusgeo-qwen3-4b-v2-q4`)** — substituição do
   catálogo genérico de três modelos por um SLM fine-tuned por QLoRA sobre
   `Qwen3-4B`, quantizado em GGUF `Q4_K_M` (~2,5 GB) para roteamento
-  geocientífico, extração estruturada e síntese RAG.
+  geocientífico, extração De–Até e rotulagem de governança.
   - Provisionamento automático via `setup_llm.py`: detecção do modelo já
     registrado no Ollama, registro por `ollama create` a partir do GGUF local
     (`models/` ou cache `D:\hf_cache`) e download direto do GGUF oficial dos
