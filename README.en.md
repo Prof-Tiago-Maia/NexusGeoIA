@@ -114,8 +114,9 @@ synthesis produced by the model.
 - **Source catalog by macro-domain** in the sidebar, covering Brazil,
   international geological surveys, literature, and the local document
   collection.
-- **Test suite with 738+ tests** (740 methods in the current version),
-  `pytest` or `unittest`, fully offline.
+- **Test suite with 836 tests on Windows and 821 on Linux** (measured in CI
+  on 2026-12-09; the difference is tests that skip outside Windows), `pytest`
+  or `unittest`, fully offline.
 
 ---
 
@@ -672,8 +673,9 @@ variables or `config_local.json` (ignored by Git).
 ### Running the test suite
 
 The suite is offline, does not access the network, does not require Ollama, and
-does not open a browser. There are **738+ tests** (740 methods in the current
-version). The canonical path is `unittest`; `pytest` also discovers the suite
+does not open a browser. There are **836 tests on Windows and 821 on Linux**
+(measured in CI on 2026-12-09; the difference is tests that skip outside
+Windows). The canonical path is `unittest`; `pytest` also discovers the suite
 when installed in the development environment:
 
 ```powershell
@@ -998,8 +1000,9 @@ powershell -ExecutionPolicy Bypass -File .\packaging\build_portatil.ps1 -Limpar
 ## Quality and Tests
 
 The suite is **offline**: it does not access the network, does not require
-Ollama, and does not open a browser. There are **738+ tests** (740 methods in
-the current version), runnable with `unittest` or `pytest`.
+Ollama, and does not open a browser. There are **836 tests on Windows and 821
+on Linux** (measured in CI on 2026-12-09), runnable with `unittest` or
+`pytest`.
 
 ```powershell
 .\.venv\Scripts\python.exe -m unittest discover -s tests -p "test_*.py" -v

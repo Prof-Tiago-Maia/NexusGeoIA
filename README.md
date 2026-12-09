@@ -113,8 +113,9 @@ modelo.
   `services/sondagem.py`, com validação de intervalos, sobreposição e lacuna.
 - **Catálogo de fontes por macrodomínio** na barra lateral, cobrindo Brasil,
   serviços geológicos internacionais, literatura e acervo documental local.
-- **Suíte com 738+ testes** (740 métodos na versão atual), `pytest` ou
-  `unittest`, totalmente offline.
+- **Suíte com 836 testes no Windows e 821 no Linux** (medido no CI em
+  2026-12-09; a diferença são os testes que pulam fora do Windows), `pytest`
+  ou `unittest`, totalmente offline.
 
 ---
 
@@ -675,7 +676,8 @@ de ambiente ou `config_local.json` (ignorado pelo Git).
 ### Execução da suíte de testes
 
 A suíte é offline, não acessa a rede, não exige Ollama e não abre navegador.
-São **738+ testes** (740 métodos na versão atual). O caminho canônico é
+São **836 testes no Windows e 821 no Linux** (medido no CI em 2026-12-09; a
+diferença são os testes que pulam fora do Windows). O caminho canônico é
 `unittest`; o `pytest` também descobre a suíte quando instalado no ambiente de
 desenvolvimento:
 
@@ -999,8 +1001,8 @@ powershell -ExecutionPolicy Bypass -File .\packaging\build_portatil.ps1 -Limpar
 ## Qualidade e Testes
 
 A suíte é **offline**: não acessa a rede, não exige Ollama e não abre
-navegador. São **738+ testes** (740 métodos na versão atual), executáveis por
-`unittest` ou `pytest`.
+navegador. São **836 testes no Windows e 821 no Linux** (medido no CI em
+2026-12-09), executáveis por `unittest` ou `pytest`.
 
 ```powershell
 .\.venv\Scripts\python.exe -m unittest discover -s tests -p "test_*.py" -v
