@@ -2165,15 +2165,18 @@ def ambiente_modulo_app_isolado():
 def modulos_internos_do_projeto(base=None):
     """Lista, em ordem, todos os módulos internos importáveis do projeto.
 
-    A descoberta combina três fontes para funcionar no código-fonte e no
-    bundle congelado:
+    A descoberta usa três fontes, mas não as soma:
 
     1. a árvore .py de core, services, ui, adapters e utils, quando ela
-       existe (desenvolvimento e pasta portátil);
-    2. o manifesto modulos_internos.json gerado pelo build (que viaja em
-       _internal), com um hiddenimport explícito por arquivo;
-    3. pkgutil.walk_packages sobre o pacote congelado, quando a árvore
-       .py não está disponível dentro do executável.
+       existe (desenvolvimento e pasta portátil) — é a fonte única nesse
+       caso;
+    2. o manifesto modulos_internos.json gerado pelo build, usado só
+       quando a árvore não existe (executável congelado);
+    3. pkgutil.walk_packages sobre o pacote congelado, como último recurso.
+
+    Unir árvore e manifesto já quebrou o self-test: um build antigo listava
+    um módulo removido e o verificador tentava importá-lo. Por isso o
+    manifesto é fallback, não complemento.
     """
 
     import pkgutil
@@ -2181,29 +2184,31 @@ def modulos_internos_do_projeto(base=None):
     base = Path(base or diretorio_recursos()).resolve()
     modulos = {"config", "setup_llm"}
 
-    candidatos_manifesto = [
-        base / "modulos_internos.json",
-        Path(__file__).resolve().parent / "build" / "modulos_internos.json",
-    ]
+    pastas = {pacote: base / pacote for pacote in PACOTES_INTERNOS_SELFTEST}
+    tem_arvore = any(pasta.is_dir() for pasta in pastas.values())
 
-    for manifesto in candidatos_manifesto:
-        try:
-            if not manifesto.is_file():
+    if not tem_arvore:
+        for manifesto in (
+            base / "modulos_internos.json",
+            Path(__file__).resolve().parent / "build" / "modulos_internos.json",
+        ):
+            try:
+                if not manifesto.is_file():
+                    continue
+
+                dados = json.loads(manifesto.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
                 continue
 
-            dados = json.loads(manifesto.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            continue
-
-        modulos.update(
-            str(nome)
-            for nome in dados.get("modulos") or []
-            if str(nome).strip()
-        )
-        break
+            modulos.update(
+                str(nome)
+                for nome in dados.get("modulos") or []
+                if str(nome).strip()
+            )
+            break
 
     for pacote in PACOTES_INTERNOS_SELFTEST:
-        pasta = base / pacote
+        pasta = pastas[pacote]
 
         if pasta.is_dir():
             for arquivo in pasta.rglob("*.py"):
