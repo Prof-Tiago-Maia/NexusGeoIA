@@ -38,6 +38,27 @@ def test_sidebar_e_campo_de_pergunta_visiveis(app_url, page, pasta_capturas):
     )
 
 
+def test_cartoes_de_perguntas_exemplo_visiveis(app_url, page, pasta_capturas):
+    """F0.8: o estado inicial mostra as quatro perguntas do perfil ativo."""
+
+    page.set_viewport_size({"width": 1280, "height": 1000})
+    page.goto(app_url, wait_until="domcontentloaded")
+
+    bloco = page.locator("div.st-key-exemplos_perguntas")
+    bloco.wait_for(state="visible", timeout=60_000)
+
+    # Perfil padrão (Geral): as quatro perguntas precisam estar no bloco.
+    for trecho in ("Alta Floresta", "Cráton Amazônico", "SA.20-Z-D-III", "latossolo"):
+        bloco.get_by_text(trecho, exact=False).first.wait_for(
+            state="visible", timeout=15_000
+        )
+
+    bloco.scroll_into_view_if_needed()
+    bloco.screenshot(
+        path=str(pasta_capturas / "fluxo-basico-03-cartoes.png"),
+    )
+
+
 @pytest.mark.gate
 def test_pergunta_real_recebe_resposta(app_url, page, pasta_capturas):
     """Portão: exige Ollama no ar e APIs externas disponíveis."""

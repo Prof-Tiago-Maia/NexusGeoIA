@@ -103,6 +103,7 @@ from core.analytical_profiles import (
     dados_do_perfil,
     detectar_perfil,
     montar_prompt_do_perfil,
+    perguntas_exemplo,
     remover_blocos_de_perfil,
 )
 from core.assistant import responder
@@ -1854,6 +1855,40 @@ def _badge_status_ollama():
         )
 
 
+def _renderizar_cartoes_exemplo():
+    """Cartões de perguntas-exemplo do estado inicial (antecipação da F6).
+
+    Ficam ACIMA do guia porque são a primeira ação possível do usuário.
+    O clique preenche o campo de pergunta pelo mesmo mecanismo dos chips
+    antigos. O contêiner tem chave (`st-key-exemplos_perguntas`) para o
+    roteiro de navegador capturar exatamente este bloco.
+    """
+
+    with st.container(key="exemplos_perguntas"):
+        st.markdown(f"**{t('exemplos_titulo')}**")
+        st.caption(t("exemplos_intro"))
+
+        colunas = st.columns(2, gap="small")
+
+        for indice, chave in enumerate(
+            perguntas_exemplo(st.session_state.get("perfil_analitico")),
+            start=1,
+        ):
+            with colunas[(indice - 1) % 2]:
+                with st.container(border=True):
+                    # Texto do cartão em markdown para quebrar linha; o
+                    # botão curto e explícito dispara a consulta.
+                    st.markdown(f"**{t(chave)}**")
+
+                    if st.button(
+                        t("exemplos_usar"),
+                        key=f"exemplo_pergunta_{indice}",
+                        use_container_width=True,
+                    ):
+                        st.session_state["_pergunta_chip_pendente"] = t(chave)
+                        st.rerun()
+
+
 def _renderizar_guia_rapido():
     """Guia rápido de uso exibido no estado vazio da conversa.
 
@@ -1865,6 +1900,8 @@ def _renderizar_guia_rapido():
     with st.container(border=True, key="guia_rapido"):
         st.markdown(t("guia_titulo"))
         st.markdown(t("guia_intro"))
+
+
 
         # Grade 2x2: os passos ímpares vão para a coluna da esquerda e os
         # pares para a da direita, formando duas linhas. Cada passo traz
@@ -1901,17 +1938,7 @@ def _renderizar_guia_rapido():
         st.space("small")
         st.caption(f"💡 {t('guia_dica')}")
 
-        st.space("small")
-        col_c1, col_c2, col_c3 = st.columns(3, gap="small")
-        for _col, _idx in ((col_c1, 1), (col_c2, 2), (col_c3, 3)):
-            with _col:
-                if st.button(
-                    t(f"chip_{_idx}_rotulo"),
-                    key=f"chip_exemplo_{_idx}",
-                    use_container_width=True,
-                ):
-                    st.session_state["_pergunta_chip_pendente"] = t(f"chip_{_idx}_prompt")
-                    st.rerun()
+
 
 
 @st.cache_data(show_spinner=False, ttl="30m", max_entries=200)
@@ -5986,6 +6013,7 @@ with aba_consulta:
 
     if not st.session_state.mensagens:
         with espaco_guia.container():
+            _renderizar_cartoes_exemplo()
             _renderizar_guia_rapido()
 
     # Histórico da conversa (inclui as fontes de cada resposta). A pergunta
