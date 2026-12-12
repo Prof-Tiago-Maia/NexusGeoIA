@@ -845,6 +845,15 @@ def consultar_fonte(
         )
         _concluir_fonte(cancelamento, "documentos")
 
+    # A tradução PT→EN é feita uma única vez e reaproveitada pelas
+    # bases abertas. Ela só usa a pergunta, então não há chamada de rede.
+    termo_en = None
+
+    if usar_openalex or usar_usgs or usar_intl_geo:
+        busca_externa = planejar_termo_ingles(pergunta)
+        dados["busca_externa"] = busca_externa
+        termo_en = busca_externa["termo_en"]
+
     tarefas_opcionais = []
 
     if usar_ana:
@@ -879,6 +888,21 @@ def consultar_fonte(
             )
         )
 
+    if usar_openalex:
+        def _tarefa_openalex():
+            try:
+                return consultar_openalex_detalhado(
+                    termo_en,
+                    limite=limite_externo,
+                    cancelamento=cancelamento,
+                )
+            except ValueError as erro:
+                return _base_externa_indisponivel(
+                    "OpenAlex", termo_en, limite_externo, erro
+                )
+
+        tarefas_opcionais.append(("openalex", _tarefa_openalex))
+
     if tarefas_opcionais:
         for chave, _ in tarefas_opcionais:
             _iniciar_fonte(progresso, cancelamento, chave)
@@ -904,34 +928,6 @@ def consultar_fonte(
             _concluir_fonte(cancelamento, chave)
 
     if usar_openalex or usar_usgs or usar_intl_geo:
-        # A tradução PT→EN é feita uma única vez e reaproveitada pelas
-        # bases abertas. Ela só usa a pergunta, então não há chamada de
-        # rede nesta etapa.
-        busca_externa = planejar_termo_ingles(pergunta)
-        dados["busca_externa"] = busca_externa
-        termo_en = busca_externa["termo_en"]
-
-        if usar_openalex:
-            _iniciar_fonte(progresso, cancelamento, "openalex")
-
-            try:
-                dados["openalex"] = _executar_fonte(
-                    dados,
-                    "openalex",
-                    consultar_openalex_detalhado,
-                    termo_en,
-                    limite=limite_externo,
-                    cancelamento=cancelamento,
-                )
-            except ValueError as erro:
-                # Um parâmetro inválido não pode derrubar a resposta
-                # inteira: a base fica vazia com o motivo no aviso.
-                dados["openalex"] = _base_externa_indisponivel(
-                    "OpenAlex", termo_en, limite_externo, erro
-                )
-
-            _concluir_fonte(cancelamento, "openalex")
-
         if usar_intl_geo or usar_usgs:
             # O USGS ScienceBase é um dos dez serviços do grupo
             # unificado. Chamadas legadas com ``usar_usgs=True`` são

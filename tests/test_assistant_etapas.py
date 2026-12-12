@@ -194,6 +194,29 @@ class TestEtapasCancelaveis(unittest.TestCase):
         self.assertIn("ana", dados["_telemetria_fontes"])
         self.assertIn("web", dados["_telemetria_fontes"])
 
+    def test_openalex_em_paralelo_com_flag(self):
+        with mock.patch.dict(
+            "os.environ",
+            {"NEXUSGEO_FONTES_PARALELAS": "1"},
+        ), mock.patch.object(
+            assistant,
+            "planejar_termo_ingles",
+            return_value={"termo_en": "gold"},
+        ), mock.patch.object(
+            assistant,
+            "consultar_openalex_detalhado",
+            return_value={"fonte": "OpenAlex", "registros": []},
+        ) as openalex:
+            dados = assistant.consultar_fonte(
+                "ouro",
+                [],
+                usar_openalex=True,
+            )
+
+        openalex.assert_called_once()
+        self.assertEqual(dados["openalex"]["fonte"], "OpenAlex")
+        self.assertIn("openalex", dados["_telemetria_fontes"])
+
     def test_paralelo_marca_fonte_fora_do_prazo(self):
         dados = {}
         tarefas = [
