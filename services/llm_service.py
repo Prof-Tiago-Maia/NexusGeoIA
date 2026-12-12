@@ -18,6 +18,8 @@ from config import (
     OLLAMA_MODEL,
     OLLAMA_NUM_CTX,
     OLLAMA_NUM_PREDICT,
+    OLLAMA_VERSAO_MINIMA,
+    OLLAMA_VERSAO_MINIMA_VISAO,
 )
 from core.prompt_manager import montar_prompt_sistema
 from services.progress_service import (
@@ -152,6 +154,97 @@ def _ollama_respondendo(url_version):
             return True
     except (urllib.error.URLError, OSError, ValueError):
         return False
+
+
+def _tupla_versao(texto):
+    """Converte "0.12.7" (ou "0.6.3-rc1") em tupla comparável de inteiros."""
+
+    numeros = re.findall(r"\d+", str(texto or ""))
+
+    if not numeros:
+        return ()
+
+    return tuple(int(numero) for numero in numeros[:3])
+
+
+def versao_atende(instalada, minima):
+    """Diz se a versão instalada é igual ou superior à mínima exigida.
+
+    Compara componente a componente, completando com zero à direita
+    ("0.5" equivale a "0.5.0"). Versão vazia ou ilegível nunca atende,
+    para o verificador falhar fechado.
+    """
+
+    atual = _tupla_versao(instalada)
+    exigida = _tupla_versao(minima)
+
+    if not atual or not exigida:
+        return False
+
+    tamanho = max(len(atual), len(exigida))
+
+    return (
+        atual + (0,) * (tamanho - len(atual))
+        >= exigida + (0,) * (tamanho - len(exigida))
+    )
+
+
+def versao_servidor_ollama(host=None, timeout=TEMPO_LIMITE_TENTATIVA_OLLAMA):
+    """Lê /api/version e devolve a versão do servidor, ou "" se falhar."""
+
+    url = f"{str(host or OLLAMA_HOST).rstrip('/')}/api/version"
+
+    try:
+        with urllib.request.urlopen(url, timeout=timeout) as resposta:
+            dados = json.loads(resposta.read().decode("utf-8"))
+    except (urllib.error.URLError, OSError, ValueError):
+        return ""
+
+    if not isinstance(dados, dict):
+        return ""
+
+    return str(dados.get("version") or "").strip()
+
+
+def avaliar_versao_ollama(versao=None, host=None, minima=None, minima_visao=None):
+    """Compara a versão do servidor com os pisos do aplicativo.
+
+    Devolve um dicionário estável para a interface traduzir:
+
+    * disponivel: a versão foi lida (ou veio por parâmetro);
+    * atende_minima / atende_visao: os dois pisos;
+    * aviso: "" (tudo certo), "minima" (abaixo do piso principal) ou
+      "visao" (atende o principal, mas não serve para modelo de visão).
+
+    Versao explícita evita rede e é o caminho usado pelos testes.
+    """
+
+    piso = str(minima or OLLAMA_VERSAO_MINIMA)
+    piso_visao = str(minima_visao or OLLAMA_VERSAO_MINIMA_VISAO)
+    atual = str(versao if versao is not None else versao_servidor_ollama(host)).strip()
+
+    disponivel = bool(atual)
+    atende_minima = versao_atende(atual, piso)
+    atende_visao = versao_atende(atual, piso_visao)
+
+    if not disponivel:
+        aviso = ""
+    elif not atende_minima:
+        aviso = "minima"
+    elif not atende_visao:
+        aviso = "visao"
+    else:
+        aviso = ""
+
+    return {
+        "disponivel": disponivel,
+        "versao": atual,
+        "minima": piso,
+        "minima_visao": piso_visao,
+        "atende_minima": atende_minima,
+        "atende_visao": atende_visao,
+        "aviso": aviso,
+    }
 
 
 def _localizar_ollama():

@@ -443,7 +443,7 @@ def hierarquia_cim(codigo=None, lat=None, lon=None):
     niveis = [base]
     atual = base
 
-    for rotulos, grade in _ROTULOS_NIVEIS:
+    for _rotulos, grade in _ROTULOS_NIVEIS:
         n_linhas = len(grade)
         n_colunas = len(grade[0])
         lat_max = float(atual["lat_max"])

@@ -53,18 +53,17 @@ def _sha256_bytes(conteudo: bytes) -> str:
 
 
 def _sha256_arquivo(caminho: Path) -> str:
-    """SHA-256 de um arquivo lido em blocos."""
+    """SHA-256 de um arquivo, com quebras de linha normalizadas para LF.
 
-    digest = hashlib.sha256()
+    O digest precisa ser o mesmo em qualquer checkout: com
+    core.autocrlf=true (padrão no Windows) o arquivo chega com CRLF, e o
+    mesmo dataset geraria outro hash. A normalização mantém o manifesto
+    estável entre sistemas e casa com o hash canônico dos registros.
+    """
 
-    with Path(caminho).open("rb") as aberto:
-        for bloco in iter(
-            lambda: aberto.read(arquivo_seguro.TAMANHO_BLOCO),
-            b"",
-        ):
-            digest.update(bloco)
+    conteudo = Path(caminho).read_bytes().replace(b"\r\n", b"\n")
 
-    return digest.hexdigest()
+    return hashlib.sha256(conteudo).hexdigest()
 
 
 def _prompts_do_benchmark():

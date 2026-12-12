@@ -557,7 +557,7 @@ TERMOS_TECNICOS = frozenset({
     "ferro", "ferrifero", "ferrifera", "manganes", "zinco", "chumbo",
     "aluminio", "granito", "granitos", "granitico", "graniticos",
     "granitica", "graniticas", "greenstones", "bif", "itabiritos",
-    "pegmatitos", "andesito", "riolito", "basalto", "dacito",
+    "andesito", "riolito", "basalto", "dacito",
     "gabro", "serpentinito", "xisto", "gnaisse", "gneisse",
     "metavulcanica", "metavulcanicas", "metassedimentar",
     "metassedimentares", "vulcanossedimentar", "vulcanossedimentares",
@@ -1354,7 +1354,7 @@ def _preencher_links_pdf(registros):
     except Exception:  # noqa: BLE001 - lote best-effort
         return
 
-    for registro, (link, nome) in zip(alvos, resultados):
+    for registro, (link, nome) in zip(alvos, resultados, strict=False):
         registro["link_pdf"] = link or None
         registro["arquivo_pdf"] = nome
 
@@ -6582,7 +6582,7 @@ def _centroide_anel(anel):
     soma_x = 0.0
     soma_y = 0.0
 
-    for atual, seguinte in zip(pontos, pontos[1:]):
+    for atual, seguinte in zip(pontos, pontos[1:], strict=False):
         fator = atual[0] * seguinte[1] - seguinte[0] * atual[1]
         area += fator
         soma_x += (atual[0] + seguinte[0]) * fator
@@ -12241,7 +12241,7 @@ def consultar_servicos_geologicos_internacionais(
 
     listas_filtradas = []
 
-    for servico, lista in zip(servicos, listas):
+    for servico, lista in zip(servicos, listas, strict=False):
         registros_servico = []
 
         for registro in lista or []:

@@ -1,0 +1,30 @@
+﻿{
+    "fase":  "f0",
+    "gerado_em":  "2026-12-09 19:31:23",
+    "python":  "Python 3.14.7",
+    "com_ollama":  false,
+    "com_benchmark":  false,
+    "banco":  "C:\\Users\\tiago\\AppData\\Local\\Temp\\nexusgeo_auditoria_b778af20a0bd4d0481539c8f806a274d\\nexusgeoia.db",
+    "etapas":  [
+                   {
+                       "nome":  "Testes offline (pytest)",
+                       "duracao_s":  43.8,
+                       "codigo":  0,
+                       "ok":  true
+                   },
+                   {
+                       "nome":  "Lint (ruff F, E9, B)",
+                       "duracao_s":  0.1,
+                       "codigo":  0,
+                       "ok":  true
+                   },
+                   {
+                       "nome":  "Dataset e guarda do banco",
+                       "duracao_s":  0.8,
+                       "codigo":  0,
+                       "ok":  true
+                   }
+               ],
+    "falhas":  0,
+    "latencia":  ""
+}

@@ -1,0 +1,1950 @@
+{
+  "gerado_em": "2026-12-09 21:15:37",
+  "fase": "f0",
+  "perfil": "cpu",
+  "modelo": "nexusgeo-qwen3-4b-v2-q4",
+  "host": "http://localhost:11434",
+  "repetir": 3,
+  "banco": "C:\\Users\\tiago\\AppData\\Local\\Temp\\nexusgeo_auditoria_1_p0crpw\\nexusgeoia.db",
+  "perguntas": [
+    {
+      "id": "p01",
+      "pergunta": "Explique a diferença entre latossolo e argissolo.",
+      "idioma": "pt",
+      "fontes": {
+        "usar_documentos": true,
+        "usar_sgb": false
+      },
+      "medidas": [
+        {
+          "total_ms": 73805.4,
+          "primeiro_token_ms": 36225.5,
+          "etapas": [
+            {
+              "etapa": "progresso_etapa_preparando",
+              "ms": 0.0
+            },
+            {
+              "etapa": "progresso_etapa_roteamento",
+              "ms": 4.2
+            },
+            {
+              "etapa": "progresso_etapa_documentos",
+              "ms": 1.3
+            },
+            {
+              "etapa": "progresso_etapa_llm",
+              "ms": 71784.4
+            },
+            {
+              "etapa": "progresso_etapa_concluida",
+              "ms": 0.0
+            }
+          ],
+          "carregou_modelo": true,
+          "modelo_antes": {
+            "disponivel": true,
+            "modelos": []
+          },
+          "modelo_depois": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "nexusgeo-qwen3-4b-v2-q4:latest",
+                "size": 7448066784,
+                "size_vram": 0,
+                "expires_at": "2319-03-21T19:45:26.964269507-04:00"
+              }
+            ]
+          },
+          "tamanho_resposta": 1277,
+          "fonte": "Documentos locais",
+          "erro": ""
+        },
+        {
+          "total_ms": 72798.7,
+          "primeiro_token_ms": 34486.2,
+          "etapas": [
+            {
+              "etapa": "progresso_etapa_preparando",
+              "ms": 0.0
+            },
+            {
+              "etapa": "progresso_etapa_roteamento",
+              "ms": 0.8
+            },
+            {
+              "etapa": "progresso_etapa_documentos",
+              "ms": 0.5
+            },
+            {
+              "etapa": "progresso_etapa_llm",
+              "ms": 70786.6
+            },
+            {
+              "etapa": "progresso_etapa_concluida",
+              "ms": 0.0
+            }
+          ],
+          "carregou_modelo": false,
+          "modelo_antes": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "nexusgeo-qwen3-4b-v2-q4:latest",
+                "size": 7448066784,
+                "size_vram": 0,
+                "expires_at": "2319-03-21T19:45:26.964269507-04:00"
+              }
+            ]
+          },
+          "modelo_depois": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "nexusgeo-qwen3-4b-v2-q4:latest",
+                "size": 7448066784,
+                "size_vram": 0,
+                "expires_at": "2319-03-21T19:46:41.788272307-04:00"
+              }
+            ]
+          },
+          "tamanho_resposta": 1248,
+          "fonte": "Documentos locais",
+          "erro": ""
+        },
+        {
+          "total_ms": 72301.7,
+          "primeiro_token_ms": 33773.1,
+          "etapas": [
+            {
+              "etapa": "progresso_etapa_preparando",
+              "ms": 0.0
+            },
+            {
+              "etapa": "progresso_etapa_roteamento",
+              "ms": 0.8
+            },
+            {
+              "etapa": "progresso_etapa_documentos",
+              "ms": 0.4
+            },
+            {
+              "etapa": "progresso_etapa_llm",
+              "ms": 70275.8
+            },
+            {
+              "etapa": "progresso_etapa_concluida",
+              "ms": 0.0
+            }
+          ],
+          "carregou_modelo": false,
+          "modelo_antes": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "nexusgeo-qwen3-4b-v2-q4:latest",
+                "size": 7448066784,
+                "size_vram": 0,
+                "expires_at": "2319-03-21T19:46:41.788272307-04:00"
+              }
+            ]
+          },
+          "modelo_depois": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "nexusgeo-qwen3-4b-v2-q4:latest",
+                "size": 7448066784,
+                "size_vram": 0,
+                "expires_at": "2319-03-21T19:47:56.105864907-04:00"
+              }
+            ]
+          },
+          "tamanho_resposta": 1248,
+          "fonte": "Documentos locais",
+          "erro": ""
+        }
+      ],
+      "resumo": {
+        "total": {
+          "n": 3,
+          "p50": 72798.7,
+          "p95": 73805.4,
+          "min": 72301.7,
+          "max": 73805.4
+        },
+        "primeiro_token": {
+          "n": 3,
+          "p50": 34486.2,
+          "p95": 36225.5,
+          "min": 33773.1,
+          "max": 36225.5
+        }
+      },
+      "carregamentos": 1,
+      "erros": []
+    },
+    {
+      "id": "p02",
+      "pergunta": "Quais ocorrências de ouro existem em Alta Floresta, Mato Grosso?",
+      "idioma": "pt",
+      "fontes": {
+        "usar_sgb": true,
+        "usar_geosgb": true,
+        "usar_documentos": false
+      },
+      "medidas": [
+        {
+          "total_ms": 115817.9,
+          "primeiro_token_ms": 83121.1,
+          "etapas": [
+            {
+              "etapa": "progresso_etapa_preparando",
+              "ms": 0.0
+            },
+            {
+              "etapa": "progresso_etapa_roteamento",
+              "ms": 0.9
+            },
+            {
+              "etapa": "progresso_etapa_sgb",
+              "ms": 2784.8
+            },
+            {
+              "etapa": "progresso_etapa_geosgb",
+              "ms": 6337.3
+            },
+            {
+              "etapa": "progresso_etapa_llm",
+              "ms": 104680.3
+            },
+            {
+              "etapa": "progresso_etapa_concluida",
+              "ms": 0.0
+            }
+          ],
+          "carregou_modelo": false,
+          "modelo_antes": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "nexusgeo-qwen3-4b-v2-q4:latest",
+                "size": 7448066784,
+                "size_vram": 0,
+                "expires_at": "2319-03-21T19:47:56.105864907-04:00"
+              }
+            ]
+          },
+          "modelo_depois": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "nexusgeo-qwen3-4b-v2-q4:latest",
+                "size": 7448066784,
+                "size_vram": 0,
+                "expires_at": "2319-03-21T19:49:53.930307607-04:00"
+              }
+            ]
+          },
+          "tamanho_resposta": 723,
+          "fonte": "SGB + GeoSGB WFS",
+          "erro": ""
+        },
+        {
+          "total_ms": 176230.4,
+          "primeiro_token_ms": 75662.5,
+          "etapas": [
+            {
+              "etapa": "progresso_etapa_preparando",
+              "ms": 0.0
+            },
+            {
+              "etapa": "progresso_etapa_roteamento",
+              "ms": 1.0
+            },
+            {
+              "etapa": "progresso_etapa_sgb",
+              "ms": 816.4
+            },
+            {
+              "etapa": "progresso_etapa_geosgb",
+              "ms": 8435.6
+            },
+            {
+              "etapa": "progresso_etapa_llm",
+              "ms": 164974.6
+            },
+            {
+              "etapa": "progresso_etapa_concluida",
+              "ms": 0.0
+            }
+          ],
+          "carregou_modelo": false,
+          "modelo_antes": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "nexusgeo-qwen3-4b-v2-q4:latest",
+                "size": 7448066784,
+                "size_vram": 0,
+                "expires_at": "2319-03-21T19:49:53.930307607-04:00"
+              }
+            ]
+          },
+          "modelo_depois": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "nexusgeo-qwen3-4b-v2-q4:latest",
+                "size": 7448066784,
+                "size_vram": 0,
+                "expires_at": "2319-03-21T19:52:52.179675507-04:00"
+              }
+            ]
+          },
+          "tamanho_resposta": 2742,
+          "fonte": "SGB + GeoSGB WFS",
+          "erro": ""
+        },
+        {
+          "total_ms": 89316.1,
+          "primeiro_token_ms": 58858.4,
+          "etapas": [
+            {
+              "etapa": "progresso_etapa_preparando",
+              "ms": 0.0
+            },
+            {
+              "etapa": "progresso_etapa_roteamento",
+              "ms": 1.1
+            },
+            {
+              "etapa": "progresso_etapa_sgb",
+              "ms": 900.2
+            },
+            {
+              "etapa": "progresso_etapa_geosgb",
+              "ms": 1255.7
+            },
+            {
+              "etapa": "progresso_etapa_llm",
+              "ms": 85151.4
+            },
+            {
+              "etapa": "progresso_etapa_concluida",
+              "ms": 0.0
+            }
+          ],
+          "carregou_modelo": false,
+          "modelo_antes": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "nexusgeo-qwen3-4b-v2-q4:latest",
+                "size": 7448066784,
+                "size_vram": 0,
+                "expires_at": "2319-03-21T19:52:52.179675507-04:00"
+              }
+            ]
+          },
+          "modelo_depois": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "nexusgeo-qwen3-4b-v2-q4:latest",
+                "size": 7448066784,
+                "size_vram": 0,
+                "expires_at": "2319-03-21T19:54:23.506672407-04:00"
+              }
+            ]
+          },
+          "tamanho_resposta": 682,
+          "fonte": "SGB + GeoSGB WFS",
+          "erro": ""
+        }
+      ],
+      "resumo": {
+        "total": {
+          "n": 3,
+          "p50": 115817.9,
+          "p95": 176230.4,
+          "min": 89316.1,
+          "max": 176230.4
+        },
+        "primeiro_token": {
+          "n": 3,
+          "p50": 75662.5,
+          "p95": 83121.1,
+          "min": 58858.4,
+          "max": 83121.1
+        }
+      },
+      "carregamentos": 0,
+      "erros": []
+    },
+    {
+      "id": "p03",
+      "pergunta": "O que existe na coordenada -3.2134, -60.0123?",
+      "idioma": "pt",
+      "fontes": {
+        "usar_sgb": true,
+        "usar_macrostrat": true,
+        "usar_documentos": false
+      },
+      "medidas": [
+        {
+          "total_ms": 216012.6,
+          "primeiro_token_ms": 92385.9,
+          "etapas": [
+            {
+              "etapa": "progresso_etapa_preparando",
+              "ms": 0.0
+            },
+            {
+              "etapa": "progresso_etapa_roteamento",
+              "ms": 1.3
+            },
+            {
+              "etapa": "progresso_etapa_sgb",
+              "ms": 1862.8
+            },
+            {
+              "etapa": "progresso_etapa_macrostrat",
+              "ms": 2872.3
+            },
+            {
+              "etapa": "progresso_etapa_llm",
+              "ms": 209254.2
+            },
+            {
+              "etapa": "progresso_etapa_concluida",
+              "ms": 0.0
+            }
+          ],
+          "carregou_modelo": false,
+          "modelo_antes": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "nexusgeo-qwen3-4b-v2-q4:latest",
+                "size": 7448066784,
+                "size_vram": 0,
+                "expires_at": "2319-03-21T19:54:23.506672407-04:00"
+              }
+            ]
+          },
+          "modelo_depois": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "nexusgeo-qwen3-4b-v2-q4:latest",
+                "size": 7448066784,
+                "size_vram": 0,
+                "expires_at": "2319-03-21T19:58:01.531787607-04:00"
+              }
+            ]
+          },
+          "tamanho_resposta": 2390,
+          "fonte": "SGB + Macrostrat",
+          "erro": ""
+        },
+        {
+          "total_ms": 188841.9,
+          "primeiro_token_ms": 72141.3,
+          "etapas": [
+            {
+              "etapa": "progresso_etapa_preparando",
+              "ms": 0.0
+            },
+            {
+              "etapa": "progresso_etapa_roteamento",
+              "ms": 0.9
+            },
+            {
+              "etapa": "progresso_etapa_sgb",
+              "ms": 3291.7
+            },
+            {
+              "etapa": "progresso_etapa_macrostrat",
+              "ms": 2670.9
+            },
+            {
+              "etapa": "progresso_etapa_llm",
+              "ms": 180846.8
+            },
+            {
+              "etapa": "progresso_etapa_concluida",
+              "ms": 0.0
+            }
+          ],
+          "carregou_modelo": false,
+          "modelo_antes": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "nexusgeo-qwen3-4b-v2-q4:latest",
+                "size": 7448066784,
+                "size_vram": 0,
+                "expires_at": "2319-03-21T19:58:01.531787607-04:00"
+              }
+            ]
+          },
+          "modelo_depois": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "nexusgeo-qwen3-4b-v2-q4:latest",
+                "size": 7448066784,
+                "size_vram": 0,
+                "expires_at": "2319-03-21T20:01:12.386557507-04:00"
+              }
+            ]
+          },
+          "tamanho_resposta": 2281,
+          "fonte": "SGB + Macrostrat",
+          "erro": ""
+        },
+        {
+          "total_ms": 186118.9,
+          "primeiro_token_ms": 69745.6,
+          "etapas": [
+            {
+              "etapa": "progresso_etapa_preparando",
+              "ms": 0.0
+            },
+            {
+              "etapa": "progresso_etapa_roteamento",
+              "ms": 0.8
+            },
+            {
+              "etapa": "progresso_etapa_sgb",
+              "ms": 763.3
+            },
+            {
+              "etapa": "progresso_etapa_macrostrat",
+              "ms": 2667.4
+            },
+            {
+              "etapa": "progresso_etapa_llm",
+              "ms": 180675.8
+            },
+            {
+              "etapa": "progresso_etapa_concluida",
+              "ms": 0.0
+            }
+          ],
+          "carregou_modelo": false,
+          "modelo_antes": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "nexusgeo-qwen3-4b-v2-q4:latest",
+                "size": 7448066784,
+                "size_vram": 0,
+                "expires_at": "2319-03-21T20:01:12.386557507-04:00"
+              }
+            ]
+          },
+          "modelo_depois": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "nexusgeo-qwen3-4b-v2-q4:latest",
+                "size": 7448066784,
+                "size_vram": 0,
+                "expires_at": "2319-03-21T20:04:20.533360207-04:00"
+              }
+            ]
+          },
+          "tamanho_resposta": 2281,
+          "fonte": "SGB + Macrostrat",
+          "erro": ""
+        }
+      ],
+      "resumo": {
+        "total": {
+          "n": 3,
+          "p50": 188841.9,
+          "p95": 216012.6,
+          "min": 186118.9,
+          "max": 216012.6
+        },
+        "primeiro_token": {
+          "n": 3,
+          "p50": 72141.3,
+          "p95": 92385.9,
+          "min": 69745.6,
+          "max": 92385.9
+        }
+      },
+      "carregamentos": 0,
+      "erros": []
+    },
+    {
+      "id": "p04",
+      "pergunta": "Descreva a folha CIM SA.20-Z-D-III.",
+      "idioma": "pt",
+      "fontes": {
+        "usar_sgb": true,
+        "usar_documentos": false
+      },
+      "medidas": [
+        {
+          "total_ms": 72716.5,
+          "primeiro_token_ms": 57812.5,
+          "etapas": [
+            {
+              "etapa": "progresso_etapa_preparando",
+              "ms": 0.0
+            },
+            {
+              "etapa": "progresso_etapa_roteamento",
+              "ms": 1.1
+            },
+            {
+              "etapa": "progresso_etapa_sgb",
+              "ms": 1513.6
+            },
+            {
+              "etapa": "progresso_etapa_llm",
+              "ms": 69184.0
+            },
+            {
+              "etapa": "progresso_etapa_concluida",
+              "ms": 0.0
+            }
+          ],
+          "carregou_modelo": false,
+          "modelo_antes": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "nexusgeo-qwen3-4b-v2-q4:latest",
+                "size": 7448066784,
+                "size_vram": 0,
+                "expires_at": "2319-03-21T20:04:20.533360207-04:00"
+              }
+            ]
+          },
+          "modelo_depois": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "nexusgeo-qwen3-4b-v2-q4:latest",
+                "size": 7448066784,
+                "size_vram": 0,
+                "expires_at": "2319-03-21T20:05:35.263554007-04:00"
+              }
+            ]
+          },
+          "tamanho_resposta": 395,
+          "fonte": "SGB",
+          "erro": ""
+        },
+        {
+          "total_ms": 65020.4,
+          "primeiro_token_ms": 47302.5,
+          "etapas": [
+            {
+              "etapa": "progresso_etapa_preparando",
+              "ms": 0.0
+            },
+            {
+              "etapa": "progresso_etapa_roteamento",
+              "ms": 1.0
+            },
+            {
+              "etapa": "progresso_etapa_sgb",
+              "ms": 725.9
+            },
+            {
+              "etapa": "progresso_etapa_llm",
+              "ms": 62279.2
+            },
+            {
+              "etapa": "progresso_etapa_concluida",
+              "ms": 0.0
+            }
+          ],
+          "carregou_modelo": false,
+          "modelo_antes": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "nexusgeo-qwen3-4b-v2-q4:latest",
+                "size": 7448066784,
+                "size_vram": 0,
+                "expires_at": "2319-03-21T20:05:35.263554007-04:00"
+              }
+            ]
+          },
+          "modelo_depois": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "nexusgeo-qwen3-4b-v2-q4:latest",
+                "size": 7448066784,
+                "size_vram": 0,
+                "expires_at": "2319-03-21T20:06:42.296380007-04:00"
+              }
+            ]
+          },
+          "tamanho_resposta": 500,
+          "fonte": "SGB",
+          "erro": ""
+        },
+        {
+          "total_ms": 65040.8,
+          "primeiro_token_ms": 47323.6,
+          "etapas": [
+            {
+              "etapa": "progresso_etapa_preparando",
+              "ms": 0.0
+            },
+            {
+              "etapa": "progresso_etapa_roteamento",
+              "ms": 1.1
+            },
+            {
+              "etapa": "progresso_etapa_sgb",
+              "ms": 736.7
+            },
+            {
+              "etapa": "progresso_etapa_llm",
+              "ms": 62272.3
+            },
+            {
+              "etapa": "progresso_etapa_concluida",
+              "ms": 0.0
+            }
+          ],
+          "carregou_modelo": false,
+          "modelo_antes": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "nexusgeo-qwen3-4b-v2-q4:latest",
+                "size": 7448066784,
+                "size_vram": 0,
+                "expires_at": "2319-03-21T20:06:42.296380007-04:00"
+              }
+            ]
+          },
+          "modelo_depois": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "nexusgeo-qwen3-4b-v2-q4:latest",
+                "size": 7448066784,
+                "size_vram": 0,
+                "expires_at": "2319-03-21T20:07:49.356888407-04:00"
+              }
+            ]
+          },
+          "tamanho_resposta": 500,
+          "fonte": "SGB",
+          "erro": ""
+        }
+      ],
+      "resumo": {
+        "total": {
+          "n": 3,
+          "p50": 65040.8,
+          "p95": 72716.5,
+          "min": 65020.4,
+          "max": 72716.5
+        },
+        "primeiro_token": {
+          "n": 3,
+          "p50": 47323.6,
+          "p95": 57812.5,
+          "min": 47302.5,
+          "max": 57812.5
+        }
+      },
+      "carregamentos": 0,
+      "erros": []
+    },
+    {
+      "id": "p05",
+      "pergunta": "Furo de sondagem de 0 a 5,2 m e de 5,3 a 12 m: há lacuna entre os trechos?",
+      "idioma": "pt",
+      "fontes": {
+        "usar_sgb": false,
+        "usar_documentos": true
+      },
+      "medidas": [
+        {
+          "total_ms": 43843.1,
+          "primeiro_token_ms": 32949.1,
+          "etapas": [
+            {
+              "etapa": "progresso_etapa_preparando",
+              "ms": 0.0
+            },
+            {
+              "etapa": "progresso_etapa_roteamento",
+              "ms": 1.4
+            },
+            {
+              "etapa": "progresso_etapa_documentos",
+              "ms": 0.8
+            },
+            {
+              "etapa": "progresso_etapa_llm",
+              "ms": 41837.8
+            },
+            {
+              "etapa": "progresso_etapa_concluida",
+              "ms": 0.0
+            }
+          ],
+          "carregou_modelo": false,
+          "modelo_antes": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "nexusgeo-qwen3-4b-v2-q4:latest",
+                "size": 7448066784,
+                "size_vram": 0,
+                "expires_at": "2319-03-21T20:07:49.356888407-04:00"
+              }
+            ]
+          },
+          "modelo_depois": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "nexusgeo-qwen3-4b-v2-q4:latest",
+                "size": 7448066784,
+                "size_vram": 0,
+                "expires_at": "2319-03-21T20:08:35.211490107-04:00"
+              }
+            ]
+          },
+          "tamanho_resposta": 449,
+          "fonte": "Documentos locais",
+          "erro": ""
+        },
+        {
+          "total_ms": 43839.9,
+          "primeiro_token_ms": 30955.7,
+          "etapas": [
+            {
+              "etapa": "progresso_etapa_preparando",
+              "ms": 0.0
+            },
+            {
+              "etapa": "progresso_etapa_roteamento",
+              "ms": 1.0
+            },
+            {
+              "etapa": "progresso_etapa_documentos",
+              "ms": 0.8
+            },
+            {
+              "etapa": "progresso_etapa_llm",
+              "ms": 41814.7
+            },
+            {
+              "etapa": "progresso_etapa_concluida",
+              "ms": 0.0
+            }
+          ],
+          "carregou_modelo": false,
+          "modelo_antes": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "nexusgeo-qwen3-4b-v2-q4:latest",
+                "size": 7448066784,
+                "size_vram": 0,
+                "expires_at": "2319-03-21T20:08:35.211490107-04:00"
+              }
+            ]
+          },
+          "modelo_depois": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "nexusgeo-qwen3-4b-v2-q4:latest",
+                "size": 7448066784,
+                "size_vram": 0,
+                "expires_at": "2319-03-21T20:09:21.065534707-04:00"
+              }
+            ]
+          },
+          "tamanho_resposta": 468,
+          "fonte": "Documentos locais",
+          "erro": ""
+        },
+        {
+          "total_ms": 43710.8,
+          "primeiro_token_ms": 30916.8,
+          "etapas": [
+            {
+              "etapa": "progresso_etapa_preparando",
+              "ms": 0.0
+            },
+            {
+              "etapa": "progresso_etapa_roteamento",
+              "ms": 2.1
+            },
+            {
+              "etapa": "progresso_etapa_documentos",
+              "ms": 1.0
+            },
+            {
+              "etapa": "progresso_etapa_llm",
+              "ms": 41693.4
+            },
+            {
+              "etapa": "progresso_etapa_concluida",
+              "ms": 0.0
+            }
+          ],
+          "carregou_modelo": false,
+          "modelo_antes": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "nexusgeo-qwen3-4b-v2-q4:latest",
+                "size": 7448066784,
+                "size_vram": 0,
+                "expires_at": "2319-03-21T20:09:21.065534707-04:00"
+              }
+            ]
+          },
+          "modelo_depois": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "nexusgeo-qwen3-4b-v2-q4:latest",
+                "size": 7448066784,
+                "size_vram": 0,
+                "expires_at": "2319-03-21T20:10:06.780926507-04:00"
+              }
+            ]
+          },
+          "tamanho_resposta": 468,
+          "fonte": "Documentos locais",
+          "erro": ""
+        }
+      ],
+      "resumo": {
+        "total": {
+          "n": 3,
+          "p50": 43839.9,
+          "p95": 43843.1,
+          "min": 43710.8,
+          "max": 43843.1
+        },
+        "primeiro_token": {
+          "n": 3,
+          "p50": 30955.7,
+          "p95": 32949.1,
+          "min": 30916.8,
+          "max": 32949.1
+        }
+      },
+      "carregamentos": 0,
+      "erros": []
+    },
+    {
+      "id": "p06",
+      "pergunta": "Quais processos minerários de manganês estão ativos no Pará?",
+      "idioma": "pt",
+      "fontes": {
+        "usar_anm": true,
+        "usar_documentos": false
+      },
+      "medidas": [
+        {
+          "total_ms": 147446.1,
+          "primeiro_token_ms": 100665.6,
+          "etapas": [
+            {
+              "etapa": "progresso_etapa_preparando",
+              "ms": 0.0
+            },
+            {
+              "etapa": "progresso_etapa_roteamento",
+              "ms": 0.7
+            },
+            {
+              "etapa": "progresso_etapa_sgb",
+              "ms": 1828.9
+            },
+            {
+              "etapa": "progresso_etapa_anm",
+              "ms": 1532.5
+            },
+            {
+              "etapa": "progresso_etapa_llm",
+              "ms": 142056.5
+            },
+            {
+              "etapa": "progresso_etapa_concluida",
+              "ms": 0.0
+            }
+          ],
+          "carregou_modelo": false,
+          "modelo_antes": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "nexusgeo-qwen3-4b-v2-q4:latest",
+                "size": 7448066784,
+                "size_vram": 0,
+                "expires_at": "2319-03-21T20:10:06.780926507-04:00"
+              }
+            ]
+          },
+          "modelo_depois": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "nexusgeo-qwen3-4b-v2-q4:latest",
+                "size": 7448066784,
+                "size_vram": 0,
+                "expires_at": "2319-03-21T20:12:36.247438907-04:00"
+              }
+            ]
+          },
+          "tamanho_resposta": 978,
+          "fonte": "SGB + ANM / SIGMINE",
+          "erro": ""
+        },
+        {
+          "total_ms": 119320.6,
+          "primeiro_token_ms": 66304.6,
+          "etapas": [
+            {
+              "etapa": "progresso_etapa_preparando",
+              "ms": 0.0
+            },
+            {
+              "etapa": "progresso_etapa_roteamento",
+              "ms": 0.9
+            },
+            {
+              "etapa": "progresso_etapa_sgb",
+              "ms": 749.6
+            },
+            {
+              "etapa": "progresso_etapa_anm",
+              "ms": 0.8
+            },
+            {
+              "etapa": "progresso_etapa_llm",
+              "ms": 116539.8
+            },
+            {
+              "etapa": "progresso_etapa_concluida",
+              "ms": 0.0
+            }
+          ],
+          "carregou_modelo": false,
+          "modelo_antes": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "nexusgeo-qwen3-4b-v2-q4:latest",
+                "size": 7448066784,
+                "size_vram": 0,
+                "expires_at": "2319-03-21T20:12:36.247438907-04:00"
+              }
+            ]
+          },
+          "modelo_depois": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "nexusgeo-qwen3-4b-v2-q4:latest",
+                "size": 7448066784,
+                "size_vram": 0,
+                "expires_at": "2319-03-21T20:14:37.580274707-04:00"
+              }
+            ]
+          },
+          "tamanho_resposta": 1138,
+          "fonte": "SGB + ANM / SIGMINE",
+          "erro": ""
+        },
+        {
+          "total_ms": 124995.0,
+          "primeiro_token_ms": 71753.5,
+          "etapas": [
+            {
+              "etapa": "progresso_etapa_preparando",
+              "ms": 0.0
+            },
+            {
+              "etapa": "progresso_etapa_roteamento",
+              "ms": 1.3
+            },
+            {
+              "etapa": "progresso_etapa_sgb",
+              "ms": 4010.5
+            },
+            {
+              "etapa": "progresso_etapa_anm",
+              "ms": 0.6
+            },
+            {
+              "etapa": "progresso_etapa_llm",
+              "ms": 118969.6
+            },
+            {
+              "etapa": "progresso_etapa_concluida",
+              "ms": 0.0
+            }
+          ],
+          "carregou_modelo": false,
+          "modelo_antes": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "nexusgeo-qwen3-4b-v2-q4:latest",
+                "size": 7448066784,
+                "size_vram": 0,
+                "expires_at": "2319-03-21T20:14:37.580274707-04:00"
+              }
+            ]
+          },
+          "modelo_depois": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "nexusgeo-qwen3-4b-v2-q4:latest",
+                "size": 7448066784,
+                "size_vram": 0,
+                "expires_at": "2319-03-21T20:16:44.593596307-04:00"
+              }
+            ]
+          },
+          "tamanho_resposta": 1138,
+          "fonte": "SGB + ANM / SIGMINE",
+          "erro": ""
+        }
+      ],
+      "resumo": {
+        "total": {
+          "n": 3,
+          "p50": 124995.0,
+          "p95": 147446.1,
+          "min": 119320.6,
+          "max": 147446.1
+        },
+        "primeiro_token": {
+          "n": 3,
+          "p50": 71753.5,
+          "p95": 100665.6,
+          "min": 66304.6,
+          "max": 100665.6
+        }
+      },
+      "carregamentos": 0,
+      "erros": []
+    },
+    {
+      "id": "p07",
+      "pergunta": "Há poços do SIAGAS registrados em Manaus?",
+      "idioma": "pt",
+      "fontes": {
+        "usar_siagas": true,
+        "usar_ana": true,
+        "usar_documentos": false
+      },
+      "medidas": [
+        {
+          "total_ms": 315813.4,
+          "primeiro_token_ms": 130933.4,
+          "etapas": [
+            {
+              "etapa": "progresso_etapa_preparando",
+              "ms": 0.0
+            },
+            {
+              "etapa": "progresso_etapa_roteamento",
+              "ms": 0.9
+            },
+            {
+              "etapa": "progresso_etapa_sgb",
+              "ms": 1817.5
+            },
+            {
+              "etapa": "progresso_etapa_ana",
+              "ms": 2043.3
+            },
+            {
+              "etapa": "progresso_etapa_siagas",
+              "ms": 4868.1
+            },
+            {
+              "etapa": "progresso_etapa_llm",
+              "ms": 305057.9
+            },
+            {
+              "etapa": "progresso_etapa_concluida",
+              "ms": 0.0
+            }
+          ],
+          "carregou_modelo": false,
+          "modelo_antes": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "nexusgeo-qwen3-4b-v2-q4:latest",
+                "size": 7448066784,
+                "size_vram": 0,
+                "expires_at": "2319-03-21T20:16:44.593596307-04:00"
+              }
+            ]
+          },
+          "modelo_depois": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "nexusgeo-qwen3-4b-v2-q4:latest",
+                "size": 7448066784,
+                "size_vram": 0,
+                "expires_at": "2319-03-21T20:22:02.431284407-04:00"
+              }
+            ]
+          },
+          "tamanho_resposta": 2215,
+          "fonte": "SGB + ANA / HidroWeb + SIAGAS / RIMAS",
+          "erro": ""
+        },
+        {
+          "total_ms": 273828.6,
+          "primeiro_token_ms": 111808.2,
+          "etapas": [
+            {
+              "etapa": "progresso_etapa_preparando",
+              "ms": 0.0
+            },
+            {
+              "etapa": "progresso_etapa_roteamento",
+              "ms": 1.3
+            },
+            {
+              "etapa": "progresso_etapa_sgb",
+              "ms": 767.2
+            },
+            {
+              "etapa": "progresso_etapa_ana",
+              "ms": 7.2
+            },
+            {
+              "etapa": "progresso_etapa_siagas",
+              "ms": 1797.0
+            },
+            {
+              "etapa": "progresso_etapa_llm",
+              "ms": 269250.7
+            },
+            {
+              "etapa": "progresso_etapa_concluida",
+              "ms": 0.0
+            }
+          ],
+          "carregou_modelo": false,
+          "modelo_antes": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "nexusgeo-qwen3-4b-v2-q4:latest",
+                "size": 7448066784,
+                "size_vram": 0,
+                "expires_at": "2319-03-21T20:22:02.431284407-04:00"
+              }
+            ]
+          },
+          "modelo_depois": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "nexusgeo-qwen3-4b-v2-q4:latest",
+                "size": 7448066784,
+                "size_vram": 0,
+                "expires_at": "2319-03-21T20:26:38.275583007-04:00"
+              }
+            ]
+          },
+          "tamanho_resposta": 1925,
+          "fonte": "SGB + ANA / HidroWeb (cache local) + SIAGAS / RIMAS",
+          "erro": ""
+        },
+        {
+          "total_ms": 249668.3,
+          "primeiro_token_ms": 117614.3,
+          "etapas": [
+            {
+              "etapa": "progresso_etapa_preparando",
+              "ms": 0.0
+            },
+            {
+              "etapa": "progresso_etapa_roteamento",
+              "ms": 1.0
+            },
+            {
+              "etapa": "progresso_etapa_sgb",
+              "ms": 1126.3
+            },
+            {
+              "etapa": "progresso_etapa_ana",
+              "ms": 0.8
+            },
+            {
+              "etapa": "progresso_etapa_siagas",
+              "ms": 3306.9
+            },
+            {
+              "etapa": "progresso_etapa_llm",
+              "ms": 243227.1
+            },
+            {
+              "etapa": "progresso_etapa_concluida",
+              "ms": 0.0
+            }
+          ],
+          "carregou_modelo": false,
+          "modelo_antes": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "nexusgeo-qwen3-4b-v2-q4:latest",
+                "size": 7448066784,
+                "size_vram": 0,
+                "expires_at": "2319-03-21T20:26:38.275583007-04:00"
+              }
+            ]
+          },
+          "modelo_depois": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "nexusgeo-qwen3-4b-v2-q4:latest",
+                "size": 7448066784,
+                "size_vram": 0,
+                "expires_at": "2319-03-21T20:30:49.949468107-04:00"
+              }
+            ]
+          },
+          "tamanho_resposta": 1638,
+          "fonte": "SGB + ANA / HidroWeb (cache local) + SIAGAS / RIMAS",
+          "erro": ""
+        }
+      ],
+      "resumo": {
+        "total": {
+          "n": 3,
+          "p50": 273828.6,
+          "p95": 315813.4,
+          "min": 249668.3,
+          "max": 315813.4
+        },
+        "primeiro_token": {
+          "n": 3,
+          "p50": 117614.3,
+          "p95": 130933.4,
+          "min": 111808.2,
+          "max": 130933.4
+        }
+      },
+      "carregamentos": 0,
+      "erros": []
+    },
+    {
+      "id": "p08",
+      "pergunta": "Quais artigos recentes tratam da evolução tectônica do Cráton Amazônico?",
+      "idioma": "pt",
+      "fontes": {
+        "usar_openalex": true,
+        "usar_documentos": false
+      },
+      "medidas": [
+        {
+          "total_ms": 360931.3,
+          "primeiro_token_ms": 219811.4,
+          "etapas": [
+            {
+              "etapa": "progresso_etapa_preparando",
+              "ms": 0.0
+            },
+            {
+              "etapa": "progresso_etapa_roteamento",
+              "ms": 1.0
+            },
+            {
+              "etapa": "progresso_etapa_sgb",
+              "ms": 2454.7
+            },
+            {
+              "etapa": "progresso_etapa_openalex",
+              "ms": 3969.4
+            },
+            {
+              "etapa": "progresso_etapa_llm",
+              "ms": 352487.4
+            },
+            {
+              "etapa": "progresso_etapa_concluida",
+              "ms": 0.0
+            }
+          ],
+          "carregou_modelo": false,
+          "modelo_antes": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "nexusgeo-qwen3-4b-v2-q4:latest",
+                "size": 7448066784,
+                "size_vram": 0,
+                "expires_at": "2319-03-21T20:30:49.949468107-04:00"
+              }
+            ]
+          },
+          "modelo_depois": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "nexusgeo-qwen3-4b-v2-q4:latest",
+                "size": 7448066784,
+                "size_vram": 0,
+                "expires_at": "2319-03-21T20:36:52.896233207-04:00"
+              }
+            ]
+          },
+          "tamanho_resposta": 2360,
+          "fonte": "SGB + OpenAlex",
+          "erro": ""
+        },
+        {
+          "total_ms": 313220.2,
+          "primeiro_token_ms": 152928.9,
+          "etapas": [
+            {
+              "etapa": "progresso_etapa_preparando",
+              "ms": 0.0
+            },
+            {
+              "etapa": "progresso_etapa_roteamento",
+              "ms": 1.9
+            },
+            {
+              "etapa": "progresso_etapa_sgb",
+              "ms": 924.2
+            },
+            {
+              "etapa": "progresso_etapa_openalex",
+              "ms": 1174.2
+            },
+            {
+              "etapa": "progresso_etapa_llm",
+              "ms": 309089.6
+            },
+            {
+              "etapa": "progresso_etapa_concluida",
+              "ms": 0.0
+            }
+          ],
+          "carregou_modelo": false,
+          "modelo_antes": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "nexusgeo-qwen3-4b-v2-q4:latest",
+                "size": 7448066784,
+                "size_vram": 0,
+                "expires_at": "2319-03-21T20:36:52.896233207-04:00"
+              }
+            ]
+          },
+          "modelo_depois": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "nexusgeo-qwen3-4b-v2-q4:latest",
+                "size": 7448066784,
+                "size_vram": 0,
+                "expires_at": "2319-03-21T20:42:08.124604207-04:00"
+              }
+            ]
+          },
+          "tamanho_resposta": 2592,
+          "fonte": "SGB + OpenAlex",
+          "erro": ""
+        },
+        {
+          "total_ms": 312760.5,
+          "primeiro_token_ms": 152663.9,
+          "etapas": [
+            {
+              "etapa": "progresso_etapa_preparando",
+              "ms": 0.0
+            },
+            {
+              "etapa": "progresso_etapa_roteamento",
+              "ms": 1.0
+            },
+            {
+              "etapa": "progresso_etapa_sgb",
+              "ms": 882.1
+            },
+            {
+              "etapa": "progresso_etapa_openalex",
+              "ms": 1114.1
+            },
+            {
+              "etapa": "progresso_etapa_llm",
+              "ms": 308756.2
+            },
+            {
+              "etapa": "progresso_etapa_concluida",
+              "ms": 0.0
+            }
+          ],
+          "carregou_modelo": false,
+          "modelo_antes": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "nexusgeo-qwen3-4b-v2-q4:latest",
+                "size": 7448066784,
+                "size_vram": 0,
+                "expires_at": "2319-03-21T20:42:08.124604207-04:00"
+              }
+            ]
+          },
+          "modelo_depois": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "nexusgeo-qwen3-4b-v2-q4:latest",
+                "size": 7448066784,
+                "size_vram": 0,
+                "expires_at": "2319-03-21T20:47:22.912929107-04:00"
+              }
+            ]
+          },
+          "tamanho_resposta": 2592,
+          "fonte": "SGB + OpenAlex",
+          "erro": ""
+        }
+      ],
+      "resumo": {
+        "total": {
+          "n": 3,
+          "p50": 313220.2,
+          "p95": 360931.3,
+          "min": 312760.5,
+          "max": 360931.3
+        },
+        "primeiro_token": {
+          "n": 3,
+          "p50": 152928.9,
+          "p95": 219811.4,
+          "min": 152663.9,
+          "max": 219811.4
+        }
+      },
+      "carregamentos": 0,
+      "erros": []
+    },
+    {
+      "id": "p09",
+      "pergunta": "What is the geology of the Amazon Craton?",
+      "idioma": "en",
+      "fontes": {
+        "usar_sgb": true,
+        "usar_intl_geo": true,
+        "usar_documentos": false
+      },
+      "medidas": [
+        {
+          "total_ms": 332243.5,
+          "primeiro_token_ms": 208057.3,
+          "etapas": [
+            {
+              "etapa": "progresso_etapa_preparando",
+              "ms": 0.0
+            },
+            {
+              "etapa": "progresso_etapa_roteamento",
+              "ms": 1.4
+            },
+            {
+              "etapa": "progresso_etapa_sgb",
+              "ms": 49632.9
+            },
+            {
+              "etapa": "progresso_etapa_intl_geo",
+              "ms": 17406.4
+            },
+            {
+              "etapa": "progresso_etapa_llm",
+              "ms": 263187.2
+            },
+            {
+              "etapa": "progresso_etapa_concluida",
+              "ms": 0.0
+            }
+          ],
+          "carregou_modelo": false,
+          "modelo_antes": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "nexusgeo-qwen3-4b-v2-q4:latest",
+                "size": 7448066784,
+                "size_vram": 0,
+                "expires_at": "2319-03-21T20:47:22.912929107-04:00"
+              }
+            ]
+          },
+          "modelo_depois": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "nexusgeo-qwen3-4b-v2-q4:latest",
+                "size": 7448066784,
+                "size_vram": 0,
+                "expires_at": "2319-03-21T20:52:57.159497707-04:00"
+              }
+            ]
+          },
+          "tamanho_resposta": 2717,
+          "fonte": "SGB + Serviços Geológicos Internacionais",
+          "erro": ""
+        },
+        {
+          "total_ms": 239178.6,
+          "primeiro_token_ms": 95700.8,
+          "etapas": [
+            {
+              "etapa": "progresso_etapa_preparando",
+              "ms": 0.0
+            },
+            {
+              "etapa": "progresso_etapa_roteamento",
+              "ms": 0.8
+            },
+            {
+              "etapa": "progresso_etapa_sgb",
+              "ms": 856.3
+            },
+            {
+              "etapa": "progresso_etapa_intl_geo",
+              "ms": 7838.3
+            },
+            {
+              "etapa": "progresso_etapa_llm",
+              "ms": 228465.5
+            },
+            {
+              "etapa": "progresso_etapa_concluida",
+              "ms": 0.0
+            }
+          ],
+          "carregou_modelo": false,
+          "modelo_antes": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "nexusgeo-qwen3-4b-v2-q4:latest",
+                "size": 7448066784,
+                "size_vram": 0,
+                "expires_at": "2319-03-21T20:52:57.159497707-04:00"
+              }
+            ]
+          },
+          "modelo_depois": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "nexusgeo-qwen3-4b-v2-q4:latest",
+                "size": 7448066784,
+                "size_vram": 0,
+                "expires_at": "2319-03-21T20:56:58.348679007-04:00"
+              }
+            ]
+          },
+          "tamanho_resposta": 3387,
+          "fonte": "SGB + Serviços Geológicos Internacionais",
+          "erro": ""
+        },
+        {
+          "total_ms": 239256.3,
+          "primeiro_token_ms": 96591.4,
+          "etapas": [
+            {
+              "etapa": "progresso_etapa_preparando",
+              "ms": 0.0
+            },
+            {
+              "etapa": "progresso_etapa_roteamento",
+              "ms": 0.9
+            },
+            {
+              "etapa": "progresso_etapa_sgb",
+              "ms": 1737.8
+            },
+            {
+              "etapa": "progresso_etapa_intl_geo",
+              "ms": 7947.3
+            },
+            {
+              "etapa": "progresso_etapa_llm",
+              "ms": 227555.6
+            },
+            {
+              "etapa": "progresso_etapa_concluida",
+              "ms": 0.0
+            }
+          ],
+          "carregou_modelo": false,
+          "modelo_antes": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "nexusgeo-qwen3-4b-v2-q4:latest",
+                "size": 7448066784,
+                "size_vram": 0,
+                "expires_at": "2319-03-21T20:56:58.348679007-04:00"
+              }
+            ]
+          },
+          "modelo_depois": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "nexusgeo-qwen3-4b-v2-q4:latest",
+                "size": 7448066784,
+                "size_vram": 0,
+                "expires_at": "2319-03-21T21:00:59.634849607-04:00"
+              }
+            ]
+          },
+          "tamanho_resposta": 3387,
+          "fonte": "SGB + Serviços Geológicos Internacionais",
+          "erro": ""
+        }
+      ],
+      "resumo": {
+        "total": {
+          "n": 3,
+          "p50": 239256.3,
+          "p95": 332243.5,
+          "min": 239178.6,
+          "max": 332243.5
+        },
+        "primeiro_token": {
+          "n": 3,
+          "p50": 96591.4,
+          "p95": 208057.3,
+          "min": 95700.8,
+          "max": 208057.3
+        }
+      },
+      "carregamentos": 0,
+      "erros": []
+    },
+    {
+      "id": "p10",
+      "pergunta": "Qual é a capital do Brasil?",
+      "idioma": "pt",
+      "fontes": {
+        "usar_documentos": false,
+        "usar_sgb": false
+      },
+      "medidas": [
+        {
+          "total_ms": 41897.6,
+          "primeiro_token_ms": 35223.4,
+          "etapas": [
+            {
+              "etapa": "progresso_etapa_preparando",
+              "ms": 0.0
+            },
+            {
+              "etapa": "progresso_etapa_roteamento",
+              "ms": 1.5
+            },
+            {
+              "etapa": "progresso_etapa_llm",
+              "ms": 39864.2
+            },
+            {
+              "etapa": "progresso_etapa_concluida",
+              "ms": 0.0
+            }
+          ],
+          "carregou_modelo": false,
+          "modelo_antes": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "nexusgeo-qwen3-4b-v2-q4:latest",
+                "size": 7448066784,
+                "size_vram": 0,
+                "expires_at": "2319-03-21T21:00:59.634849607-04:00"
+              }
+            ]
+          },
+          "modelo_depois": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "nexusgeo-qwen3-4b-v2-q4:latest",
+                "size": 7448066784,
+                "size_vram": 0,
+                "expires_at": "2319-03-21T21:01:43.554178307-04:00"
+              }
+            ]
+          },
+          "tamanho_resposta": 256,
+          "fonte": "Ollama",
+          "erro": ""
+        },
+        {
+          "total_ms": 32497.6,
+          "primeiro_token_ms": 26883.0,
+          "etapas": [
+            {
+              "etapa": "progresso_etapa_preparando",
+              "ms": 0.0
+            },
+            {
+              "etapa": "progresso_etapa_roteamento",
+              "ms": 1.3
+            },
+            {
+              "etapa": "progresso_etapa_llm",
+              "ms": 30472.1
+            },
+            {
+              "etapa": "progresso_etapa_concluida",
+              "ms": 0.0
+            }
+          ],
+          "carregou_modelo": false,
+          "modelo_antes": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "nexusgeo-qwen3-4b-v2-q4:latest",
+                "size": 7448066784,
+                "size_vram": 0,
+                "expires_at": "2319-03-21T21:01:43.554178307-04:00"
+              }
+            ]
+          },
+          "modelo_depois": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "nexusgeo-qwen3-4b-v2-q4:latest",
+                "size": 7448066784,
+                "size_vram": 0,
+                "expires_at": "2319-03-21T21:02:18.067427807-04:00"
+              }
+            ]
+          },
+          "tamanho_resposta": 214,
+          "fonte": "Ollama",
+          "erro": ""
+        },
+        {
+          "total_ms": 32290.7,
+          "primeiro_token_ms": 26821.9,
+          "etapas": [
+            {
+              "etapa": "progresso_etapa_preparando",
+              "ms": 0.0
+            },
+            {
+              "etapa": "progresso_etapa_roteamento",
+              "ms": 1.2
+            },
+            {
+              "etapa": "progresso_etapa_llm",
+              "ms": 30273.5
+            },
+            {
+              "etapa": "progresso_etapa_concluida",
+              "ms": 0.0
+            }
+          ],
+          "carregou_modelo": false,
+          "modelo_antes": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "nexusgeo-qwen3-4b-v2-q4:latest",
+                "size": 7448066784,
+                "size_vram": 0,
+                "expires_at": "2319-03-21T21:02:18.067427807-04:00"
+              }
+            ]
+          },
+          "modelo_depois": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "nexusgeo-qwen3-4b-v2-q4:latest",
+                "size": 7448066784,
+                "size_vram": 0,
+                "expires_at": "2319-03-21T21:02:52.385197507-04:00"
+              }
+            ]
+          },
+          "tamanho_resposta": 214,
+          "fonte": "Ollama",
+          "erro": ""
+        }
+      ],
+      "resumo": {
+        "total": {
+          "n": 3,
+          "p50": 32497.6,
+          "p95": 41897.6,
+          "min": 32290.7,
+          "max": 41897.6
+        },
+        "primeiro_token": {
+          "n": 3,
+          "p50": 26883.0,
+          "p95": 35223.4,
+          "min": 26821.9,
+          "max": 35223.4
+        }
+      },
+      "carregamentos": 0,
+      "erros": []
+    }
+  ],
+  "resumo_geral": {
+    "execucoes": 30,
+    "total": {
+      "n": 30,
+      "p50": 119320.6,
+      "p95": 332243.5,
+      "min": 32290.7,
+      "max": 360931.3
+    },
+    "primeiro_token": {
+      "n": 30,
+      "p50": 69745.6,
+      "p95": 208057.3,
+      "min": 26821.9,
+      "max": 219811.4
+    },
+    "carregamentos": 1,
+    "erros": 0
+  },
+  "base_temporaria": "C:\\Users\\tiago\\AppData\\Local\\Temp\\nexusgeo_auditoria_1_p0crpw"
+}

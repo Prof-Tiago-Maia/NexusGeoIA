@@ -17,7 +17,7 @@ def _extrair_chaves_conectores_app() -> set[str]:
             if nomes & alvos and isinstance(node.value, (ast.List, ast.Tuple)):
                 for item in node.value.elts:
                     if isinstance(item, ast.Dict):
-                        for k, v in zip(item.keys, item.values):
+                        for k, v in zip(item.keys, item.values, strict=False):
                             if isinstance(k, ast.Constant) and k.value == "chave" and isinstance(v, ast.Constant):
                                 chaves.add(str(v.value))
     return chaves

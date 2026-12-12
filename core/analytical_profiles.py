@@ -310,3 +310,75 @@ def remover_blocos_de_perfil(texto):
                 break
 
     return texto
+
+# Perguntas de exemplo do estado inicial: quatro por perfil, antecipando a
+# grade prevista para a F6. As chaves apontam para utils/i18n.py, nos dois
+# idiomas. O mapeamento usa o rótulo curto, que é estável na interface.
+_EXEMPLOS_POR_ROTULO = {
+    "Geral": (
+        "exemplo_geral_1",
+        "exemplo_geral_2",
+        "exemplo_geral_3",
+        "exemplo_geral_4",
+    ),
+    "Geologia regional": (
+        "exemplo_regional_1",
+        "exemplo_regional_2",
+        "exemplo_regional_3",
+        "exemplo_regional_4",
+    ),
+    "Exploração mineral": (
+        "exemplo_mineral_1",
+        "exemplo_mineral_2",
+        "exemplo_mineral_3",
+        "exemplo_mineral_4",
+    ),
+    "Hidrogeologia": (
+        "exemplo_hidro_1",
+        "exemplo_hidro_2",
+        "exemplo_hidro_3",
+        "exemplo_hidro_4",
+    ),
+    "Geotecnia": (
+        "exemplo_geotecnia_1",
+        "exemplo_geotecnia_2",
+        "exemplo_geotecnia_3",
+        "exemplo_geotecnia_4",
+    ),
+    "Sensoriamento remoto": (
+        "exemplo_sensoriamento_1",
+        "exemplo_sensoriamento_2",
+        "exemplo_sensoriamento_3",
+        "exemplo_sensoriamento_4",
+    ),
+    "Licenciamento": (
+        "exemplo_licenciamento_1",
+        "exemplo_licenciamento_2",
+        "exemplo_licenciamento_3",
+        "exemplo_licenciamento_4",
+    ),
+}
+
+PERGUNTAS_EXEMPLO = {
+    chave: _EXEMPLOS_POR_ROTULO.get(
+        (dados or {}).get("rotulo_curto"),
+        _EXEMPLOS_POR_ROTULO["Geral"],
+    )
+    for chave, dados in PERFIS_ANALITICOS.items()
+}
+
+# "Personalizado" não tem conjunto próprio: reaproveita o geral.
+PERGUNTAS_EXEMPLO[PERFIL_PERSONALIZADO] = _EXEMPLOS_POR_ROTULO["Geral"]
+
+
+def perguntas_exemplo(perfil=None):
+    """Chaves i18n das quatro perguntas de exemplo do perfil informado.
+
+    Perfil vazio ou desconhecido cai no conjunto "Geral", para o estado
+    inicial nunca ficar sem cartões.
+    """
+
+    return PERGUNTAS_EXEMPLO.get(
+        str(perfil or ""),
+        PERGUNTAS_EXEMPLO[PERFIL_PADRAO],
+    )

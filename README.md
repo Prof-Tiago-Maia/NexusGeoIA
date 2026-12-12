@@ -113,8 +113,9 @@ modelo.
   `services/sondagem.py`, com validação de intervalos, sobreposição e lacuna.
 - **Catálogo de fontes por macrodomínio** na barra lateral, cobrindo Brasil,
   serviços geológicos internacionais, literatura e acervo documental local.
-- **Suíte com 738+ testes** (740 métodos na versão atual), `pytest` ou
-  `unittest`, totalmente offline.
+- **Suíte com 836 testes no Windows e 821 no Linux** (medido no CI em
+  2026-12-09; a diferença são os testes que pulam fora do Windows), `pytest`
+  ou `unittest`, totalmente offline.
 
 ---
 
@@ -652,12 +653,7 @@ obtido diretamente do Hugging Face (Apache-2.0), sem clonar pesos para
 ollama run hf.co/tiagotmaia/nexusgeo-qwen3-4b-v2-GGUF:Q4_K_M
 ```
 
-O banco principal é criado automaticamente na primeira execução. Para criar a
-tabela do serviço legado de atendimentos (fora do fluxo principal):
-
-```powershell
-.\.venv\Scripts\python.exe -c "from database.init_db import inicializar_banco; inicializar_banco()"
-```
+O banco principal é criado automaticamente na primeira execução.
 
 ### Variáveis de ambiente principais
 
@@ -680,7 +676,8 @@ de ambiente ou `config_local.json` (ignorado pelo Git).
 ### Execução da suíte de testes
 
 A suíte é offline, não acessa a rede, não exige Ollama e não abre navegador.
-São **738+ testes** (740 métodos na versão atual). O caminho canônico é
+São **836 testes no Windows e 821 no Linux** (medido no CI em 2026-12-09; a
+diferença são os testes que pulam fora do Windows). O caminho canônico é
 `unittest`; o `pytest` também descobre a suíte quando instalado no ambiente de
 desenvolvimento:
 
@@ -729,8 +726,7 @@ Esse é o único artefato compilado da distribuição oficial da `v1.0.0`.
 
 A persistência é centralizada em `services/db_service.py` (schema, WAL e
 migrações) e `services/history_db.py` (histórico transacional), no diretório
-de dados (por padrão, `data/nexusgeoia.db`). O diretório `database/` mantém
-apenas o serviço legado de atendimentos, fora do fluxo principal. A governança
+de dados (por padrão, `data/nexusgeoia.db`). A governança
 não é uma etapa opcional: `core/governance.py` valida o contrato de saída e
 `ui/governanca.py` expõe os selos `OBSERVED`/`INFERRED` e o veredito
 `PASS`/`HOLD`/`FAIL`.
@@ -767,7 +763,6 @@ NexusGeoIA/
 │   ├── progress_service.py    # Progresso por etapa e cancelamento (D3a)
 │   ├── geocoding_service.py   # Geocodificação de localidades
 │   ├── weather_service.py     # Integração meteorológica (Open-Meteo)
-│   ├── database_service.py    # Serviço legado de atendimentos
 │   └── glossario_bilingue.py  # Glossário geológico PT-BR/EN
 ├── adapters/
 │   └── spatial_cim.py         # Resolução espacial e pacote offline CIM (D2)
@@ -781,7 +776,6 @@ NexusGeoIA/
 │   └── governanca.py          # Badges PASS/HOLD/FAIL e OBSERVED/INFERRED
 ├── utils/
 │   └── i18n.py                # Dicionário PT-BR/EN e instrução de idioma
-├── database/                  # Serviço legado de atendimentos
 ├── data/                      # Dados locais (conteúdo do usuário ignorado)
 │   ├── docs/                  # Documentos enviados (RAG)
 │   ├── cache_md/              # Markdown derivado de PDFs
@@ -1007,8 +1001,8 @@ powershell -ExecutionPolicy Bypass -File .\packaging\build_portatil.ps1 -Limpar
 ## Qualidade e Testes
 
 A suíte é **offline**: não acessa a rede, não exige Ollama e não abre
-navegador. São **738+ testes** (740 métodos na versão atual), executáveis por
-`unittest` ou `pytest`.
+navegador. São **836 testes no Windows e 821 no Linux** (medido no CI em
+2026-12-09), executáveis por `unittest` ou `pytest`.
 
 ```powershell
 .\.venv\Scripts\python.exe -m unittest discover -s tests -p "test_*.py" -v
@@ -1077,10 +1071,10 @@ https://github.com/Prof-Tiago-Maia/NexusGeoIA.
 ### Variáveis de Ambiente de Operação e Auditoria
 | Variável | Padrão | Descrição |
 | --- | --- | --- |
-| `NEXUSGEO_GOVERNANCA_ATIVA` | `1` | Ativa (`1`) ou desativa (`0`) a segunda chamada de auditoria epistêmica. |
-| `NEXUSGEO_GOVERNANCA_TIMEOUT_S` | `45` | Timeout em segundos da auditoria (mínimo `5`). |
+| `NEXUSGEO_GOVERNANCA_ATIVA` | `1` | Ativa (`1`) ou desativa (`0`) a segunda chamada da triagem automática epistêmica. |
+| `NEXUSGEO_GOVERNANCA_TIMEOUT_S` | `45` | Timeout em segundos da triagem (mínimo `5`). |
 | `NEXUSGEO_GOVERNANCA_MAX_EVIDENCIAS` | `120` | Limite de evidências enviadas ao extrator de governança. |
-| `NEXUSGEO_GOVERNANCA_MAX_CARACTERES` | `12000` | Limite de caracteres da resposta na auditoria (exceder força `HOLD` parcial). |
+| `NEXUSGEO_GOVERNANCA_MAX_CARACTERES` | `12000` | Limite de caracteres da resposta na triagem (exceder força `HOLD` parcial). |
 | `NEXUSGEO_COMPACTAR_AUTO` | `0` | Executa `VACUUM` assíncrono após exclusão de sessões quando `1`. |
 | `NEXUSGEO_DOCS_COTA_BYTES` | `524288000` | Cota total de armazenamento local de documentos em bytes. |
 | `NEXUSGEO_GGUF_SHA256` | *(oficial)* | Override opcional do SHA-256 esperado para o modelo GGUF local. |

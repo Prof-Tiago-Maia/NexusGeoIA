@@ -103,6 +103,7 @@ from core.analytical_profiles import (
     dados_do_perfil,
     detectar_perfil,
     montar_prompt_do_perfil,
+    perguntas_exemplo,
     remover_blocos_de_perfil,
 )
 from core.assistant import responder
@@ -129,6 +130,7 @@ from services.external_api_service import (
 from services.glossario_bilingue import rotulo_idioma
 from services.history_service import agora_iso, gerar_titulo, novo_session_id
 from services.llm_service import (
+    avaliar_versao_ollama,
     garantir_ollama_ativo,
     listar_modelos_locais,
     modelo_padrao_do_sistema,
@@ -1790,6 +1792,21 @@ def _verificar_conexao_ollama(host):
 _garantir_ollama_dinamico()
 
 
+@st.cache_data(ttl=INTERVALO_STATUS_OLLAMA, show_spinner=False)
+def _avaliar_versao_ollama():
+    """Avalia a versão do servidor um vez por intervalo do badge.
+
+    O ``/api/version`` já é consultado pelo badge; esta leitura extra
+    acontece no mesmo intervalo e mantém a interface avisando quando o
+    servidor está abaixo do piso exigido pelo aplicativo.
+    """
+
+    if os.getenv("PYTEST_CURRENT_TEST"):
+        return {}
+
+    return avaliar_versao_ollama(host=OLLAMA_HOST)
+
+
 @st.fragment(run_every=INTERVALO_STATUS_OLLAMA)
 def _badge_status_ollama():
     """Badge com o estado atual da conexão com o Ollama local.
@@ -1815,6 +1832,62 @@ def _badge_status_ollama():
             help=detalhe
         )
 
+        return
+
+    avaliacao = _avaliar_versao_ollama() or {}
+    aviso = avaliacao.get("aviso")
+
+    if aviso == "minima":
+        st.warning(
+            tf(
+                "ollama_versao_abaixo_minima",
+                versao=avaliacao.get("versao") or "?",
+                minima=avaliacao.get("minima") or "",
+            )
+        )
+    elif aviso == "visao":
+        st.caption(
+            tf(
+                "ollama_versao_sem_visao",
+                versao=avaliacao.get("versao") or "?",
+                minima=avaliacao.get("minima_visao") or "",
+            )
+        )
+
+
+def _renderizar_cartoes_exemplo():
+    """Cartões de perguntas-exemplo do estado inicial (antecipação da F6).
+
+    Ficam ACIMA do guia porque são a primeira ação possível do usuário.
+    O clique preenche o campo de pergunta pelo mesmo mecanismo dos chips
+    antigos. O contêiner tem chave (`st-key-exemplos_perguntas`) para o
+    roteiro de navegador capturar exatamente este bloco.
+    """
+
+    with st.container(key="exemplos_perguntas"):
+        st.markdown(f"**{t('exemplos_titulo')}**")
+        st.caption(t("exemplos_intro"))
+
+        colunas = st.columns(2, gap="small")
+
+        for indice, chave in enumerate(
+            perguntas_exemplo(st.session_state.get("perfil_analitico")),
+            start=1,
+        ):
+            with colunas[(indice - 1) % 2]:
+                with st.container(border=True):
+                    # Texto do cartão em markdown para quebrar linha; o
+                    # botão curto e explícito dispara a consulta.
+                    st.markdown(f"**{t(chave)}**")
+
+                    if st.button(
+                        t("exemplos_usar"),
+                        key=f"exemplo_pergunta_{indice}",
+                        use_container_width=True,
+                    ):
+                        st.session_state["_pergunta_chip_pendente"] = t(chave)
+                        st.rerun()
+
 
 def _renderizar_guia_rapido():
     """Guia rápido de uso exibido no estado vazio da conversa.
@@ -1827,6 +1900,8 @@ def _renderizar_guia_rapido():
     with st.container(border=True, key="guia_rapido"):
         st.markdown(t("guia_titulo"))
         st.markdown(t("guia_intro"))
+
+
 
         # Grade 2x2: os passos ímpares vão para a coluna da esquerda e os
         # pares para a da direita, formando duas linhas. Cada passo traz
@@ -1863,17 +1938,7 @@ def _renderizar_guia_rapido():
         st.space("small")
         st.caption(f"💡 {t('guia_dica')}")
 
-        st.space("small")
-        col_c1, col_c2, col_c3 = st.columns(3, gap="small")
-        for _col, _idx in ((col_c1, 1), (col_c2, 2), (col_c3, 3)):
-            with _col:
-                if st.button(
-                    t(f"chip_{_idx}_rotulo"),
-                    key=f"chip_exemplo_{_idx}",
-                    use_container_width=True,
-                ):
-                    st.session_state["_pergunta_chip_pendente"] = t(f"chip_{_idx}_prompt")
-                    st.rerun()
+
 
 
 @st.cache_data(show_spinner=False, ttl="30m", max_entries=200)
@@ -5948,6 +6013,7 @@ with aba_consulta:
 
     if not st.session_state.mensagens:
         with espaco_guia.container():
+            _renderizar_cartoes_exemplo()
             _renderizar_guia_rapido()
 
     # Histórico da conversa (inclui as fontes de cada resposta). A pergunta

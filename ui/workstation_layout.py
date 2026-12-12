@@ -19,6 +19,7 @@ Os únicos literais sem tradução são os códigos técnicos do contrato
 
 from __future__ import annotations
 
+from services.spatial_parser import CAMADAS as CAMADAS_ESPACIAIS
 from ui.governanca import CLASSIFICACOES, resumir
 from utils.i18n import t, tf
 
@@ -477,11 +478,25 @@ def renderizar_rastreabilidade(
         mensagens_sessao = st.session_state.get("mensagens") or []
         feicoes_sessao = feicoes_detectadas(mensagens_sessao)
         folhas_sessao = folhas_cim_detectadas(mensagens_sessao)
-        coords_sessao = [
-            f"{f['lat']:.4f}, {f['lon']:.4f}"
-            for f in feicoes_sessao
-            if f.get("lat") is not None and f.get("lon") is not None
-        ]
+        # A camada de folhas CIM guarda o centróide do envelope da folha, e
+        # não uma coordenada fornecida na pergunta: os dois números sempre
+        # estiveram misturados sob "Coordenadas extraídas" e agora aparecem
+        # separados, como exige o rótulo honesto.
+        rotulo_folhas_cim = CAMADAS_ESPACIAIS["folhas_cim"][0]
+        coords_pergunta = []
+        coords_folha = []
+
+        for feicao in feicoes_sessao:
+            if feicao.get("lat") is None or feicao.get("lon") is None:
+                continue
+
+            texto_coordenada = f"{feicao['lat']:.4f}, {feicao['lon']:.4f}"
+            destino = (
+                coords_folha
+                if _texto(feicao.get("camada")) == rotulo_folhas_cim
+                else coords_pergunta
+            )
+            destino.append(texto_coordenada)
         alvos_sessao = [
             _texto(f.get("nome"))
             for f in feicoes_sessao
@@ -489,16 +504,21 @@ def renderizar_rastreabilidade(
         ]
         with st.container(border=True, key="workstation_resumo_consulta"):
             st.markdown(f"**{t('workstation_resumo_consulta_titulo')}**")
-            if folhas_sessao or coords_sessao or alvos_sessao:
+            if folhas_sessao or coords_pergunta or coords_folha or alvos_sessao:
                 if folhas_sessao:
                     st.caption(
                         f"{t('workstation_resumo_folhas')}: "
                         f"`{', '.join(folhas_sessao[:6])}`"
                     )
-                if coords_sessao:
+                if coords_pergunta:
                     st.caption(
-                        f"{t('workstation_resumo_coords')}: "
-                        f"`{'; '.join(coords_sessao[:4])}`"
+                        f"{t('workstation_resumo_coords_pergunta')}: "
+                        f"`{'; '.join(coords_pergunta[:4])}`"
+                    )
+                if coords_folha:
+                    st.caption(
+                        f"{t('workstation_resumo_coords_folha')}: "
+                        f"`{'; '.join(coords_folha[:4])}`"
                     )
                 if alvos_sessao:
                     st.caption(

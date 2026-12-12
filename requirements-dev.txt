@@ -1,0 +1,23 @@
+# Dependências de DESENVOLVIMENTO e do kit de auditoria (plano F0).
+# NÃO entram no bundle do PyInstaller (packaging/assistente.spec) nem no
+# pacote portátil: instale só no ambiente de trabalho e no CI.
+#
+# Instalação:
+#   .\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+
+# --- Testes -------------------------------------------------------------
+# pytest não está declarado em requirements.txt (é dependência de
+# desenvolvimento, não de runtime). A faixa abaixo é a validada pela suíte.
+pytest>=9.2,<10.0
+
+# --- Navegador (auditoria de portão) ------------------------------------
+# pytest-playwright fornece as fixtures "page"/"context"/"browser" usadas em
+# tests/e2e. O navegador em si é baixado à parte, uma única vez:
+#   .\.venv\Scripts\python.exe -m playwright install chromium
+pytest-playwright>=0.10,<0.11
+
+# --- Lint ---------------------------------------------------------------
+# Versão FIXA: o portão "nenhum aviso novo" só é reproduzível se a mesma
+# versão do Ruff rodar na máquina e no CI. Ao subir de versão, rode a
+# auditoria de terminal da fase antes de mesclar.
+ruff==0.17.6

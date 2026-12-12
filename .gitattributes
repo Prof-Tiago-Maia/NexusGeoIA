@@ -1,0 +1,6 @@
+# Dados do fine-tuning são conferidos por SHA-256 do arquivo. Eles
+# precisam ser byte a byte estáveis em qualquer sistema: com
+# core.autocrlf=true (padrão no Windows) um clone receberia CRLF e tanto
+# o guarda da v1 quanto o manifesto do SFT passariam a divergir.
+finetuning/datasets/*.jsonl text eol=lf
+finetuning/datasets/*.json text eol=lf
