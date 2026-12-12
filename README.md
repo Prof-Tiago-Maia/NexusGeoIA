@@ -667,7 +667,9 @@ O banco principal é criado automaticamente na primeira execução.
 | `OLLAMA_NUM_CTX` | `32000` | Janela de contexto do caminho de síntese |
 | `OLLAMA_NUM_CTX_CURTO` | `4096` | Janela curta para classificação/extração |
 | `OLLAMA_NUM_PREDICT` | `4096` | Máximo de tokens gerados |
-| `OLLAMA_KEEP_ALIVE` | `-1` | Mantém o modelo carregado entre perguntas |
+| `OLLAMA_KEEP_ALIVE` | `-1` | Mantém o LLM principal carregado entre perguntas |
+| `OLLAMA_KEEP_ALIVE_AUXILIAR` | `5m` | Libera embeddings/visão/verificador depois de 5 min |
+| `OLLAMA_MAX_LOADED_MODELS` | `2` | Teto de modelos carregados no servidor iniciado pelo app |
 | `ASSISTENTE_DATA_DIR` | pasta do projeto / `%LOCALAPPDATA%` | Diretório gravável de dados |
 | `NEXUSGEO_DB_PATH` | `<data>/nexusgeoia.db` | Caminho explícito do banco principal (diagnóstico e testes) |
 | `ANM_SSL_VERIFY` | `1` | Verificação TLS do serviço da ANM |

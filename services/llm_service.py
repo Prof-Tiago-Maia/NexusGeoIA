@@ -15,6 +15,7 @@ from config import (
     MODELO_FALLBACK,
     OLLAMA_HOST,
     OLLAMA_KEEP_ALIVE,
+    OLLAMA_MAX_LOADED_MODELS,
     OLLAMA_MODEL,
     OLLAMA_NUM_CTX,
     OLLAMA_NUM_CTX_CURTO,
@@ -307,6 +308,10 @@ def _iniciar_servico_ollama():
     # o padrão da API local é usado quando a variável não existe.
     ambiente = os.environ.copy()
     ambiente.setdefault("OLLAMA_HOST", "127.0.0.1:11434")
+    ambiente.setdefault(
+        "OLLAMA_MAX_LOADED_MODELS",
+        str(OLLAMA_MAX_LOADED_MODELS),
+    )
 
     parametros = {
         "args": [executavel, "serve"],

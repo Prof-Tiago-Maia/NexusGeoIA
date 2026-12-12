@@ -665,7 +665,9 @@ The main database is created automatically on first run.
 | `OLLAMA_NUM_CTX` | `32000` | Context window for the synthesis path |
 | `OLLAMA_NUM_CTX_CURTO` | `4096` | Short window for classification/extraction |
 | `OLLAMA_NUM_PREDICT` | `4096` | Maximum generated tokens |
-| `OLLAMA_KEEP_ALIVE` | `-1` | Keeps the model loaded between questions |
+| `OLLAMA_KEEP_ALIVE` | `-1` | Keeps the main LLM loaded between questions |
+| `OLLAMA_KEEP_ALIVE_AUXILIAR` | `5m` | Releases embeddings/vision/verifier after 5 min |
+| `OLLAMA_MAX_LOADED_MODELS` | `2` | Loaded-model ceiling for the server started by the app |
 | `ASSISTENTE_DATA_DIR` | project folder / `%LOCALAPPDATA%` | Writable data directory |
 | `NEXUSGEO_DB_PATH` | `<data>/nexusgeoia.db` | Explicit main database path (diagnostics and tests) |
 | `ANM_SSL_VERIFY` | `1` | TLS verification for the ANM service |

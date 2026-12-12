@@ -412,6 +412,37 @@ try:
 except ValueError:
     OLLAMA_KEEP_ALIVE = _valor_keep_alive
 
+# Modelos auxiliares (embeddings, visão e verificador) não devem ficar
+# residentes para sempre: eles disputam RAM/VRAM com o LLM principal.
+OLLAMA_KEEP_ALIVE_AUXILIAR = os.getenv(
+    "OLLAMA_KEEP_ALIVE_AUXILIAR", "5m"
+)
+
+# Teto de modelos carregados simultaneamente no servidor iniciado pelo app.
+try:
+    OLLAMA_MAX_LOADED_MODELS = max(
+        1, int(os.getenv("OLLAMA_MAX_LOADED_MODELS", "2"))
+    )
+except ValueError:
+    OLLAMA_MAX_LOADED_MODELS = 2
+
+MODELOS_AUXILIARES = ("bge-m3", "qwen3-vl", "minicheck")
+
+
+def keep_alive_do_modelo(modelo=None):
+    """Mantém o LLM principal residente e libera os modelos auxiliares.
+
+    O nome é comparado em minúsculas; chamadas sem modelo usam o LLM
+    principal e, portanto, o keep_alive longo.
+    """
+
+    nome = str(modelo or "").strip().lower()
+
+    if any(auxiliar in nome for auxiliar in MODELOS_AUXILIARES):
+        return OLLAMA_KEEP_ALIVE_AUXILIAR
+
+    return OLLAMA_KEEP_ALIVE
+
 # Serviço Geológico do Brasil (SGB)
 RIGEO_BASE_URL = os.getenv(
     "RIGEO_BASE_URL",
