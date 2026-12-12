@@ -127,6 +127,46 @@ class TestEtapasCancelaveis(unittest.TestCase):
         self.assertEqual(dados["geosgb"]["total"], 0)
         self.assertIn("limite invalido", dados["geosgb"]["aviso"])
         self.assertIn(ETAPA_GEOSGB, eventos)
+        self.assertEqual(
+            dados["_telemetria_fontes"]["geosgb"]["estado"],
+            "erro",
+        )
+        self.assertEqual(
+            dados["_telemetria_fontes"]["geosgb"]["erro"],
+            "ValueError",
+        )
+
+    def test_telemetria_registra_estado_e_duracao(self):
+        with mock.patch.object(
+            assistant,
+            "consultar_ana_estacoes",
+            return_value={
+                "fonte": "ANA / HidroWeb",
+                "registros": [],
+                "aviso": "sem estacoes",
+            },
+        ):
+            dados = assistant.consultar_fonte(
+                "estacao no Amazonas",
+                [],
+                usar_ana=True,
+            )
+
+        item = dados["_telemetria_fontes"]["ana"]
+        self.assertEqual(item["estado"], "aviso")
+        self.assertGreaterEqual(item["duracao_ms"], 0)
+
+    def test_telemetria_nao_entra_no_catalogo(self):
+        from core.evidence_catalog import montar_catalogo
+
+        catalogo = montar_catalogo(
+            {
+                "ana": {"registros": [], "aviso": "sem estacoes"},
+                "_telemetria_fontes": {"ana": {"estado": "aviso"}},
+            }
+        )
+
+        self.assertEqual(catalogo, [])
 
 
 class TestReferenciasLeves(unittest.TestCase):

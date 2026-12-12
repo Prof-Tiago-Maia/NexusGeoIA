@@ -105,6 +105,7 @@ ao RIGeo.
 """
 
 import re
+import time
 import unicodedata
 
 from core.prompt_manager import montar_prompt_sistema
@@ -487,6 +488,61 @@ def _concluir_fonte(cancelamento, chave):
     )
 
 
+def _estado_resultado_fonte(resultado):
+    """Classifica o resultado de uma fonte para a telemetria."""
+
+    if isinstance(resultado, dict):
+        if resultado.get("cache"):
+            return "cache"
+        if resultado.get("aviso"):
+            return "aviso"
+        if not resultado:
+            return "vazio"
+        return "ok"
+
+    if isinstance(resultado, list):
+        return "ok" if resultado else "vazio"
+
+    return "ok"
+
+
+def _registrar_telemetria_fonte(dados, chave, inicio, estado, erro=None):
+    """Guarda duração e estado por fonte, sem interferir no fluxo."""
+
+    item = {
+        "estado": estado,
+        "duracao_ms": round((time.perf_counter() - inicio) * 1000, 3),
+    }
+
+    if erro is not None:
+        item["erro"] = type(erro).__name__
+
+    dados.setdefault("_telemetria_fontes", {})[chave] = item
+
+
+def _executar_fonte(dados, chave, funcao, *args, **kwargs):
+    """Executa uma fonte medindo duração e estado, preservando exceções."""
+
+    inicio = time.perf_counter()
+
+    try:
+        resultado = funcao(*args, **kwargs)
+    except CancelamentoSolicitado:
+        _registrar_telemetria_fonte(dados, chave, inicio, "cancelado")
+        raise
+    except Exception as erro:
+        _registrar_telemetria_fonte(dados, chave, inicio, "erro", erro)
+        raise
+
+    _registrar_telemetria_fonte(
+        dados,
+        chave,
+        inicio,
+        _estado_resultado_fonte(resultado),
+    )
+    return resultado
+
+
 def consultar_fonte(
     pergunta,
     fontes,
@@ -653,7 +709,10 @@ def consultar_fonte(
             modelo=modelo
         )
 
-        dados["sgb"] = consultar_sgb(
+        dados["sgb"] = _executar_fonte(
+            dados,
+            "sgb",
+            consultar_sgb,
             pergunta,
             limite=limite,
             comunidade=comunidade,
@@ -668,7 +727,10 @@ def consultar_fonte(
         # português e em inglês antes de os trechos serem unidos. O
         # modelo escolhido na barra lateral também gera as queries.
         _iniciar_fonte(progresso, cancelamento, "documentos")
-        dados["documentos"] = consultar_documentos(
+        dados["documentos"] = _executar_fonte(
+            dados,
+            "documentos",
+            consultar_documentos,
             pergunta,
             modelo=modelo,
             progresso=progresso,
@@ -682,7 +744,10 @@ def consultar_fonte(
         # estações. ``consultar_ana_estacoes`` nunca levanta exceção por
         # falha de rede; o motivo fica em ``aviso``.
         _iniciar_fonte(progresso, cancelamento, "ana")
-        dados["ana"] = consultar_ana_estacoes(
+        dados["ana"] = _executar_fonte(
+            dados,
+            "ana",
+            consultar_ana_estacoes,
             pergunta,
             cancelamento=cancelamento,
         )
@@ -695,7 +760,10 @@ def consultar_fonte(
         # para que o aviso (sem pacote, sem internet, sem resultados)
         # chegue ao st.status da interface.
         _iniciar_fonte(progresso, cancelamento, "web")
-        dados["web"] = consultar_web_detalhado(
+        dados["web"] = _executar_fonte(
+            dados,
+            "web",
+            consultar_web_detalhado,
             pergunta,
             limite=limite_web,
             apenas_tecnico=web_apenas_tecnico,
@@ -715,7 +783,10 @@ def consultar_fonte(
             _iniciar_fonte(progresso, cancelamento, "openalex")
 
             try:
-                dados["openalex"] = consultar_openalex_detalhado(
+                dados["openalex"] = _executar_fonte(
+                    dados,
+                    "openalex",
+                    consultar_openalex_detalhado,
                     termo_en,
                     limite=limite_externo,
                     cancelamento=cancelamento,
@@ -764,7 +835,10 @@ def consultar_fonte(
             )
 
             try:
-                registros_intl = consultar_servicos_geologicos_internacionais(
+                registros_intl = _executar_fonte(
+                    dados,
+                    "intl_geo" if usar_intl_geo else "usgs",
+                    consultar_servicos_geologicos_internacionais,
                     termo_en,
                     regioes_selecionadas=regioes,
                     lat=latitude,
@@ -849,7 +923,10 @@ def consultar_fonte(
         _iniciar_fonte(progresso, cancelamento, "geosgb")
 
         try:
-            dados["geosgb"] = consultar_geosgb_ocorrencias(
+            dados["geosgb"] = _executar_fonte(
+                dados,
+                "geosgb",
+                consultar_geosgb_ocorrencias,
                 pergunta,
                 limite=limite_geosgb,
                 cancelamento=cancelamento,
@@ -869,7 +946,10 @@ def consultar_fonte(
         _iniciar_fonte(progresso, cancelamento, "anm")
 
         try:
-            dados["anm"] = consultar_anm_processos(
+            dados["anm"] = _executar_fonte(
+                dados,
+                "anm",
+                consultar_anm_processos,
                 pergunta,
                 limite=limite_anm,
                 cancelamento=cancelamento,
@@ -892,7 +972,10 @@ def consultar_fonte(
         _iniciar_fonte(progresso, cancelamento, "macrostrat")
 
         try:
-            dados["macrostrat"] = consultar_macrostrat(
+            dados["macrostrat"] = _executar_fonte(
+                dados,
+                "macrostrat",
+                consultar_macrostrat,
                 pergunta,
                 lat=latitude,
                 lon=longitude,
@@ -912,7 +995,10 @@ def consultar_fonte(
         _iniciar_fonte(progresso, cancelamento, "siagas")
 
         try:
-            dados["siagas"] = consultar_siagas_pocos(
+            dados["siagas"] = _executar_fonte(
+                dados,
+                "siagas",
+                consultar_siagas_pocos,
                 pergunta,
                 limite=limite_siagas,
                 cancelamento=cancelamento,
@@ -930,7 +1016,10 @@ def consultar_fonte(
         _iniciar_fonte(progresso, cancelamento, "geossit")
 
         try:
-            dados["geossit"] = consultar_geossit_inde(
+            dados["geossit"] = _executar_fonte(
+                dados,
+                "geossit",
+                consultar_geossit_inde,
                 pergunta,
                 limite=limite_geossit,
                 cancelamento=cancelamento,
