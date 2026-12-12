@@ -109,6 +109,7 @@ def app_url(tmp_path_factory):
 def pasta_capturas():
     """Pasta versionável das capturas da fase corrente."""
 
-    pasta = RAIZ / "auditoria" / "capturas" / "f0"
+    fase = os.getenv("NEXUSGEO_E2E_FASE", "f0").strip() or "f0"
+    pasta = RAIZ / "auditoria" / "capturas" / fase
     pasta.mkdir(parents=True, exist_ok=True)
     return pasta
