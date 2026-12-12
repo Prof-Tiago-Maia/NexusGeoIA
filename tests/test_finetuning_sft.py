@@ -941,6 +941,52 @@ class TestModelfile(unittest.TestCase):
             texto,
         )
 
+    def test_template_canonico_inclui_bloco_vazio_de_pensamento(self):
+        texto = gerar_modelfile.montar_modelfile(
+            "modelo-teste",
+            base="qwen3:4b",
+            adaptador=None,
+        )
+
+        self.assertIn('TEMPLATE """', texto)
+        self.assertIn("$.IsThinkSet", texto)
+        self.assertIn("<think>\n\n</think>", texto)
+        self.assertIn("PARAMETER stop <|im_start|>", texto)
+        self.assertIn("PARAMETER stop <|im_end|>", texto)
+        self.assertIn("PARAMETER num_predict 1024", texto)
+
+    def test_sem_template_omite_o_bloco(self):
+        texto = gerar_modelfile.montar_modelfile(
+            "modelo-teste",
+            template="",
+        )
+
+        self.assertNotIn('TEMPLATE """', texto)
+
+    def test_num_predict_invalido_e_recusado(self):
+        with self.assertRaises(ValueError):
+            gerar_modelfile.montar_modelfile(
+                "modelo-teste",
+                num_predict=0,
+            )
+
+    def test_modelfiles_versionados_usam_o_template_canonico(self):
+        template = gerar_modelfile.ler_template()
+
+        for nome in (
+            "Modelfile.nexusgeo-qwen3-4b-v2",
+            "Modelfile.nexusgeo-qwen3-4b-v2-q4",
+        ):
+            caminho = gerar_modelfile.PASTA / nome
+            self.assertTrue(caminho.is_file(), nome)
+            texto = caminho.read_text(encoding="utf-8")
+            self.assertIn(
+                'TEMPLATE """\n' + template + '\n"""',
+                texto,
+                nome,
+            )
+            self.assertIn("PARAMETER num_predict", texto, nome)
+
 
 class TestGuardaBanco(unittest.TestCase):
     """A exportação e o dry-run não podem tocar o banco real."""

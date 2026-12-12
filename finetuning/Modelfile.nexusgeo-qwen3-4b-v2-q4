@@ -1,5 +1,9 @@
-﻿FROM D:\hf_cache\nexusgeo-qwen3-4b-v2-Q4_K_M.gguf
-TEMPLATE """{{- $lastUserIdx := -1 -}}
+# NexusGeo IA - Caminho 2 (dataset comportamental v2).
+# Gerado por finetuning.gerar_modelfile.py; nao edite a mao.
+# Modelo base: D:\hf_cache\nexusgeo-qwen3-4b-v2-Q4_K_M.gguf
+FROM D:\hf_cache\nexusgeo-qwen3-4b-v2-Q4_K_M.gguf
+TEMPLATE """
+{{- $lastUserIdx := -1 -}}
 {{- range $idx, $msg := .Messages -}}
 {{- if eq $msg.Role "user" }}{{ $lastUserIdx = $idx }}{{ end -}}
 {{- end }}
@@ -48,13 +52,17 @@ For each function call, return a json object with function name and arguments wi
 </tool_response><|im_end|>
 {{ end }}
 {{- if and (ne .Role "assistant") $last }}<|im_start|>assistant
-<think>
-{{ end }}
-{{- end }}"""
+{{ if and $.IsThinkSet .Thinking }}<think>
+{{ else }}<think>
+
+</think>
+
+{{ end }}{{ end }}
+{{- end }}
+"""
 PARAMETER stop <|im_start|>
 PARAMETER stop <|im_end|>
 PARAMETER temperature 0
 PARAMETER seed 42
 PARAMETER num_ctx 32000
 PARAMETER num_predict 1024
-

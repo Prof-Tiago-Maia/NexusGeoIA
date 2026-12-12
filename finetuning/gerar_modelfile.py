@@ -32,9 +32,11 @@ NOME_PADRAO = "nexusgeo-qwen3-4b-v2"
 BASE_PADRAO = "qwen3:4b"
 ADAPTADOR_PADRAO = "finetuning/adaptadores/nexusgeo-qwen3-4b-v2"
 NUM_CTX_PADRAO = 32000
+NUM_PREDICT_PADRAO = 1024
 TEMPERATURA_PADRAO = 0.0
 SEED_PADRAO = 42
 ARQUIVO_PADRAO = PASTA / f"Modelfile.{NOME_PADRAO}"
+TEMPLATE_PADRAO = PASTA / "template_qwen3.jinja"
 
 
 def _validar_nome(nome: str) -> str:
@@ -61,15 +63,28 @@ def _caminho_ollama(caminho: str) -> str:
     return str(caminho).replace("\\", "/")
 
 
+def ler_template(caminho=TEMPLATE_PADRAO) -> str:
+    """Lê o template Qwen3 canônico, com o thinking desligado por padrão.
+
+    O arquivo é a fonte única do template usado no treino e no Ollama;
+    mantê-lo fora do Python evita divergência entre o Modelfile gerado e
+    o template do adaptador.
+    """
+
+    return Path(caminho).read_text(encoding="utf-8").strip("\n")
+
+
 def montar_modelfile(
     nome: str = NOME_PADRAO,
     *,
     base: str = BASE_PADRAO,
     adaptador: str | None = ADAPTADOR_PADRAO,
     num_ctx: int = NUM_CTX_PADRAO,
+    num_predict: int = NUM_PREDICT_PADRAO,
     temperatura: float = TEMPERATURA_PADRAO,
     seed: int = SEED_PADRAO,
     sistema: str | None = None,
+    template: str | None = None,
 ) -> str:
     """Monta o texto do Modelfile, sem tocar no disco nem no Ollama."""
 
@@ -78,6 +93,9 @@ def montar_modelfile(
 
     if int(num_ctx) <= 0:
         raise ValueError(f"num_ctx_invalido:{num_ctx}")
+
+    if int(num_predict) <= 0:
+        raise ValueError(f"num_predict_invalido:{num_predict}")
 
     if float(temperatura) < 0:
         raise ValueError(f"temperatura_invalida:{temperatura}")
@@ -100,6 +118,13 @@ def montar_modelfile(
     if adaptador:
         linhas.append(f"ADAPTER {adaptador}")
 
+    texto_template = (
+        ler_template() if template is None else str(template).strip("\n")
+    )
+
+    if texto_template:
+        linhas.extend(['TEMPLATE """', texto_template, '"""'])
+
     valor_temperatura = (
         int(temperatura)
         if float(temperatura).is_integer()
@@ -107,9 +132,12 @@ def montar_modelfile(
     )
     linhas.extend(
         [
+            "PARAMETER stop <|im_start|>",
+            "PARAMETER stop <|im_end|>",
             f"PARAMETER temperature {valor_temperatura}",
             f"PARAMETER seed {int(seed)}",
             f"PARAMETER num_ctx {int(num_ctx)}",
+            f"PARAMETER num_predict {int(num_predict)}",
         ]
     )
 
@@ -157,6 +185,11 @@ def main(argv=None) -> int:
     )
     parser.add_argument("--num-ctx", type=int, default=NUM_CTX_PADRAO)
     parser.add_argument(
+        "--num-predict",
+        type=int,
+        default=NUM_PREDICT_PADRAO,
+    )
+    parser.add_argument(
         "--temperatura",
         type=float,
         default=TEMPERATURA_PADRAO,
@@ -166,6 +199,11 @@ def main(argv=None) -> int:
         "--sistema",
         default=None,
         help="Texto opcional de SYSTEM para o Modelfile.",
+    )
+    parser.add_argument(
+        "--sem-template",
+        action="store_true",
+        help="Omite o TEMPLATE Qwen3 (use só para modelos de outra família).",
     )
     parser.add_argument("--saida", type=Path, default=ARQUIVO_PADRAO)
     parser.add_argument("--json", action="store_true")
@@ -179,9 +217,11 @@ def main(argv=None) -> int:
             base=argumentos.base,
             adaptador=adaptador,
             num_ctx=argumentos.num_ctx,
+            num_predict=argumentos.num_predict,
             temperatura=argumentos.temperatura,
             seed=argumentos.seed,
             sistema=argumentos.sistema,
+            template="" if argumentos.sem_template else None,
         )
         alterado = gravar_modelfile(argumentos.saida, conteudo)
     except (OSError, ValueError) as erro:
