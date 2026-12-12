@@ -213,6 +213,24 @@ class TestEtapasCancelaveis(unittest.TestCase):
         self.assertEqual(dados["openalex"]["fonte"], "OpenAlex")
         self.assertIn("openalex", dados["_telemetria_fontes"])
 
+    def test_prazo_isolado_marca_fora_do_prazo(self):
+        dados = {}
+
+        resultado, estourou = assistant._executar_com_prazo(
+            dados,
+            "internacional",
+            lambda: time.sleep(0.2) or [1],
+            0.01,
+            None,
+        )
+
+        self.assertIsNone(resultado)
+        self.assertTrue(estourou)
+        self.assertEqual(
+            dados["_telemetria_fontes"]["internacional"]["estado"],
+            "fora_do_prazo",
+        )
+
     def test_paralelo_marca_fonte_fora_do_prazo(self):
         dados = {}
         tarefas = [

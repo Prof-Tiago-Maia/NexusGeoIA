@@ -568,6 +568,37 @@ def _prazo_fontes_s():
     return max(5.0, valor)
 
 
+def _executar_com_prazo(dados, chave, funcao, prazo_s, cancelamento):
+    """Executa uma fonte isolada com prazo, sem bloquear a resposta.
+
+    Devolve (resultado, estourou). Em timeout, a thread é abandonada
+    (sem escrita em dados) e a telemetria registra fora_do_prazo.
+    """
+
+    inicio = time.perf_counter()
+    executor = ThreadPoolExecutor(max_workers=1)
+    futuro = executor.submit(funcao)
+
+    try:
+        resultado = futuro.result(timeout=prazo_s)
+    except FutureTimeoutError:
+        _registrar_telemetria_fonte(dados, chave, inicio, "fora_do_prazo")
+        return None, True
+    except Exception as erro:  # noqa: BLE001 - falha de fonte
+        _registrar_telemetria_fonte(dados, chave, inicio, "erro", erro)
+        raise
+    else:
+        _registrar_telemetria_fonte(
+            dados,
+            chave,
+            inicio,
+            _estado_resultado_fonte(resultado),
+        )
+        return resultado, False
+    finally:
+        executor.shutdown(wait=False, cancel_futures=True)
+
+
 def _executar_tarefas_em_paralelo(
     dados,
     tarefas,
@@ -1036,17 +1067,22 @@ def consultar_fonte(
                 "intl_geo" if usar_intl_geo else "usgs",
             )
 
+            chave_intl = "intl_geo" if usar_intl_geo else "usgs"
+
             try:
-                registros_intl = _executar_fonte(
+                registros_intl, estourou_intl = _executar_com_prazo(
                     dados,
-                    "intl_geo" if usar_intl_geo else "usgs",
-                    consultar_servicos_geologicos_internacionais,
-                    termo_en,
-                    regioes_selecionadas=regioes,
-                    lat=latitude,
-                    lon=longitude,
-                    limite_total=18,
-                    cancelamento=cancelamento,
+                    chave_intl,
+                    lambda: consultar_servicos_geologicos_internacionais(
+                        termo_en,
+                        regioes_selecionadas=regioes,
+                        lat=latitude,
+                        lon=longitude,
+                        limite_total=18,
+                        cancelamento=cancelamento,
+                    ),
+                    _prazo_fontes_s(),
+                    cancelamento,
                 )
             except CancelamentoSolicitado:
                 raise
@@ -1055,7 +1091,12 @@ def consultar_fonte(
                 # proteção extra cobre um chamador substituto ou um
                 # catálogo inválido sem derrubar a resposta.
                 registros_intl = []
+                estourou_intl = False
                 erro_intl = str(erro)
+
+            if estourou_intl:
+                registros_intl = []
+                erro_intl = "fora_do_prazo"
 
             por_fonte = {}
 
