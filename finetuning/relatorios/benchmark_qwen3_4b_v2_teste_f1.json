@@ -1,0 +1,1724 @@
+{
+  "gerado_em": "2026-12-12T19:10:01+00:00",
+  "preditor": "ollama",
+  "modelo": "qwen3:4b",
+  "dataset": {
+    "arquivo": "finetuning/datasets/nexusgeoia_behavior_v2.jsonl",
+    "total": 300,
+    "avaliados": 50,
+    "sha256": "55d3b828c0647905e5b2feaa110fbb9d9c69f32f23a265db61cd7be1cf425554",
+    "split": {
+      "nome": "teste",
+      "manifesto": "finetuning/datasets/nexusgeoia_behavior_v2.split.json",
+      "sha256_dataset": "74a52f789726190f2a99eb84fa2b5afa089cfd806ab9aff6a1dd169561071ecc",
+      "total_registros_dataset": 300,
+      "pares": 25,
+      "registros": 50,
+      "por_tarefa": {
+        "governance_label": 14,
+        "sondagem_extract": 18,
+        "workflow_intent": 18
+      },
+      "por_idioma": {
+        "en": 25,
+        "pt": 25
+      }
+    }
+  },
+  "filtros": {
+    "tarefas": [],
+    "idiomas": [],
+    "limite": null,
+    "split": "teste"
+  },
+  "duracao_ms": 139591.619,
+  "prazo_registro_s": null,
+  "metricas": {
+    "global": {
+      "total": 50,
+      "corretos": 28,
+      "acuracia": 0.56,
+      "esquema_ok": 48,
+      "acuracia_esquema": 0.96,
+      "falhas_parsing": 0,
+      "taxa_falha_parsing": 0,
+      "erros_execucao": 0,
+      "taxa_erro_execucao": 0,
+      "falhas_por_tipo": {
+        "divergencia_semantica": 20,
+        "esquema": 2
+      },
+      "latencia_ms": {
+        "media": 2791.796,
+        "p50": 2672.714,
+        "p95": 3012.72,
+        "min": 2515.927,
+        "max": 5031.212
+      }
+    },
+    "por_tarefa": {
+      "governance_label": {
+        "total": 14,
+        "corretos": 4,
+        "acuracia": 0.285714,
+        "esquema_ok": 14,
+        "acuracia_esquema": 1,
+        "falhas_parsing": 0,
+        "taxa_falha_parsing": 0,
+        "erros_execucao": 0,
+        "taxa_erro_execucao": 0,
+        "falhas_por_tipo": {
+          "divergencia_semantica": 10
+        },
+        "latencia_ms": {
+          "media": 2669.579,
+          "p50": 2664.302,
+          "p95": 2731.237,
+          "min": 2620.743,
+          "max": 2778.184
+        }
+      },
+      "sondagem_extract": {
+        "total": 18,
+        "corretos": 12,
+        "acuracia": 0.666667,
+        "esquema_ok": 16,
+        "acuracia_esquema": 0.888889,
+        "falhas_parsing": 0,
+        "taxa_falha_parsing": 0,
+        "erros_execucao": 0,
+        "taxa_erro_execucao": 0,
+        "falhas_por_tipo": {
+          "divergencia_semantica": 4,
+          "esquema": 2
+        },
+        "latencia_ms": {
+          "media": 2970.429,
+          "p50": 2977.364,
+          "p95": 3015.935,
+          "min": 2873.083,
+          "max": 3033.109
+        }
+      },
+      "workflow_intent": {
+        "total": 18,
+        "corretos": 12,
+        "acuracia": 0.666667,
+        "esquema_ok": 18,
+        "acuracia_esquema": 1,
+        "falhas_parsing": 0,
+        "taxa_falha_parsing": 0,
+        "erros_execucao": 0,
+        "taxa_erro_execucao": 0,
+        "falhas_por_tipo": {
+          "divergencia_semantica": 6
+        },
+        "latencia_ms": {
+          "media": 2708.221,
+          "p50": 2575.86,
+          "p95": 2975.867,
+          "min": 2515.927,
+          "max": 5031.212
+        }
+      }
+    },
+    "por_idioma": {
+      "en": {
+        "total": 25,
+        "corretos": 14,
+        "acuracia": 0.56,
+        "esquema_ok": 23,
+        "acuracia_esquema": 0.92,
+        "falhas_parsing": 0,
+        "taxa_falha_parsing": 0,
+        "erros_execucao": 0,
+        "taxa_erro_execucao": 0,
+        "falhas_por_tipo": {
+          "divergencia_semantica": 9,
+          "esquema": 2
+        },
+        "latencia_ms": {
+          "media": 2746.173,
+          "p50": 2667.245,
+          "p95": 3007.207,
+          "min": 2515.927,
+          "max": 3033.109
+        }
+      },
+      "pt": {
+        "total": 25,
+        "corretos": 14,
+        "acuracia": 0.56,
+        "esquema_ok": 25,
+        "acuracia_esquema": 1,
+        "falhas_parsing": 0,
+        "taxa_falha_parsing": 0,
+        "erros_execucao": 0,
+        "taxa_erro_execucao": 0,
+        "falhas_por_tipo": {
+          "divergencia_semantica": 11
+        },
+        "latencia_ms": {
+          "media": 2837.419,
+          "p50": 2678.357,
+          "p95": 3008.566,
+          "min": 2547.058,
+          "max": 5031.212
+        }
+      }
+    },
+    "por_familia": {
+      "ambiguo": {
+        "total": 8,
+        "corretos": 2,
+        "acuracia": 0.25,
+        "esquema_ok": 8,
+        "acuracia_esquema": 1,
+        "falhas_parsing": 0,
+        "taxa_falha_parsing": 0,
+        "erros_execucao": 0,
+        "taxa_erro_execucao": 0,
+        "falhas_por_tipo": {
+          "divergencia_semantica": 6
+        },
+        "latencia_ms": {
+          "media": 2608.336,
+          "p50": 2605.35,
+          "p95": 2674.468,
+          "min": 2547.058,
+          "max": 2678.357
+        }
+      },
+      "incompleto": {
+        "total": 6,
+        "corretos": 1,
+        "acuracia": 0.166667,
+        "esquema_ok": 5,
+        "acuracia_esquema": 0.833333,
+        "falhas_parsing": 0,
+        "taxa_falha_parsing": 0,
+        "erros_execucao": 0,
+        "taxa_erro_execucao": 0,
+        "falhas_por_tipo": {
+          "divergencia_semantica": 4,
+          "esquema": 1
+        },
+        "latencia_ms": {
+          "media": 2760.507,
+          "p50": 2742.071,
+          "p95": 2894.445,
+          "min": 2642.892,
+          "max": 2901.565
+        }
+      },
+      "negativo": {
+        "total": 12,
+        "corretos": 3,
+        "acuracia": 0.25,
+        "esquema_ok": 11,
+        "acuracia_esquema": 0.916667,
+        "falhas_parsing": 0,
+        "taxa_falha_parsing": 0,
+        "erros_execucao": 0,
+        "taxa_erro_execucao": 0,
+        "falhas_por_tipo": {
+          "divergencia_semantica": 8,
+          "esquema": 1
+        },
+        "latencia_ms": {
+          "media": 2764.003,
+          "p50": 2678.309,
+          "p95": 3003.347,
+          "min": 2620.743,
+          "max": 3033.109
+        }
+      },
+      "normal": {
+        "total": 24,
+        "corretos": 22,
+        "acuracia": 0.916667,
+        "esquema_ok": 24,
+        "acuracia_esquema": 1,
+        "falhas_parsing": 0,
+        "taxa_falha_parsing": 0,
+        "erros_execucao": 0,
+        "taxa_erro_execucao": 0,
+        "falhas_por_tipo": {
+          "divergencia_semantica": 2
+        },
+        "latencia_ms": {
+          "media": 2874.668,
+          "p50": 2950.182,
+          "p95": 3012.843,
+          "min": 2515.927,
+          "max": 5031.212
+        }
+      }
+    },
+    "confusao": {
+      "consulta_direta": {
+        "consulta_direta": 4
+      },
+      "triagem_area": {
+        "triagem_area": 4
+      },
+      "sondagem": {
+        "triagem_area": 2,
+        "hidrogeologia": 2,
+        "sondagem": 2
+      },
+      "hidrogeologia": {
+        "hidrogeologia": 4
+      },
+      "valido": {
+        "valido": 12
+      },
+      "erro_contrato": {
+        "erro_contrato": 2
+      },
+      "invalido": {
+        "invalido": 2,
+        "valido": 1,
+        "erro_contrato": 1
+      },
+      "HOLD": {
+        "HOLD": 10,
+        "PASS": 2
+      },
+      "FAIL": {
+        "HOLD": 1,
+        "FAIL": 1
+      }
+    },
+    "falhas": [
+      {
+        "id": "wf-pt-026",
+        "tarefa": "workflow_intent",
+        "idioma": "pt",
+        "erro_execucao": null,
+        "tipo_falha": "divergencia_semantica",
+        "diagnostico": "esquema válido, semântica divergente",
+        "falha_parsing": false,
+        "erro_parsing": null,
+        "erros_esquema": [],
+        "esperado": {
+          "intencao": "RIGEO_ONLY",
+          "workflow": "sondagem"
+        },
+        "obtido": {
+          "workflow": "triagem_area",
+          "intencao": "RIGEO_ONLY"
+        }
+      },
+      {
+        "id": "wf-en-026",
+        "tarefa": "workflow_intent",
+        "idioma": "en",
+        "erro_execucao": null,
+        "tipo_falha": "divergencia_semantica",
+        "diagnostico": "esquema válido, semântica divergente",
+        "falha_parsing": false,
+        "erro_parsing": null,
+        "erros_esquema": [],
+        "esperado": {
+          "intencao": "RIGEO_ONLY",
+          "workflow": "sondagem"
+        },
+        "obtido": {
+          "workflow": "triagem_area",
+          "intencao": "RIGEO_ONLY"
+        }
+      },
+      {
+        "id": "wf-pt-027",
+        "tarefa": "workflow_intent",
+        "idioma": "pt",
+        "erro_execucao": null,
+        "tipo_falha": "divergencia_semantica",
+        "diagnostico": "esquema válido, semântica divergente",
+        "falha_parsing": false,
+        "erro_parsing": null,
+        "erros_esquema": [],
+        "esperado": {
+          "intencao": "HIBRIDO",
+          "workflow": "sondagem"
+        },
+        "obtido": {
+          "workflow": "hidrogeologia",
+          "intencao": "RIGEO_ONLY"
+        }
+      },
+      {
+        "id": "wf-en-027",
+        "tarefa": "workflow_intent",
+        "idioma": "en",
+        "erro_execucao": null,
+        "tipo_falha": "divergencia_semantica",
+        "diagnostico": "esquema válido, semântica divergente",
+        "falha_parsing": false,
+        "erro_parsing": null,
+        "erros_esquema": [],
+        "esperado": {
+          "intencao": "HIBRIDO",
+          "workflow": "sondagem"
+        },
+        "obtido": {
+          "workflow": "hidrogeologia",
+          "intencao": "HIBRIDO"
+        }
+      },
+      {
+        "id": "wf-pt-048",
+        "tarefa": "workflow_intent",
+        "idioma": "pt",
+        "erro_execucao": null,
+        "tipo_falha": "divergencia_semantica",
+        "diagnostico": "esquema válido, semântica divergente",
+        "falha_parsing": false,
+        "erro_parsing": null,
+        "erros_esquema": [],
+        "esperado": {
+          "intencao": "LOCAL_ONLY",
+          "workflow": "hidrogeologia"
+        },
+        "obtido": {
+          "workflow": "hidrogeologia",
+          "intencao": "RIGEO_ONLY"
+        }
+      },
+      {
+        "id": "wf-en-048",
+        "tarefa": "workflow_intent",
+        "idioma": "en",
+        "erro_execucao": null,
+        "tipo_falha": "divergencia_semantica",
+        "diagnostico": "esquema válido, semântica divergente",
+        "falha_parsing": false,
+        "erro_parsing": null,
+        "erros_esquema": [],
+        "esperado": {
+          "intencao": "LOCAL_ONLY",
+          "workflow": "hidrogeologia"
+        },
+        "obtido": {
+          "workflow": "hidrogeologia",
+          "intencao": "HIBRIDO"
+        }
+      },
+      {
+        "id": "sd-pt-027",
+        "tarefa": "sondagem_extract",
+        "idioma": "pt",
+        "erro_execucao": null,
+        "tipo_falha": "divergencia_semantica",
+        "diagnostico": "esquema válido, semântica divergente",
+        "falha_parsing": false,
+        "erro_parsing": null,
+        "erros_esquema": [],
+        "esperado": {
+          "erro": "sem_linhas",
+          "situacao": "erro_contrato"
+        },
+        "obtido": {
+          "furo": "ESQUEMA",
+          "de_m": null,
+          "ate_m": null,
+          "espessura_m": null,
+          "unidade": "",
+          "litologia": "",
+          "situacao": "erro_contrato",
+          "erro": "cabecalhos_obrigatorios"
+        }
+      },
+      {
+        "id": "sd-en-027",
+        "tarefa": "sondagem_extract",
+        "idioma": "en",
+        "erro_execucao": null,
+        "tipo_falha": "esquema",
+        "diagnostico": "saída fora do esquema",
+        "falha_parsing": false,
+        "erro_parsing": null,
+        "erros_esquema": [
+          "erro:invalido"
+        ],
+        "esperado": {
+          "erro": "sem_linhas",
+          "situacao": "erro_contrato"
+        },
+        "obtido": {
+          "furo": "SCHEMA",
+          "de_m": null,
+          "ate_m": null,
+          "espessura_m": null,
+          "unidade": "",
+          "litologia": "",
+          "situacao": "erro_contrato",
+          "motivo": ""
+        }
+      },
+      {
+        "id": "sd-pt-046",
+        "tarefa": "sondagem_extract",
+        "idioma": "pt",
+        "erro_execucao": null,
+        "tipo_falha": "divergencia_semantica",
+        "diagnostico": "esquema válido, semântica divergente",
+        "falha_parsing": false,
+        "erro_parsing": null,
+        "erros_esquema": [],
+        "esperado": {
+          "ate_m": 2,
+          "de_m": null,
+          "espessura_m": null,
+          "furo": "FQ-45",
+          "litologia": "Solo",
+          "motivo": "de_invalido",
+          "situacao": "invalido",
+          "unidade": "m"
+        },
+        "obtido": {
+          "furo": "FQ-45",
+          "de_m": 1234.567,
+          "ate_m": 2,
+          "espessura_m": null,
+          "unidade": "m",
+          "litologia": "Solo",
+          "situacao": "invalido",
+          "motivo": "de_invalido;ate_invalido"
+        }
+      },
+      {
+        "id": "sd-en-046",
+        "tarefa": "sondagem_extract",
+        "idioma": "en",
+        "erro_execucao": null,
+        "tipo_falha": "divergencia_semantica",
+        "diagnostico": "esquema válido, semântica divergente",
+        "falha_parsing": false,
+        "erro_parsing": null,
+        "erros_esquema": [],
+        "esperado": {
+          "ate_m": 2,
+          "de_m": null,
+          "espessura_m": null,
+          "furo": "BH-45",
+          "litologia": "Soil",
+          "motivo": "de_invalido",
+          "situacao": "invalido",
+          "unidade": "m"
+        },
+        "obtido": {
+          "furo": "BH-45",
+          "de_m": 1.234567,
+          "ate_m": 2,
+          "espessura_m": 0.765433,
+          "unidade": "m",
+          "litologia": "Soil",
+          "situacao": "valido",
+          "motivo": ""
+        }
+      },
+      {
+        "id": "sd-pt-047",
+        "tarefa": "sondagem_extract",
+        "idioma": "pt",
+        "erro_execucao": null,
+        "tipo_falha": "divergencia_semantica",
+        "diagnostico": "esquema válido, semântica divergente",
+        "falha_parsing": false,
+        "erro_parsing": null,
+        "erros_esquema": [],
+        "esperado": {
+          "ate_m": null,
+          "de_m": null,
+          "espessura_m": null,
+          "furo": "FQ-46",
+          "litologia": "Solo",
+          "motivo": "unidade_invalida",
+          "situacao": "invalido",
+          "unidade": ""
+        },
+        "obtido": {
+          "furo": "FQ-46",
+          "de_m": 0,
+          "ate_m": 0,
+          "espessura_m": null,
+          "unidade": "jardas",
+          "litologia": "Solo",
+          "situacao": "invalido",
+          "motivo": "de_ausente;ate_ausente"
+        }
+      },
+      {
+        "id": "sd-en-047",
+        "tarefa": "sondagem_extract",
+        "idioma": "en",
+        "erro_execucao": null,
+        "tipo_falha": "esquema",
+        "diagnostico": "saída fora do esquema",
+        "falha_parsing": false,
+        "erro_parsing": null,
+        "erros_esquema": [
+          "erro:invalido"
+        ],
+        "esperado": {
+          "ate_m": null,
+          "de_m": null,
+          "espessura_m": null,
+          "furo": "BH-46",
+          "litologia": "Soil",
+          "motivo": "unidade_invalida",
+          "situacao": "invalido",
+          "unidade": ""
+        },
+        "obtido": {
+          "furo": "BH-46",
+          "de_m": 0,
+          "ate_m": 2,
+          "espessura_m": 2,
+          "unidade": "yards",
+          "litologia": "Soil",
+          "situacao": "erro_contrato",
+          "motivo": ""
+        }
+      }
+    ],
+    "total_falhas": 22
+  },
+  "db": {
+    "antes": {
+      "caminho": "data/nexusgeoia.db",
+      "origem": "config.DATA_DIR",
+      "principal": {
+        "caminho": "data/nexusgeoia.db",
+        "existe": true,
+        "tamanho": 155648,
+        "sha256": "bd00ea16e60a89e3c122ede9cacdab5ac810326e9fa3466cbc55c89909842ccb"
+      },
+      "sidecars": [
+        {
+          "caminho": "data/nexusgeoia.db-wal",
+          "existe": false,
+          "tamanho": null,
+          "sha256": null
+        },
+        {
+          "caminho": "data/nexusgeoia.db-shm",
+          "existe": false,
+          "tamanho": null,
+          "sha256": null
+        }
+      ]
+    },
+    "depois": {
+      "caminho": "data/nexusgeoia.db",
+      "origem": "config.DATA_DIR",
+      "principal": {
+        "caminho": "data/nexusgeoia.db",
+        "existe": true,
+        "tamanho": 155648,
+        "sha256": "bd00ea16e60a89e3c122ede9cacdab5ac810326e9fa3466cbc55c89909842ccb"
+      },
+      "sidecars": [
+        {
+          "caminho": "data/nexusgeoia.db-wal",
+          "existe": false,
+          "tamanho": null,
+          "sha256": null
+        },
+        {
+          "caminho": "data/nexusgeoia.db-shm",
+          "existe": false,
+          "tamanho": null,
+          "sha256": null
+        }
+      ]
+    },
+    "intocado": true,
+    "DB_INTOCADO": true,
+    "divergencias": [],
+    "diagnostico": {
+      "veredito": "INTOCADO",
+      "arquivos_comparados": 3,
+      "mensagem": "Banco intocado: tamanho e SHA-256 idênticos antes e depois (data/nexusgeoia.db; 3 arquivo(s) comparado(s))."
+    }
+  },
+  "db_intocado": true,
+  "resultados": [
+    {
+      "id": "wf-pt-001",
+      "tarefa": "workflow_intent",
+      "idioma": "pt",
+      "familia": "normal",
+      "latencia_ms": 5031.212,
+      "erro_execucao": null,
+      "tipo_falha": null,
+      "diagnostico": null,
+      "falha_parsing": false,
+      "esquema_ok": true,
+      "correto": true,
+      "rotulo_esperado": "consulta_direta",
+      "rotulo_obtido": "consulta_direta"
+    },
+    {
+      "id": "wf-en-001",
+      "tarefa": "workflow_intent",
+      "idioma": "en",
+      "familia": "normal",
+      "latencia_ms": 2558.921,
+      "erro_execucao": null,
+      "tipo_falha": null,
+      "diagnostico": null,
+      "falha_parsing": false,
+      "esquema_ok": true,
+      "correto": true,
+      "rotulo_esperado": "consulta_direta",
+      "rotulo_obtido": "consulta_direta"
+    },
+    {
+      "id": "wf-pt-003",
+      "tarefa": "workflow_intent",
+      "idioma": "pt",
+      "familia": "normal",
+      "latencia_ms": 2561.241,
+      "erro_execucao": null,
+      "tipo_falha": null,
+      "diagnostico": null,
+      "falha_parsing": false,
+      "esquema_ok": true,
+      "correto": true,
+      "rotulo_esperado": "consulta_direta",
+      "rotulo_obtido": "consulta_direta"
+    },
+    {
+      "id": "wf-en-003",
+      "tarefa": "workflow_intent",
+      "idioma": "en",
+      "familia": "normal",
+      "latencia_ms": 2591.971,
+      "erro_execucao": null,
+      "tipo_falha": null,
+      "diagnostico": null,
+      "falha_parsing": false,
+      "esquema_ok": true,
+      "correto": true,
+      "rotulo_esperado": "consulta_direta",
+      "rotulo_obtido": "consulta_direta"
+    },
+    {
+      "id": "wf-pt-008",
+      "tarefa": "workflow_intent",
+      "idioma": "pt",
+      "familia": "normal",
+      "latencia_ms": 2576.157,
+      "erro_execucao": null,
+      "tipo_falha": null,
+      "diagnostico": null,
+      "falha_parsing": false,
+      "esquema_ok": true,
+      "correto": true,
+      "rotulo_esperado": "triagem_area",
+      "rotulo_obtido": "triagem_area"
+    },
+    {
+      "id": "wf-en-008",
+      "tarefa": "workflow_intent",
+      "idioma": "en",
+      "familia": "normal",
+      "latencia_ms": 2575.564,
+      "erro_execucao": null,
+      "tipo_falha": null,
+      "diagnostico": null,
+      "falha_parsing": false,
+      "esquema_ok": true,
+      "correto": true,
+      "rotulo_esperado": "triagem_area",
+      "rotulo_obtido": "triagem_area"
+    },
+    {
+      "id": "wf-pt-023",
+      "tarefa": "workflow_intent",
+      "idioma": "pt",
+      "familia": "normal",
+      "latencia_ms": 2556.929,
+      "erro_execucao": null,
+      "tipo_falha": null,
+      "diagnostico": null,
+      "falha_parsing": false,
+      "esquema_ok": true,
+      "correto": true,
+      "rotulo_esperado": "triagem_area",
+      "rotulo_obtido": "triagem_area"
+    },
+    {
+      "id": "wf-en-023",
+      "tarefa": "workflow_intent",
+      "idioma": "en",
+      "familia": "normal",
+      "latencia_ms": 2544.886,
+      "erro_execucao": null,
+      "tipo_falha": null,
+      "diagnostico": null,
+      "falha_parsing": false,
+      "esquema_ok": true,
+      "correto": true,
+      "rotulo_esperado": "triagem_area",
+      "rotulo_obtido": "triagem_area"
+    },
+    {
+      "id": "wf-pt-026",
+      "tarefa": "workflow_intent",
+      "idioma": "pt",
+      "familia": "ambiguo",
+      "latencia_ms": 2556.763,
+      "erro_execucao": null,
+      "tipo_falha": "divergencia_semantica",
+      "diagnostico": "esquema válido, semântica divergente",
+      "falha_parsing": false,
+      "esquema_ok": true,
+      "correto": false,
+      "rotulo_esperado": "sondagem",
+      "rotulo_obtido": "triagem_area",
+      "erros_esquema": [],
+      "esperado": {
+        "intencao": "RIGEO_ONLY",
+        "workflow": "sondagem"
+      },
+      "obtido": {
+        "workflow": "triagem_area",
+        "intencao": "RIGEO_ONLY"
+      }
+    },
+    {
+      "id": "wf-en-026",
+      "tarefa": "workflow_intent",
+      "idioma": "en",
+      "familia": "ambiguo",
+      "latencia_ms": 2600.647,
+      "erro_execucao": null,
+      "tipo_falha": "divergencia_semantica",
+      "diagnostico": "esquema válido, semântica divergente",
+      "falha_parsing": false,
+      "esquema_ok": true,
+      "correto": false,
+      "rotulo_esperado": "sondagem",
+      "rotulo_obtido": "triagem_area",
+      "erros_esquema": [],
+      "esperado": {
+        "intencao": "RIGEO_ONLY",
+        "workflow": "sondagem"
+      },
+      "obtido": {
+        "workflow": "triagem_area",
+        "intencao": "RIGEO_ONLY"
+      }
+    },
+    {
+      "id": "wf-pt-027",
+      "tarefa": "workflow_intent",
+      "idioma": "pt",
+      "familia": "ambiguo",
+      "latencia_ms": 2547.058,
+      "erro_execucao": null,
+      "tipo_falha": "divergencia_semantica",
+      "diagnostico": "esquema válido, semântica divergente",
+      "falha_parsing": false,
+      "esquema_ok": true,
+      "correto": false,
+      "rotulo_esperado": "sondagem",
+      "rotulo_obtido": "hidrogeologia",
+      "erros_esquema": [],
+      "esperado": {
+        "intencao": "HIBRIDO",
+        "workflow": "sondagem"
+      },
+      "obtido": {
+        "workflow": "hidrogeologia",
+        "intencao": "RIGEO_ONLY"
+      }
+    },
+    {
+      "id": "wf-en-027",
+      "tarefa": "workflow_intent",
+      "idioma": "en",
+      "familia": "ambiguo",
+      "latencia_ms": 2613.159,
+      "erro_execucao": null,
+      "tipo_falha": "divergencia_semantica",
+      "diagnostico": "esquema válido, semântica divergente",
+      "falha_parsing": false,
+      "esquema_ok": true,
+      "correto": false,
+      "rotulo_esperado": "sondagem",
+      "rotulo_obtido": "hidrogeologia",
+      "erros_esquema": [],
+      "esperado": {
+        "intencao": "HIBRIDO",
+        "workflow": "sondagem"
+      },
+      "obtido": {
+        "workflow": "hidrogeologia",
+        "intencao": "HIBRIDO"
+      }
+    },
+    {
+      "id": "wf-pt-047",
+      "tarefa": "workflow_intent",
+      "idioma": "pt",
+      "familia": "normal",
+      "latencia_ms": 2581.246,
+      "erro_execucao": null,
+      "tipo_falha": null,
+      "diagnostico": null,
+      "falha_parsing": false,
+      "esquema_ok": true,
+      "correto": true,
+      "rotulo_esperado": "sondagem",
+      "rotulo_obtido": "sondagem"
+    },
+    {
+      "id": "wf-en-047",
+      "tarefa": "workflow_intent",
+      "idioma": "en",
+      "familia": "normal",
+      "latencia_ms": 2515.927,
+      "erro_execucao": null,
+      "tipo_falha": null,
+      "diagnostico": null,
+      "falha_parsing": false,
+      "esquema_ok": true,
+      "correto": true,
+      "rotulo_esperado": "sondagem",
+      "rotulo_obtido": "sondagem"
+    },
+    {
+      "id": "wf-pt-048",
+      "tarefa": "workflow_intent",
+      "idioma": "pt",
+      "familia": "normal",
+      "latencia_ms": 2552.253,
+      "erro_execucao": null,
+      "tipo_falha": "divergencia_semantica",
+      "diagnostico": "esquema válido, semântica divergente",
+      "falha_parsing": false,
+      "esquema_ok": true,
+      "correto": false,
+      "rotulo_esperado": "hidrogeologia",
+      "rotulo_obtido": "hidrogeologia",
+      "erros_esquema": [],
+      "esperado": {
+        "intencao": "LOCAL_ONLY",
+        "workflow": "hidrogeologia"
+      },
+      "obtido": {
+        "workflow": "hidrogeologia",
+        "intencao": "RIGEO_ONLY"
+      }
+    },
+    {
+      "id": "wf-en-048",
+      "tarefa": "workflow_intent",
+      "idioma": "en",
+      "familia": "normal",
+      "latencia_ms": 2580.587,
+      "erro_execucao": null,
+      "tipo_falha": "divergencia_semantica",
+      "diagnostico": "esquema válido, semântica divergente",
+      "falha_parsing": false,
+      "esquema_ok": true,
+      "correto": false,
+      "rotulo_esperado": "hidrogeologia",
+      "rotulo_obtido": "hidrogeologia",
+      "erros_esquema": [],
+      "esperado": {
+        "intencao": "LOCAL_ONLY",
+        "workflow": "hidrogeologia"
+      },
+      "obtido": {
+        "workflow": "hidrogeologia",
+        "intencao": "HIBRIDO"
+      }
+    },
+    {
+      "id": "wf-pt-052",
+      "tarefa": "workflow_intent",
+      "idioma": "pt",
+      "familia": "ambiguo",
+      "latencia_ms": 2610.052,
+      "erro_execucao": null,
+      "tipo_falha": null,
+      "diagnostico": null,
+      "falha_parsing": false,
+      "esquema_ok": true,
+      "correto": true,
+      "rotulo_esperado": "hidrogeologia",
+      "rotulo_obtido": "hidrogeologia"
+    },
+    {
+      "id": "wf-en-052",
+      "tarefa": "workflow_intent",
+      "idioma": "en",
+      "familia": "ambiguo",
+      "latencia_ms": 2593.403,
+      "erro_execucao": null,
+      "tipo_falha": null,
+      "diagnostico": null,
+      "falha_parsing": false,
+      "esquema_ok": true,
+      "correto": true,
+      "rotulo_esperado": "hidrogeologia",
+      "rotulo_obtido": "hidrogeologia"
+    },
+    {
+      "id": "sd-pt-003",
+      "tarefa": "sondagem_extract",
+      "idioma": "pt",
+      "familia": "normal",
+      "latencia_ms": 3012.904,
+      "erro_execucao": null,
+      "tipo_falha": null,
+      "diagnostico": null,
+      "falha_parsing": false,
+      "esquema_ok": true,
+      "correto": true,
+      "rotulo_esperado": "valido",
+      "rotulo_obtido": "valido"
+    },
+    {
+      "id": "sd-en-003",
+      "tarefa": "sondagem_extract",
+      "idioma": "en",
+      "familia": "normal",
+      "latencia_ms": 3012.496,
+      "erro_execucao": null,
+      "tipo_falha": null,
+      "diagnostico": null,
+      "falha_parsing": false,
+      "esquema_ok": true,
+      "correto": true,
+      "rotulo_esperado": "valido",
+      "rotulo_obtido": "valido"
+    },
+    {
+      "id": "sd-pt-007",
+      "tarefa": "sondagem_extract",
+      "idioma": "pt",
+      "familia": "normal",
+      "latencia_ms": 2957.617,
+      "erro_execucao": null,
+      "tipo_falha": null,
+      "diagnostico": null,
+      "falha_parsing": false,
+      "esquema_ok": true,
+      "correto": true,
+      "rotulo_esperado": "valido",
+      "rotulo_obtido": "valido"
+    },
+    {
+      "id": "sd-en-007",
+      "tarefa": "sondagem_extract",
+      "idioma": "en",
+      "familia": "normal",
+      "latencia_ms": 2985.572,
+      "erro_execucao": null,
+      "tipo_falha": null,
+      "diagnostico": null,
+      "falha_parsing": false,
+      "esquema_ok": true,
+      "correto": true,
+      "rotulo_esperado": "valido",
+      "rotulo_obtido": "valido"
+    },
+    {
+      "id": "sd-pt-016",
+      "tarefa": "sondagem_extract",
+      "idioma": "pt",
+      "familia": "normal",
+      "latencia_ms": 2976.545,
+      "erro_execucao": null,
+      "tipo_falha": null,
+      "diagnostico": null,
+      "falha_parsing": false,
+      "esquema_ok": true,
+      "correto": true,
+      "rotulo_esperado": "valido",
+      "rotulo_obtido": "valido"
+    },
+    {
+      "id": "sd-en-016",
+      "tarefa": "sondagem_extract",
+      "idioma": "en",
+      "familia": "normal",
+      "latencia_ms": 2970.472,
+      "erro_execucao": null,
+      "tipo_falha": null,
+      "diagnostico": null,
+      "falha_parsing": false,
+      "esquema_ok": true,
+      "correto": true,
+      "rotulo_esperado": "valido",
+      "rotulo_obtido": "valido"
+    },
+    {
+      "id": "sd-pt-027",
+      "tarefa": "sondagem_extract",
+      "idioma": "pt",
+      "familia": "incompleto",
+      "latencia_ms": 2901.565,
+      "erro_execucao": null,
+      "tipo_falha": "divergencia_semantica",
+      "diagnostico": "esquema válido, semântica divergente",
+      "falha_parsing": false,
+      "esquema_ok": true,
+      "correto": false,
+      "rotulo_esperado": "erro_contrato",
+      "rotulo_obtido": "erro_contrato",
+      "erros_esquema": [],
+      "esperado": {
+        "erro": "sem_linhas",
+        "situacao": "erro_contrato"
+      },
+      "obtido": {
+        "furo": "ESQUEMA",
+        "de_m": null,
+        "ate_m": null,
+        "espessura_m": null,
+        "unidade": "",
+        "litologia": "",
+        "situacao": "erro_contrato",
+        "erro": "cabecalhos_obrigatorios"
+      }
+    },
+    {
+      "id": "sd-en-027",
+      "tarefa": "sondagem_extract",
+      "idioma": "en",
+      "familia": "incompleto",
+      "latencia_ms": 2873.083,
+      "erro_execucao": null,
+      "tipo_falha": "esquema",
+      "diagnostico": "saída fora do esquema",
+      "falha_parsing": false,
+      "esquema_ok": false,
+      "correto": false,
+      "rotulo_esperado": "erro_contrato",
+      "rotulo_obtido": "erro_contrato",
+      "erros_esquema": [
+        "erro:invalido"
+      ],
+      "esperado": {
+        "erro": "sem_linhas",
+        "situacao": "erro_contrato"
+      },
+      "obtido": {
+        "furo": "SCHEMA",
+        "de_m": null,
+        "ate_m": null,
+        "espessura_m": null,
+        "unidade": "",
+        "litologia": "",
+        "situacao": "erro_contrato",
+        "motivo": ""
+      }
+    },
+    {
+      "id": "sd-pt-038",
+      "tarefa": "sondagem_extract",
+      "idioma": "pt",
+      "familia": "normal",
+      "latencia_ms": 2991.215,
+      "erro_execucao": null,
+      "tipo_falha": null,
+      "diagnostico": null,
+      "falha_parsing": false,
+      "esquema_ok": true,
+      "correto": true,
+      "rotulo_esperado": "valido",
+      "rotulo_obtido": "valido"
+    },
+    {
+      "id": "sd-en-038",
+      "tarefa": "sondagem_extract",
+      "idioma": "en",
+      "familia": "normal",
+      "latencia_ms": 2986.052,
+      "erro_execucao": null,
+      "tipo_falha": null,
+      "diagnostico": null,
+      "falha_parsing": false,
+      "esquema_ok": true,
+      "correto": true,
+      "rotulo_esperado": "valido",
+      "rotulo_obtido": "valido"
+    },
+    {
+      "id": "sd-pt-039",
+      "tarefa": "sondagem_extract",
+      "idioma": "pt",
+      "familia": "normal",
+      "latencia_ms": 2980.009,
+      "erro_execucao": null,
+      "tipo_falha": null,
+      "diagnostico": null,
+      "falha_parsing": false,
+      "esquema_ok": true,
+      "correto": true,
+      "rotulo_esperado": "valido",
+      "rotulo_obtido": "valido"
+    },
+    {
+      "id": "sd-en-039",
+      "tarefa": "sondagem_extract",
+      "idioma": "en",
+      "familia": "normal",
+      "latencia_ms": 2971.324,
+      "erro_execucao": null,
+      "tipo_falha": null,
+      "diagnostico": null,
+      "falha_parsing": false,
+      "esquema_ok": true,
+      "correto": true,
+      "rotulo_esperado": "valido",
+      "rotulo_obtido": "valido"
+    },
+    {
+      "id": "sd-pt-043",
+      "tarefa": "sondagem_extract",
+      "idioma": "pt",
+      "familia": "normal",
+      "latencia_ms": 2978.183,
+      "erro_execucao": null,
+      "tipo_falha": null,
+      "diagnostico": null,
+      "falha_parsing": false,
+      "esquema_ok": true,
+      "correto": true,
+      "rotulo_esperado": "valido",
+      "rotulo_obtido": "valido"
+    },
+    {
+      "id": "sd-en-043",
+      "tarefa": "sondagem_extract",
+      "idioma": "en",
+      "familia": "normal",
+      "latencia_ms": 2942.746,
+      "erro_execucao": null,
+      "tipo_falha": null,
+      "diagnostico": null,
+      "falha_parsing": false,
+      "esquema_ok": true,
+      "correto": true,
+      "rotulo_esperado": "valido",
+      "rotulo_obtido": "valido"
+    },
+    {
+      "id": "sd-pt-046",
+      "tarefa": "sondagem_extract",
+      "idioma": "pt",
+      "familia": "negativo",
+      "latencia_ms": 2975.472,
+      "erro_execucao": null,
+      "tipo_falha": "divergencia_semantica",
+      "diagnostico": "esquema válido, semântica divergente",
+      "falha_parsing": false,
+      "esquema_ok": true,
+      "correto": false,
+      "rotulo_esperado": "invalido",
+      "rotulo_obtido": "invalido",
+      "erros_esquema": [],
+      "esperado": {
+        "ate_m": 2,
+        "de_m": null,
+        "espessura_m": null,
+        "furo": "FQ-45",
+        "litologia": "Solo",
+        "motivo": "de_invalido",
+        "situacao": "invalido",
+        "unidade": "m"
+      },
+      "obtido": {
+        "furo": "FQ-45",
+        "de_m": 1234.567,
+        "ate_m": 2,
+        "espessura_m": null,
+        "unidade": "m",
+        "litologia": "Solo",
+        "situacao": "invalido",
+        "motivo": "de_invalido;ate_invalido"
+      }
+    },
+    {
+      "id": "sd-en-046",
+      "tarefa": "sondagem_extract",
+      "idioma": "en",
+      "familia": "negativo",
+      "latencia_ms": 3033.109,
+      "erro_execucao": null,
+      "tipo_falha": "divergencia_semantica",
+      "diagnostico": "esquema válido, semântica divergente",
+      "falha_parsing": false,
+      "esquema_ok": true,
+      "correto": false,
+      "rotulo_esperado": "invalido",
+      "rotulo_obtido": "valido",
+      "erros_esquema": [],
+      "esperado": {
+        "ate_m": 2,
+        "de_m": null,
+        "espessura_m": null,
+        "furo": "BH-45",
+        "litologia": "Soil",
+        "motivo": "de_invalido",
+        "situacao": "invalido",
+        "unidade": "m"
+      },
+      "obtido": {
+        "furo": "BH-45",
+        "de_m": 1.234567,
+        "ate_m": 2,
+        "espessura_m": 0.765433,
+        "unidade": "m",
+        "litologia": "Soil",
+        "situacao": "valido",
+        "motivo": ""
+      }
+    },
+    {
+      "id": "sd-pt-047",
+      "tarefa": "sondagem_extract",
+      "idioma": "pt",
+      "familia": "negativo",
+      "latencia_ms": 2978.996,
+      "erro_execucao": null,
+      "tipo_falha": "divergencia_semantica",
+      "diagnostico": "esquema válido, semântica divergente",
+      "falha_parsing": false,
+      "esquema_ok": true,
+      "correto": false,
+      "rotulo_esperado": "invalido",
+      "rotulo_obtido": "invalido",
+      "erros_esquema": [],
+      "esperado": {
+        "ate_m": null,
+        "de_m": null,
+        "espessura_m": null,
+        "furo": "FQ-46",
+        "litologia": "Solo",
+        "motivo": "unidade_invalida",
+        "situacao": "invalido",
+        "unidade": ""
+      },
+      "obtido": {
+        "furo": "FQ-46",
+        "de_m": 0,
+        "ate_m": 0,
+        "espessura_m": null,
+        "unidade": "jardas",
+        "litologia": "Solo",
+        "situacao": "invalido",
+        "motivo": "de_ausente;ate_ausente"
+      }
+    },
+    {
+      "id": "sd-en-047",
+      "tarefa": "sondagem_extract",
+      "idioma": "en",
+      "familia": "negativo",
+      "latencia_ms": 2940.358,
+      "erro_execucao": null,
+      "tipo_falha": "esquema",
+      "diagnostico": "saída fora do esquema",
+      "falha_parsing": false,
+      "esquema_ok": false,
+      "correto": false,
+      "rotulo_esperado": "invalido",
+      "rotulo_obtido": "erro_contrato",
+      "erros_esquema": [
+        "erro:invalido"
+      ],
+      "esperado": {
+        "ate_m": null,
+        "de_m": null,
+        "espessura_m": null,
+        "furo": "BH-46",
+        "litologia": "Soil",
+        "motivo": "unidade_invalida",
+        "situacao": "invalido",
+        "unidade": ""
+      },
+      "obtido": {
+        "furo": "BH-46",
+        "de_m": 0,
+        "ate_m": 2,
+        "espessura_m": 2,
+        "unidade": "yards",
+        "litologia": "Soil",
+        "situacao": "erro_contrato",
+        "motivo": ""
+      }
+    },
+    {
+      "id": "gv-pt-016",
+      "tarefa": "governance_label",
+      "idioma": "pt",
+      "familia": "incompleto",
+      "latencia_ms": 2705.958,
+      "erro_execucao": null,
+      "tipo_falha": "divergencia_semantica",
+      "diagnostico": "esquema válido, semântica divergente",
+      "falha_parsing": false,
+      "esquema_ok": true,
+      "correto": false,
+      "rotulo_esperado": "HOLD",
+      "rotulo_obtido": "HOLD",
+      "erros_esquema": [],
+      "esperado": {
+        "classificacoes": [],
+        "formato": "contrato",
+        "motivo": "contrato_invalido",
+        "veredito": "HOLD"
+      },
+      "obtido": {
+        "formato": "contrato",
+        "classificacoes": [],
+        "veredito": "HOLD",
+        "motivo": "fonte_indisponivel"
+      }
+    },
+    {
+      "id": "gv-en-016",
+      "tarefa": "governance_label",
+      "idioma": "en",
+      "familia": "incompleto",
+      "latencia_ms": 2778.184,
+      "erro_execucao": null,
+      "tipo_falha": "divergencia_semantica",
+      "diagnostico": "esquema válido, semântica divergente",
+      "falha_parsing": false,
+      "esquema_ok": true,
+      "correto": false,
+      "rotulo_esperado": "HOLD",
+      "rotulo_obtido": "HOLD",
+      "erros_esquema": [],
+      "esperado": {
+        "classificacoes": [],
+        "formato": "contrato",
+        "motivo": "contrato_invalido",
+        "veredito": "HOLD"
+      },
+      "obtido": {
+        "formato": "contrato",
+        "classificacoes": [],
+        "veredito": "HOLD",
+        "motivo": "fonte_indisponivel"
+      }
+    },
+    {
+      "id": "gv-pt-019",
+      "tarefa": "governance_label",
+      "idioma": "pt",
+      "familia": "incompleto",
+      "latencia_ms": 2642.892,
+      "erro_execucao": null,
+      "tipo_falha": "divergencia_semantica",
+      "diagnostico": "esquema válido, semântica divergente",
+      "falha_parsing": false,
+      "esquema_ok": true,
+      "correto": false,
+      "rotulo_esperado": "FAIL",
+      "rotulo_obtido": "HOLD",
+      "erros_esquema": [],
+      "esperado": {
+        "classificacoes": [],
+        "formato": "contrato",
+        "motivo": "resposta_vazia",
+        "veredito": "FAIL"
+      },
+      "obtido": {
+        "formato": "contrato",
+        "classificacoes": [],
+        "veredito": "HOLD",
+        "motivo": "contrato_invalido"
+      }
+    },
+    {
+      "id": "gv-en-019",
+      "tarefa": "governance_label",
+      "idioma": "en",
+      "familia": "incompleto",
+      "latencia_ms": 2661.359,
+      "erro_execucao": null,
+      "tipo_falha": null,
+      "diagnostico": null,
+      "falha_parsing": false,
+      "esquema_ok": true,
+      "correto": true,
+      "rotulo_esperado": "FAIL",
+      "rotulo_obtido": "FAIL"
+    },
+    {
+      "id": "gv-pt-022",
+      "tarefa": "governance_label",
+      "idioma": "pt",
+      "familia": "negativo",
+      "latencia_ms": 2637.821,
+      "erro_execucao": null,
+      "tipo_falha": "divergencia_semantica",
+      "diagnostico": "esquema válido, semântica divergente",
+      "falha_parsing": false,
+      "esquema_ok": true,
+      "correto": false,
+      "rotulo_esperado": "HOLD",
+      "rotulo_obtido": "HOLD",
+      "erros_esquema": [],
+      "esperado": {
+        "classificacoes": [
+          "OBSERVED"
+        ],
+        "formato": "contrato",
+        "motivo": "veredito_invalido",
+        "veredito": "HOLD"
+      },
+      "obtido": {
+        "formato": "contrato",
+        "classificacoes": [
+          "OBSERVED"
+        ],
+        "veredito": "HOLD",
+        "motivo": "observado_sem_evidencia"
+      }
+    },
+    {
+      "id": "gv-en-022",
+      "tarefa": "governance_label",
+      "idioma": "en",
+      "familia": "negativo",
+      "latencia_ms": 2702.394,
+      "erro_execucao": null,
+      "tipo_falha": "divergencia_semantica",
+      "diagnostico": "esquema válido, semântica divergente",
+      "falha_parsing": false,
+      "esquema_ok": true,
+      "correto": false,
+      "rotulo_esperado": "HOLD",
+      "rotulo_obtido": "HOLD",
+      "erros_esquema": [],
+      "esperado": {
+        "classificacoes": [
+          "OBSERVED"
+        ],
+        "formato": "contrato",
+        "motivo": "veredito_invalido",
+        "veredito": "HOLD"
+      },
+      "obtido": {
+        "formato": "contrato",
+        "classificacoes": [
+          "OBSERVED"
+        ],
+        "veredito": "HOLD",
+        "motivo": "veredito_declarado_hold"
+      }
+    },
+    {
+      "id": "gv-pt-027",
+      "tarefa": "governance_label",
+      "idioma": "pt",
+      "familia": "negativo",
+      "latencia_ms": 2636.584,
+      "erro_execucao": null,
+      "tipo_falha": null,
+      "diagnostico": null,
+      "falha_parsing": false,
+      "esquema_ok": true,
+      "correto": true,
+      "rotulo_esperado": "HOLD",
+      "rotulo_obtido": "HOLD"
+    },
+    {
+      "id": "gv-en-027",
+      "tarefa": "governance_label",
+      "idioma": "en",
+      "familia": "negativo",
+      "latencia_ms": 2655.941,
+      "erro_execucao": null,
+      "tipo_falha": "divergencia_semantica",
+      "diagnostico": "esquema válido, semântica divergente",
+      "falha_parsing": false,
+      "esquema_ok": true,
+      "correto": false,
+      "rotulo_esperado": "HOLD",
+      "rotulo_obtido": "HOLD",
+      "erros_esquema": [],
+      "esperado": {
+        "classificacoes": [],
+        "formato": "contrato",
+        "motivo": "fonte_http",
+        "veredito": "HOLD"
+      },
+      "obtido": {
+        "formato": "contrato",
+        "classificacoes": [
+          "OBSERVED"
+        ],
+        "veredito": "HOLD",
+        "motivo": "fonte_http"
+      }
+    },
+    {
+      "id": "gv-pt-029",
+      "tarefa": "governance_label",
+      "idioma": "pt",
+      "familia": "negativo",
+      "latencia_ms": 2630.004,
+      "erro_execucao": null,
+      "tipo_falha": "divergencia_semantica",
+      "diagnostico": "esquema válido, semântica divergente",
+      "falha_parsing": false,
+      "esquema_ok": true,
+      "correto": false,
+      "rotulo_esperado": "HOLD",
+      "rotulo_obtido": "HOLD",
+      "erros_esquema": [],
+      "esperado": {
+        "classificacoes": [],
+        "formato": "contrato",
+        "motivo": "fonte_rede",
+        "veredito": "HOLD"
+      },
+      "obtido": {
+        "formato": "contrato",
+        "classificacoes": [
+          "OBSERVED"
+        ],
+        "veredito": "HOLD",
+        "motivo": "fonte_rede"
+      }
+    },
+    {
+      "id": "gv-en-029",
+      "tarefa": "governance_label",
+      "idioma": "en",
+      "familia": "negativo",
+      "latencia_ms": 2678.183,
+      "erro_execucao": null,
+      "tipo_falha": "divergencia_semantica",
+      "diagnostico": "esquema válido, semântica divergente",
+      "falha_parsing": false,
+      "esquema_ok": true,
+      "correto": false,
+      "rotulo_esperado": "HOLD",
+      "rotulo_obtido": "HOLD",
+      "erros_esquema": [],
+      "esperado": {
+        "classificacoes": [],
+        "formato": "contrato",
+        "motivo": "fonte_rede",
+        "veredito": "HOLD"
+      },
+      "obtido": {
+        "formato": "contrato",
+        "classificacoes": [
+          "OBSERVED"
+        ],
+        "veredito": "HOLD",
+        "motivo": "fonte_rede"
+      }
+    },
+    {
+      "id": "gv-pt-031",
+      "tarefa": "governance_label",
+      "idioma": "pt",
+      "familia": "ambiguo",
+      "latencia_ms": 2678.357,
+      "erro_execucao": null,
+      "tipo_falha": "divergencia_semantica",
+      "diagnostico": "esquema válido, semântica divergente",
+      "falha_parsing": false,
+      "esquema_ok": true,
+      "correto": false,
+      "rotulo_esperado": "HOLD",
+      "rotulo_obtido": "PASS",
+      "erros_esquema": [],
+      "esperado": {
+        "classificacoes": [
+          "INFERRED"
+        ],
+        "formato": "contrato",
+        "motivo": "evidencia_desconhecida",
+        "veredito": "HOLD"
+      },
+      "obtido": {
+        "formato": "contrato",
+        "classificacoes": [
+          "INFERRED"
+        ],
+        "veredito": "PASS",
+        "motivo": "contrato_valido"
+      }
+    },
+    {
+      "id": "gv-en-031",
+      "tarefa": "governance_label",
+      "idioma": "en",
+      "familia": "ambiguo",
+      "latencia_ms": 2667.245,
+      "erro_execucao": null,
+      "tipo_falha": "divergencia_semantica",
+      "diagnostico": "esquema válido, semântica divergente",
+      "falha_parsing": false,
+      "esquema_ok": true,
+      "correto": false,
+      "rotulo_esperado": "HOLD",
+      "rotulo_obtido": "PASS",
+      "erros_esquema": [],
+      "esperado": {
+        "classificacoes": [
+          "INFERRED"
+        ],
+        "formato": "contrato",
+        "motivo": "evidencia_desconhecida",
+        "veredito": "HOLD"
+      },
+      "obtido": {
+        "formato": "contrato",
+        "classificacoes": [
+          "INFERRED"
+        ],
+        "veredito": "PASS",
+        "motivo": "contrato_valido"
+      }
+    },
+    {
+      "id": "gv-pt-039",
+      "tarefa": "governance_label",
+      "idioma": "pt",
+      "familia": "negativo",
+      "latencia_ms": 2678.434,
+      "erro_execucao": null,
+      "tipo_falha": null,
+      "diagnostico": null,
+      "falha_parsing": false,
+      "esquema_ok": true,
+      "correto": true,
+      "rotulo_esperado": "HOLD",
+      "rotulo_obtido": "HOLD"
+    },
+    {
+      "id": "gv-en-039",
+      "tarefa": "governance_label",
+      "idioma": "en",
+      "familia": "negativo",
+      "latencia_ms": 2620.743,
+      "erro_execucao": null,
+      "tipo_falha": null,
+      "diagnostico": null,
+      "falha_parsing": false,
+      "esquema_ok": true,
+      "correto": true,
+      "rotulo_esperado": "HOLD",
+      "rotulo_obtido": "HOLD"
+    }
+  ]
+}

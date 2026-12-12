@@ -43,6 +43,13 @@ Windows autoverificável.
     `seed=42`): **62,00%** de acurácia e **100,00%** de conformidade de esquema
     JSON, contra **58,00%** de `qwen3:4b`; `p50 = 2.681 ms` e
     `p95 = 2.994 ms`, com **0,00%** de falha de parsing.
+
+    > **Correção da F1 (2026-12-12):** com o template de chat corrigido e
+    > `think=false`, o v2 Q4 fez **52,00%** e o F16 **52,00%**, contra
+    > **56,00%** da base; o número de 62,00% acima não se reproduz e a
+    > alegação de +4 p.p. está retirada. Ver
+    > `finetuning/relatorios/benchmark_nexusgeo_v2_teste_f1.json` e o
+    > histórico `benchmark_nexusgeo_v2_teste_2026-11-25.json`.
   - **Publicação oficial do GGUF no Hugging Face** — pesos `Q4_K_M` em
     [`tiagotmaia/nexusgeo-qwen3-4b-v2-GGUF`](https://huggingface.co/tiagotmaia/nexusgeo-qwen3-4b-v2-GGUF)
     sob licença **Apache-2.0**, instaláveis com

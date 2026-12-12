@@ -93,12 +93,14 @@ modelo.
 
 ## O que há de novo na v1.0.0
 
-- **Modelo próprio validado:** `nexusgeo-qwen3-4b-v2-q4`, fine-tuned por
-  QLoRA sobre `Qwen3-4B` e quantizado em **GGUF `Q4_K_M`** (~2,5 GB), com
-  **62,00 %** de acurácia no benchmark determinístico (`split=teste`, 50 casos,
-  `seed=42`), contra **58,00 %** da linha de base `qwen3:4b`.
-- **100,00 % de conformidade de esquema JSON** e **0,00 % de falha de
-  parsing**, com latência `p50 = 2.681 ms` e `p95 = 2.994 ms`.
+- **Modelo próprio avaliado (F1):** `nexusgeo-qwen3-4b-v2-q4`, fine-tuned por
+  QLoRA sobre `Qwen3-4B` e quantizado em **GGUF `Q4_K_M`** (~2,5 GB), fez
+  **52,00 %** no benchmark determinístico (`split=teste`, 50 casos, `seed=42`),
+  contra **56,00 %** da linha de base `qwen3:4b`; o F16 também fez 52,00 %.
+  O número anterior de **62,00 %** não se reproduz com o template corrigido e a
+  alegação de +4 p.p. está retirada (relatório histórico de 2025-11-25 preservado).
+- **98,00 % de conformidade de esquema JSON** e **0,00 % de falha de parsing**
+  no v2 Q4, com latência `p50 = 2.602 ms` e `p95 = 2.814 ms`.
 - **Modelo publicado no Hugging Face:** os pesos GGUF oficiais estão em
   [`tiagotmaia/nexusgeo-qwen3-4b-v2-GGUF`](https://huggingface.co/tiagotmaia/nexusgeo-qwen3-4b-v2-GGUF)
   sob licença **Apache-2.0**, instaláveis com um único comando
@@ -190,29 +192,30 @@ O gabarito é recomputado pelos módulos reais (`core/source_router.py`,
 `services/sondagem.py`, `core/governance.py`), não escrito à mão; o corpus é
 gerado de forma determinística a partir do código do projeto.
 
-### Resultado validado no benchmark determinístico
+### Resultado reproduzível no benchmark determinístico (F1)
 
 Benchmark comportamental sobre o dataset **`nexusgeoia_behavior_v2`**, com **50 casos do `split=teste`** (25 pares PT-BR/EN),
-`seed=42`, comparando o modelo fine-tuned com a linha de base `qwen3:4b`:
+`seed=42`, template de chat corrigido e `think=false`:
 
-| Métrica | `qwen3:4b` (linha de base) | `nexusgeo-qwen3-4b-v2-q4` | Ganho |
+| Métrica | `qwen3:4b` (linha de base) | `nexusgeo-qwen3-4b-v2-q4` | `nexusgeo-qwen3-4b-v2-f16` |
 | --- | ---: | ---: | ---: |
-| Acurácia de rótulo/esquema | 58,00 % | **62,00 %** | **+4,00 p.p.** |
-| Conformidade de esquema JSON | 98,00 % | **100,00 %** | **+2,00 p.p.** |
-| Falha de parsing | 0,00 % | **0,00 %** | — |
-| Latência p50 | 2.701,8 ms | **2.681 ms** | −20,8 ms |
-| Latência p95 | 3.026,5 ms | **2.994 ms** | −32,5 ms |
+| Acurácia de rótulo/esquema | **56,00 %** | 52,00 % | 52,00 % |
+| Conformidade de esquema JSON | 96,00 % | **98,00 %** | 92,00 % |
+| Falha de parsing | 0,00 % | **0,00 %** | 4,00 % |
+| Latência p50 | **2.672,7 ms** | 2.602,5 ms | 2.864,3 ms |
+| Latência p95 | 3.012,7 ms | **2.813,9 ms** | 16.325,2 ms |
 
 O benchmark cobre três tarefas: roteamento de `workflow`/intenção de fontes,
 extração estruturada De–Até de sondagem e rotulagem de governança
 (`OBSERVED`/`INFERRED`, `PASS`/`HOLD`/`FAIL`). Ele mede **comportamento e
 conformidade**, não exatidão factual de dados geológicos.
 
-Em números absolutos, o modelo oficial entrega **100,00 % de conformidade de
-esquema JSON** (0 % de erro de parsing) e **62,00 % de acurácia de
-roteamento/extração** (+4,00 p.p. sobre `qwen3:4b`), com `p50` de **2,68 s** e
-`p95` de **2,99 s**, rodando **100 % offline** em 16 GB de RAM (CPU) ou em GPUs
-de 4–8 GB de VRAM.
+O v2 Q4 faz **4/14** em governança, **8/18** em sondagem e **14/18** em
+workflow; a base faz **4/14**, **12/18** e **12/18**. O v2 ganha em roteamento,
+perde em extração (sobretudo conversão cm → m) e não supera a base no total. O
+F16 empata em acurácia (52,00 %), então a diferença **não é de quantização**.
+O número antigo de 62,00 % (relatório de 2025-11-25) **não se reproduz** e a
+alegação de +4,00 p.p. está retirada até a v3 (F8).
 
 ### Resolução do modelo e fallback
 
@@ -661,8 +664,9 @@ O banco principal é criado automaticamente na primeira execução.
 | --- | --- | --- |
 | `OLLAMA_HOST` | `http://localhost:11434` | Endereço do servidor Ollama |
 | `OLLAMA_MODEL` | `nexusgeo-qwen3-4b-v2-q4` se instalado; senão `qwen3:4b` | Modelo padrão quando não há `config_local.json` |
-| `OLLAMA_NUM_CTX` | `32000` | Janela de contexto em tokens |
-| `OLLAMA_NUM_PREDICT` | `16384` | Máximo de tokens gerados |
+| `OLLAMA_NUM_CTX` | `32000` | Janela de contexto do caminho de síntese |
+| `OLLAMA_NUM_CTX_CURTO` | `4096` | Janela curta para classificação/extração |
+| `OLLAMA_NUM_PREDICT` | `4096` | Máximo de tokens gerados |
 | `OLLAMA_KEEP_ALIVE` | `-1` | Mantém o modelo carregado entre perguntas |
 | `ASSISTENTE_DATA_DIR` | pasta do projeto / `%LOCALAPPDATA%` | Diretório gravável de dados |
 | `NEXUSGEO_DB_PATH` | `<data>/nexusgeoia.db` | Caminho explícito do banco principal (diagnóstico e testes) |
@@ -866,10 +870,10 @@ avaliação não é importada por `app.py` nem por `ui/`, não abre
   `DB_INTOCADO=True`.
 - **Benchmark:** `finetuning/benchmark.py` mede acurácia de rótulo/esquema,
   falha de parsing, erro de execução e latência (p50/p95) com preditores
-  `oraculo`, `falha`, `ruido` e `ollama`. O comparativo oficial da release
-  é `qwen3:4b` (58,00 %) contra `nexusgeo-qwen3-4b-v2-q4` (62,00 %), no
-  `split=teste` com 50 casos e `seed=42`. Sem Ollama disponível, o comando
-  sai com código 2 e não inventa métricas.
+  `oraculo`, `falha`, `ruido` e `ollama`. O comparativo reproduzível da F1 é
+  `qwen3:4b` (56,00 %), `nexusgeo-qwen3-4b-v2-q4` (52,00 %) e o F16 (52,00 %),
+  no `split=teste` com 50 casos e `seed=42`; o antigo 62,00 % não se reproduz.
+  Sem Ollama disponível, o comando sai com código 2 e não inventa métricas.
 - **Treino QLoRA e GGUF:** `finetuning/exportar_sft.py` gera os JSONL SFT;
   `finetuning/treinar_lora.py` executa o LoRA/QLoRA portátil
   (`--quantizar-4bit`, NF4 com dupla quantização, `r=8`, `alpha=16`,

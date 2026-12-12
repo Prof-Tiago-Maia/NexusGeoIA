@@ -746,8 +746,9 @@ não elimina a amostragem do próprio modelo.
   conferido.
 - **Articulação CIM até 1:50.000**; escalas mais detalhadas não são
   decompostas.
-- **Contexto do LLM é finito** (`OLLAMA_NUM_CTX`, padrão 32000;
-  `OLLAMA_NUM_PREDICT`, padrão 16384); conversas longas são truncadas.
+- **Contexto do LLM é finito** (`OLLAMA_NUM_CTX`, padrão 32000 no caminho de
+  síntese; `OLLAMA_NUM_CTX_CURTO`, padrão 4096 em classificação/extração;
+  `OLLAMA_NUM_PREDICT`, padrão 4096); conversas longas são truncadas.
 - **A auditoria é qualitativa**: não há métrica estatística de concordância
   entre famílias neste protocolo. Quando o estudo exigir, aplicar
   delineamento próprio de avaliação interavaliadores.
