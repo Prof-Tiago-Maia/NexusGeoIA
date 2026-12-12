@@ -436,6 +436,37 @@ ESQUEMA_INTENCAO = {
     "required": ["intencao", "justificativa"]
 }
 
+# Contrato da segunda chamada de governança. O esquema fecha o formato
+# (claims[], texto, classificação e evidence_id) e deixa o conteúdo
+# semântico para o prompt; a validação Python repete as regras para não
+# depender de o runtime honrar o schema.
+ESQUEMA_GOVERNANCA = {
+    "type": "object",
+    "properties": {
+        "claims": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "texto": {"type": "string"},
+                    "classificacao": {
+                        "type": "string",
+                        "enum": ["OBSERVED", "INFERRED"],
+                    },
+                    "evidence_id": {
+                        "anyOf": [
+                            {"type": "string"},
+                            {"type": "null"},
+                        ]
+                    },
+                },
+                "required": ["texto", "classificacao", "evidence_id"],
+            },
+        }
+    },
+    "required": ["claims"],
+}
+
 PROMPT_ROTEADOR = """Você é o roteador de fontes de um assistente técnico em geociências.
 Sua única tarefa é decidir de onde a resposta deve ser buscada. Não responda à pergunta.
 
@@ -593,6 +624,54 @@ def _normalizar_intencao(valor):
     return aliases.get(texto)
 
 
+def _chamar_classificacao(modelo, mensagens, opcoes):
+    """Uma chamada de classificação, com o fallback de cliente antigo.
+
+    Centraliza o tratamento de erro para que a primeira tentativa e o
+    reparo tenham exatamente o mesmo contrato e a mesma telemetria.
+    """
+
+    try:
+        return cliente.chat(
+            model=modelo,
+            messages=mensagens,
+            format=ESQUEMA_INTENCAO,
+            think=False,
+            options=opcoes,
+            keep_alive=OLLAMA_KEEP_ALIVE,
+        )
+    except TypeError:
+        # Clientes antigos do pacote ollama não aceitam think.
+        try:
+            return cliente.chat(
+                model=modelo,
+                messages=mensagens,
+                format=ESQUEMA_INTENCAO,
+                options=opcoes,
+                keep_alive=OLLAMA_KEEP_ALIVE,
+            )
+        except Exception as erro:
+            raise ClassificacaoIntencaoError(
+                "Não foi possível consultar o Ollama para classificar "
+                f"a intenção: {type(erro).__name__}."
+            ) from erro
+    except ResponseError as erro:
+        raise ClassificacaoIntencaoError(
+            "O Ollama recusou a classificação de intenção "
+            f"(status {erro.status_code})."
+        ) from erro
+    except ConnectionError as erro:
+        raise ClassificacaoIntencaoError(
+            "Não foi possível conectar ao Ollama para classificar a "
+            "intenção."
+        ) from erro
+    except Exception as erro:
+        raise ClassificacaoIntencaoError(
+            "Falha ao classificar a intenção com o Ollama: "
+            f"{type(erro).__name__}."
+        ) from erro
+
+
 def classificar_intencao_fontes(
     pergunta,
     documentos,
@@ -663,82 +742,76 @@ def classificar_intencao_fontes(
         "num_predict": 256
     }
 
-    try:
-        resposta = cliente.chat(
-            model=modelo_escolhido,
-            messages=mensagens,
-            format=ESQUEMA_INTENCAO,
-            think=False,
-            options=opcoes,
-            keep_alive=OLLAMA_KEEP_ALIVE
-        )
-    except TypeError:
-        # Clientes antigos do pacote ``ollama`` não aceitam ``think``.
-        # Nesse caso a chamada é repetida sem o parâmetro.
-        try:
-            resposta = cliente.chat(
-                model=modelo_escolhido,
-                messages=mensagens,
-                format=ESQUEMA_INTENCAO,
-                options=opcoes,
-                keep_alive=OLLAMA_KEEP_ALIVE
-            )
-        except Exception as erro:
-            raise ClassificacaoIntencaoError(
-                "Não foi possível consultar o Ollama para classificar "
-                f"a intenção: {type(erro).__name__}."
-            ) from erro
-    except ResponseError as erro:
-        raise ClassificacaoIntencaoError(
-            "O Ollama recusou a classificação de intenção "
-            f"(status {erro.status_code})."
-        ) from erro
-    except ConnectionError as erro:
-        raise ClassificacaoIntencaoError(
-            "Não foi possível conectar ao Ollama para classificar a "
-            "intenção."
-        ) from erro
-    except Exception as erro:
-        raise ClassificacaoIntencaoError(
-            "Falha ao classificar a intenção com o Ollama: "
-            f"{type(erro).__name__}."
-        ) from erro
+    resposta = _chamar_classificacao(modelo_escolhido, mensagens, opcoes)
 
     verificar_cancelamento(cancelamento, ETAPA_ROTEAMENTO)
 
-    mensagem = _campo(resposta, "message")
-    conteudo = _campo(mensagem, "content") or ""
-    dados = _extrair_json(conteudo)
+    def _interpretar(resposta):
+        mensagem = _campo(resposta, "message")
+        conteudo = _campo(mensagem, "content") or ""
+        dados = _extrair_json(conteudo)
 
-    if dados is None:
-        # Alguns modelos devolvem o JSON apenas no raciocínio interno,
-        # mesmo com ``think=False``. Aproveitá-lo evita uma queda
-        # desnecessária para a heurística.
-        pensamento = _campo(mensagem, "thinking") or ""
-        dados = _extrair_json(pensamento)
+        if dados is None:
+            pensamento = _campo(mensagem, "thinking") or ""
+            dados = _extrair_json(pensamento)
 
-    if not isinstance(dados, dict):
-        raise ClassificacaoIntencaoError(
-            "O modelo não devolveu um JSON de classificação válido."
+        if not isinstance(dados, dict):
+            return None, None, conteudo
+
+        intencao = _normalizar_intencao(dados.get("intencao"))
+
+        if intencao is None:
+            return None, None, conteudo
+
+        justificativa = " ".join(
+            str(dados.get("justificativa") or "").split()
+        )[:LIMITE_CARACTERES_JUSTIFICATIVA]
+
+        return intencao, justificativa, conteudo
+
+    intencao, justificativa, conteudo = _interpretar(resposta)
+    reparado = False
+
+    if intencao is None:
+        mensagens_reparo = list(mensagens) + [
+            {
+                "role": "assistant",
+                "content": str(conteudo)[:1000] or "(vazio)",
+            },
+            {
+                "role": "user",
+                "content": (
+                    "A resposta anterior não seguiu o esquema. Devolva "
+                    "apenas o JSON com intencao (LOCAL_ONLY, RIGEO_ONLY "
+                    "ou HIBRIDO) e justificativa."
+                ),
+            },
+        ]
+        resposta = _chamar_classificacao(
+            modelo_escolhido,
+            mensagens_reparo,
+            opcoes,
         )
-
-    intencao = _normalizar_intencao(dados.get("intencao"))
+        verificar_cancelamento(cancelamento, ETAPA_ROTEAMENTO)
+        intencao, justificativa, conteudo = _interpretar(resposta)
+        reparado = True
 
     if intencao is None:
         raise ClassificacaoIntencaoError(
-            "O modelo devolveu uma intenção fora das classes "
-            "permitidas."
+            "O modelo não devolveu um JSON de classificação válido "
+            "nem após o reparo."
         )
 
-    justificativa = " ".join(
-        str(dados.get("justificativa") or "").split()
-    )[:LIMITE_CARACTERES_JUSTIFICATIVA]
-
-    return {
+    resultado = {
         "intencao": intencao,
         "justificativa": justificativa,
-        "modelo": modelo_escolhido
+        "modelo": modelo_escolhido,
     }
+
+    if reparado:
+        resultado["reparado"] = True
+
+    return resultado
 
 
 def listar_modelos_locais(timeout=3.0):
@@ -1371,6 +1444,74 @@ def _truncar_inicio_fim(texto, limite):
     return recorte[:limite], True
 
 
+def _normalizar_claims_governanca(dados):
+    """Valida e normaliza ``claims[]``; devolve None quando o contrato falha.
+
+    A validação repete o esquema JSON em Python para que o chamador não
+    dependa de o runtime honrar o ``format`` e para que o reparo tenha um
+    erro objetivo. Lista vazia é válida; item inválido invalida o todo.
+    """
+
+    if not isinstance(dados, dict):
+        return None
+
+    claims = dados.get("claims")
+
+    if not isinstance(claims, list):
+        return None
+
+    normalizados = []
+
+    for item in claims:
+        if not isinstance(item, dict):
+            return None
+
+        texto = " ".join(str(item.get("texto") or "").split())
+        classificacao = str(item.get("classificacao") or "").strip().upper()
+        evidence_id = item.get("evidence_id")
+
+        if not texto:
+            return None
+
+        if classificacao not in ("OBSERVED", "INFERRED"):
+            return None
+
+        if evidence_id is not None and not isinstance(evidence_id, str):
+            return None
+
+        normalizados.append(
+            {
+                "texto": texto,
+                "classificacao": classificacao,
+                "evidence_id": evidence_id,
+            }
+        )
+
+    return normalizados
+
+
+def _mensagens_reparo_governanca(mensagens, bruto):
+    """Segunda tentativa curta com o erro e a saída anterior no contexto."""
+
+    return list(mensagens) + [
+        {
+            "role": "assistant",
+            "content": str(bruto)[:2000] or "(vazio)",
+        },
+        {
+            "role": "user",
+            "content": (
+                "A resposta anterior não seguiu o esquema. Devolva apenas "
+                "o JSON corrigido, sem markdown e sem texto fora dele, no "
+                'formato {"claims":[{"texto":"...",'
+                '"classificacao":"OBSERVED|INFERRED",'
+                '"evidence_id":"...|null"}]}. Não invente evidence_id '
+                "fora do catálogo."
+            ),
+        },
+    ]
+
+
 def extrair_contrato_governanca(
     resposta_markdown,
     catalogo_evidencias,
@@ -1381,7 +1522,9 @@ def extrair_contrato_governanca(
 
     A saída JSON é neutra quanto ao idioma, instruindo o modelo a manter o idioma
     da resposta analisada. Retorna dict ``{"answer_markdown": ..., "claims": [...]}``
-    (com ``parcial=True`` se houver truncamento) ou ``None`` em falha.
+    (com ``parcial=True`` se houver truncamento). Contrato inválido depois de
+    um reparo vira HOLD com ``abstencao=True``; falha de infraestrutura
+    (timeout/conexão) continua devolvendo ``None``.
     """
     texto_resp = str(resposta_markdown or "")
     if not texto_resp.strip():
@@ -1419,30 +1562,57 @@ def extrair_contrato_governanca(
         f"RESPOSTA:\n{texto_recortado}"
     )
 
+    mensagens = [
+        {
+            "role": "system",
+            "content": (
+                "Você é um extrator de auditoria epistêmica. "
+                "Responda apenas JSON válido."
+            ),
+        },
+        {"role": "user", "content": prompt_extracao},
+    ]
+    opcoes = {
+        "temperature": 0,
+        "num_ctx": OLLAMA_NUM_CTX_CURTO,
+        "num_predict": 384,
+    }
+
     try:
         cliente = Client(host=OLLAMA_HOST, timeout=timeout_efetivo)
-        resp = cliente.chat(
-            model=modelo_escolhido,
-            messages=[
-                {
-                    "role": "system",
-                    "content": "Você é um extrator de auditoria epistêmica. Responda apenas JSON válido.",
-                },
-                {"role": "user", "content": prompt_extracao},
-            ],
-            format="json",
-            options={
-                "temperature": 0,
-                "num_ctx": OLLAMA_NUM_CTX_CURTO,
-                "num_predict": 384,
-            },
-            keep_alive=OLLAMA_KEEP_ALIVE,
-        )
-        bruto = _extrair_conteudo(resp)
-        dados_json = _extrair_json(bruto)
-        if not isinstance(dados_json, dict) or not isinstance(dados_json.get("claims"), list):
-            return None
-        claims = dados_json["claims"]
+
+        def _chamar(msgs):
+            resp = cliente.chat(
+                model=modelo_escolhido,
+                messages=msgs,
+                format=ESQUEMA_GOVERNANCA,
+                options=opcoes,
+                keep_alive=OLLAMA_KEEP_ALIVE,
+            )
+            bruto = _extrair_conteudo(resp)
+            return bruto, _normalizar_claims_governanca(
+                _extrair_json(bruto)
+            )
+
+        bruto, claims = _chamar(mensagens)
+        reparado = False
+
+        if claims is None:
+            bruto, claims = _chamar(
+                _mensagens_reparo_governanca(mensagens, bruto)
+            )
+            reparado = True
+
+        if claims is None:
+            return {
+                "answer_markdown": texto_resp,
+                "claims": [],
+                "veredito": "HOLD",
+                "motivo_codigo": "governanca_extracao_invalida",
+                "abstencao": True,
+                "parcial": True,
+            }
+
         if not claims:
             contrato = {
                 "answer_markdown": texto_resp,
@@ -1452,7 +1622,10 @@ def extrair_contrato_governanca(
             }
             if parcial:
                 contrato["parcial"] = True
+            if reparado:
+                contrato["reparado"] = True
             return contrato
+
         contrato = {
             "answer_markdown": texto_resp,
             "claims": claims,
@@ -1461,6 +1634,8 @@ def extrair_contrato_governanca(
         if parcial:
             contrato["parcial"] = True
             contrato["motivo_codigo"] = "governanca_parcial"
+        if reparado:
+            contrato["reparado"] = True
         return contrato
     except Exception:
         return None
