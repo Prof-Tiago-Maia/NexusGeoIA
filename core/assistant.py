@@ -104,9 +104,15 @@ apenas os toggles. ``limite`` e ``comunidade`` afetam apenas a consulta
 ao RIGeo.
 """
 
+import os
 import re
 import time
 import unicodedata
+from concurrent.futures import (
+    ThreadPoolExecutor,
+    TimeoutError as FutureTimeoutError,
+    as_completed,
+)
 
 from core.prompt_manager import montar_prompt_sistema
 from core.smart_router import (
@@ -543,6 +549,107 @@ def _executar_fonte(dados, chave, funcao, *args, **kwargs):
     return resultado
 
 
+def _fontes_paralelas_ativas():
+    """Liga o caminho paralelo só quando a variável explícita existe."""
+
+    return os.getenv(
+        "NEXUSGEO_FONTES_PARALELAS", ""
+    ).strip().lower() in {"1", "true", "sim", "yes", "on"}
+
+
+def _prazo_fontes_s():
+    """Prazo global das fontes opcionais, em segundos."""
+
+    try:
+        valor = float(os.getenv("NEXUSGEO_PRAZO_FONTES_S", "30"))
+    except (TypeError, ValueError):
+        valor = 30.0
+
+    return max(5.0, valor)
+
+
+def _executar_tarefas_em_paralelo(
+    dados,
+    tarefas,
+    prazo_s,
+    cancelamento,
+):
+    """Executa tarefas independentes com prazo global e telemetria.
+
+    A resposta segue com as fontes que chegaram; uma tarefa que estoura o
+    prazo vira aviso e não bloqueia as demais. O executor não espera as
+    tarefas pendentes no encerramento.
+    """
+
+    resultados = {}
+    inicios = {}
+    executor = ThreadPoolExecutor(max_workers=min(8, len(tarefas)))
+    futuros = {}
+
+    try:
+        for chave, funcao in tarefas:
+            verificar_cancelamento(
+                cancelamento,
+                ETAPA_POR_FONTE.get(chave, ETAPA_PREPARANDO),
+            )
+            inicios[chave] = time.perf_counter()
+            futuros[executor.submit(funcao)] = chave
+
+        try:
+            for futuro in as_completed(futuros, timeout=prazo_s):
+                chave = futuros[futuro]
+
+                try:
+                    resultados[chave] = futuro.result()
+                except Exception as erro:  # noqa: BLE001 - falha de fonte
+                    resultados[chave] = {
+                        "fonte": chave,
+                        "registros": [],
+                        "aviso": (
+                            "Falha na fonte: "
+                            f"{type(erro).__name__}."
+                        ),
+                    }
+                    _registrar_telemetria_fonte(
+                        dados,
+                        chave,
+                        inicios[chave],
+                        "erro",
+                        erro,
+                    )
+                else:
+                    _registrar_telemetria_fonte(
+                        dados,
+                        chave,
+                        inicios[chave],
+                        _estado_resultado_fonte(resultados[chave]),
+                    )
+        except FutureTimeoutError:
+            pass
+    finally:
+        for chave, _ in tarefas:
+            if chave in resultados:
+                continue
+
+            resultados[chave] = {
+                "fonte": chave,
+                "registros": [],
+                "aviso": "Fonte fora do prazo global.",
+            }
+            _registrar_telemetria_fonte(
+                dados,
+                chave,
+                inicios.get(chave, time.perf_counter()),
+                "fora_do_prazo",
+            )
+
+        executor.shutdown(wait=False, cancel_futures=True)
+
+    verificar_cancelamento(cancelamento, ETAPA_DOCUMENTOS)
+
+    return resultados
+
+
 def consultar_fonte(
     pergunta,
     fontes,
@@ -738,38 +845,63 @@ def consultar_fonte(
         )
         _concluir_fonte(cancelamento, "documentos")
 
+    tarefas_opcionais = []
+
     if usar_ana:
         # O conector é opcional e independente do roteamento: mesmo no
         # modo "Conhecimento geral" ele pode enriquecer a resposta com
         # estações. ``consultar_ana_estacoes`` nunca levanta exceção por
         # falha de rede; o motivo fica em ``aviso``.
-        _iniciar_fonte(progresso, cancelamento, "ana")
-        dados["ana"] = _executar_fonte(
-            dados,
-            "ana",
-            consultar_ana_estacoes,
-            pergunta,
-            cancelamento=cancelamento,
+        tarefas_opcionais.append(
+            (
+                "ana",
+                lambda: consultar_ana_estacoes(
+                    pergunta,
+                    cancelamento=cancelamento,
+                ),
+            )
         )
-        _concluir_fonte(cancelamento, "ana")
 
     if usar_web:
-        # A Web é uma fonte adicional, não um modo: por isso roda em
-        # qualquer seletor e depois das fontes oficiais, que continuam
-        # tendo prioridade na resposta. A versão "detalhada" é usada
-        # para que o aviso (sem pacote, sem internet, sem resultados)
-        # chegue ao st.status da interface.
-        _iniciar_fonte(progresso, cancelamento, "web")
-        dados["web"] = _executar_fonte(
-            dados,
-            "web",
-            consultar_web_detalhado,
-            pergunta,
-            limite=limite_web,
-            apenas_tecnico=web_apenas_tecnico,
-            cancelamento=cancelamento,
+        # A Web é uma fonte adicional, não um modo: roda em qualquer
+        # seletor e depois das fontes oficiais, que continuam tendo
+        # prioridade na resposta. A versão "detalhada" entrega o aviso
+        # (sem pacote, sem internet, sem resultados) ao st.status.
+        tarefas_opcionais.append(
+            (
+                "web",
+                lambda: consultar_web_detalhado(
+                    pergunta,
+                    limite=limite_web,
+                    apenas_tecnico=web_apenas_tecnico,
+                    cancelamento=cancelamento,
+                ),
+            )
         )
-        _concluir_fonte(cancelamento, "web")
+
+    if tarefas_opcionais:
+        for chave, _ in tarefas_opcionais:
+            _iniciar_fonte(progresso, cancelamento, chave)
+
+        if _fontes_paralelas_ativas():
+            dados.update(
+                _executar_tarefas_em_paralelo(
+                    dados,
+                    tarefas_opcionais,
+                    _prazo_fontes_s(),
+                    cancelamento,
+                )
+            )
+        else:
+            for chave, funcao in tarefas_opcionais:
+                dados[chave] = _executar_fonte(
+                    dados,
+                    chave,
+                    funcao,
+                )
+
+        for chave, _ in tarefas_opcionais:
+            _concluir_fonte(cancelamento, chave)
 
     if usar_openalex or usar_usgs or usar_intl_geo:
         # A tradução PT→EN é feita uma única vez e reaproveitada pelas

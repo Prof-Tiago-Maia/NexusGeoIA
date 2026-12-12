@@ -167,6 +167,57 @@ class TestEtapasCancelaveis(unittest.TestCase):
         )
 
         self.assertEqual(catalogo, [])
+    def test_ana_e_web_em_paralelo_com_flag(self):
+        with mock.patch.dict(
+            "os.environ",
+            {"NEXUSGEO_FONTES_PARALELAS": "1"},
+        ), mock.patch.object(
+            assistant,
+            "consultar_ana_estacoes",
+            return_value={"fonte": "ANA", "registros": []},
+        ) as ana, mock.patch.object(
+            assistant,
+            "consultar_web_detalhado",
+            return_value={"fonte": "Web", "registros": []},
+        ) as web:
+            dados = assistant.consultar_fonte(
+                "estacao e web",
+                [],
+                usar_ana=True,
+                usar_web=True,
+            )
+
+        ana.assert_called_once()
+        web.assert_called_once()
+        self.assertEqual(dados["ana"]["fonte"], "ANA")
+        self.assertEqual(dados["web"]["fonte"], "Web")
+        self.assertIn("ana", dados["_telemetria_fontes"])
+        self.assertIn("web", dados["_telemetria_fontes"])
+
+    def test_paralelo_marca_fonte_fora_do_prazo(self):
+        dados = {}
+        tarefas = [
+            (
+                "lenta",
+                lambda: time.sleep(0.2) or {"registros": [1]},
+            )
+        ]
+
+        resultados = assistant._executar_tarefas_em_paralelo(
+            dados,
+            tarefas,
+            0.01,
+            None,
+        )
+
+        self.assertEqual(
+            resultados["lenta"]["aviso"],
+            "Fonte fora do prazo global.",
+        )
+        self.assertEqual(
+            dados["_telemetria_fontes"]["lenta"]["estado"],
+            "fora_do_prazo",
+        )
 
 
 class TestReferenciasLeves(unittest.TestCase):
