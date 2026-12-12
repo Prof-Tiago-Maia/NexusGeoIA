@@ -403,6 +403,7 @@ class TestBenchmark(unittest.TestCase):
         self.assertIn("ordem das claims", prompt)
         self.assertEqual(carga["options"]["temperature"], 0)
         self.assertEqual(carga["options"]["seed"], 7)
+        self.assertEqual(carga["options"]["num_ctx"], 32000)
         self.assertIs(carga["think"], False)
 
     def test_prompt_workflow_inclui_definicoes_e_regra_sem_documentos(self):

@@ -353,19 +353,26 @@ OLLAMA_HOST = os.getenv(
 OLLAMA_VERSAO_MINIMA = "0.5.0"
 OLLAMA_VERSAO_MINIMA_VISAO = "0.12.7"
 
-# Janela de contexto (em tokens) usada pelo modelo local.
+# Janela de contexto (em tokens) usada pelo modelo local no caminho de
+# síntese, onde o prompt carrega evidências e pode ser truncado.
 OLLAMA_NUM_CTX = int(
     os.getenv("OLLAMA_NUM_CTX", "32000")
 )
 
+# Janela curta para chamadas limitadas de classificação/extração. Elas não
+# carregam o contexto probatório da síntese; manter 32k nelas só aloca KV
+# cache e memória sem ganho. O valor único do caminho de síntese continua
+# sendo OLLAMA_NUM_CTX.
+OLLAMA_NUM_CTX_CURTO = int(
+    os.getenv("OLLAMA_NUM_CTX_CURTO", "4096")
+)
+
 # Orçamento de tokens para a geração completa do Ollama (num_predict).
 #
-# Modelos com raciocínio interno (como o Qwen3) gastam parte desse
-# orçamento em ``message.thinking`` antes de começar a escrever o
-# ``message.content``. Com um teto baixo o pensamento consome tudo e a
-# resposta final chega vazia. Por isso o padrão sobe para 16384, que
-# ainda cabe na janela de contexto, mas nunca corta a resposta final.
-OLLAMA_NUM_PREDICT_PADRAO = 16384
+# A partir da F1 o padrão é 4096: o thinking fica desligado na síntese e o
+# orçamento anterior (16384) só aumentava a latência e o risco de o modelo
+# divagar. Quem precisar de respostas longas sobe OLLAMA_NUM_PREDICT.
+OLLAMA_NUM_PREDICT_PADRAO = 4096
 
 
 def _ler_num_predict():

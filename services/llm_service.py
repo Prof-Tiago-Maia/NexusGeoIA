@@ -17,6 +17,7 @@ from config import (
     OLLAMA_KEEP_ALIVE,
     OLLAMA_MODEL,
     OLLAMA_NUM_CTX,
+    OLLAMA_NUM_CTX_CURTO,
     OLLAMA_NUM_PREDICT,
     OLLAMA_VERSAO_MINIMA,
     OLLAMA_VERSAO_MINIMA_VISAO,
@@ -658,7 +659,7 @@ def classificar_intencao_fontes(
 
     opcoes = {
         "temperature": 0,
-        "num_ctx": 4096,
+        "num_ctx": OLLAMA_NUM_CTX_CURTO,
         "num_predict": 256
     }
 
@@ -1430,7 +1431,11 @@ def extrair_contrato_governanca(
                 {"role": "user", "content": prompt_extracao},
             ],
             format="json",
-            options={"temperature": 0, "num_predict": 384},
+            options={
+                "temperature": 0,
+                "num_ctx": OLLAMA_NUM_CTX_CURTO,
+                "num_predict": 384,
+            },
             keep_alive=OLLAMA_KEEP_ALIVE,
         )
         bruto = _extrair_conteudo(resp)

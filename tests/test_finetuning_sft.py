@@ -953,7 +953,7 @@ class TestModelfile(unittest.TestCase):
         self.assertIn("<think>\n\n</think>", texto)
         self.assertIn("PARAMETER stop <|im_start|>", texto)
         self.assertIn("PARAMETER stop <|im_end|>", texto)
-        self.assertIn("PARAMETER num_predict 1024", texto)
+        self.assertIn("PARAMETER num_predict 4096", texto)
 
     def test_sem_template_omite_o_bloco(self):
         texto = gerar_modelfile.montar_modelfile(
