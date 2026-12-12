@@ -903,6 +903,80 @@ def consultar_fonte(
 
         tarefas_opcionais.append(("openalex", _tarefa_openalex))
 
+    def _adicionar_tarefa_fonte(
+        chave, funcao, rotulo, limite_fallback, *args, **kwargs
+    ):
+        def tarefa():
+            try:
+                return funcao(*args, **kwargs)
+            except ValueError as erro:
+                return _base_externa_indisponivel(
+                    rotulo, pergunta, limite_fallback, erro
+                )
+
+        tarefas_opcionais.append((chave, tarefa))
+
+    if usar_geosgb:
+        _adicionar_tarefa_fonte(
+            "geosgb",
+            consultar_geosgb_ocorrencias,
+            "GeoSGB WFS",
+            limite_geosgb,
+            pergunta,
+            limite=limite_geosgb,
+            cancelamento=cancelamento,
+        )
+
+    if usar_anm:
+        _adicionar_tarefa_fonte(
+            "anm",
+            consultar_anm_processos,
+            "ANM / SIGMINE",
+            limite_anm,
+            pergunta,
+            limite=limite_anm,
+            cancelamento=cancelamento,
+        )
+
+    if usar_macrostrat:
+        latitude_macro, longitude_macro = _coordenadas_de_trechos(
+            pergunta,
+            ((dados.get("documentos") or {}).get("trechos")),
+        )
+        _adicionar_tarefa_fonte(
+            "macrostrat",
+            consultar_macrostrat,
+            "Macrostrat",
+            limite_macrostrat,
+            pergunta,
+            lat=latitude_macro,
+            lon=longitude_macro,
+            limite=limite_macrostrat,
+            cancelamento=cancelamento,
+        )
+
+    if usar_siagas:
+        _adicionar_tarefa_fonte(
+            "siagas",
+            consultar_siagas_pocos,
+            "SIAGAS / SGB",
+            limite_siagas,
+            pergunta,
+            limite=limite_siagas,
+            cancelamento=cancelamento,
+        )
+
+    if usar_geossit:
+        _adicionar_tarefa_fonte(
+            "geossit",
+            consultar_geossit_inde,
+            "INDE / GEOSSIT",
+            limite_geossit,
+            pergunta,
+            limite=limite_geossit,
+            cancelamento=cancelamento,
+        )
+
     if tarefas_opcionais:
         for chave, _ in tarefas_opcionais:
             _iniciar_fonte(progresso, cancelamento, chave)
@@ -1043,121 +1117,6 @@ def consultar_fonte(
                 cancelamento,
                 "intl_geo" if usar_intl_geo else "usgs",
             )
-
-    if usar_geosgb:
-        # A extração de substância e UF acontece dentro do conector, a
-        # partir da própria pergunta. Como nas bases internacionais, um
-        # parâmetro inválido vira fonte vazia com o motivo no aviso.
-        _iniciar_fonte(progresso, cancelamento, "geosgb")
-
-        try:
-            dados["geosgb"] = _executar_fonte(
-                dados,
-                "geosgb",
-                consultar_geosgb_ocorrencias,
-                pergunta,
-                limite=limite_geosgb,
-                cancelamento=cancelamento,
-            )
-        except ValueError as erro:
-            dados["geosgb"] = _base_externa_indisponivel(
-                "GeoSGB WFS", pergunta, limite_geosgb, erro
-            )
-
-        _concluir_fonte(cancelamento, "geosgb")
-
-    if usar_anm:
-        # O recorte (substância, titular ou UF) é decidido dentro do
-        # conector. A ANM oscila e apresenta cadeia de certificados
-        # incompleta: o conector já devolve lista vazia com o motivo em
-        # ``aviso`` em vez de levantar exceção de rede.
-        _iniciar_fonte(progresso, cancelamento, "anm")
-
-        try:
-            dados["anm"] = _executar_fonte(
-                dados,
-                "anm",
-                consultar_anm_processos,
-                pergunta,
-                limite=limite_anm,
-                cancelamento=cancelamento,
-            )
-        except ValueError as erro:
-            dados["anm"] = _base_externa_indisponivel(
-                "ANM / SIGMINE", pergunta, limite_anm, erro
-            )
-
-        _concluir_fonte(cancelamento, "anm")
-
-    if usar_macrostrat:
-        # As coordenadas saem da pergunta ou de um trecho de documento
-        # local já recuperado acima. Sem coordenada, a consulta é por
-        # nome de unidade litoestratigráfica — o conector decide.
-        latitude, longitude = _coordenadas_de_trechos(
-            pergunta,
-            ((dados.get("documentos") or {}).get("trechos")),
-        )
-        _iniciar_fonte(progresso, cancelamento, "macrostrat")
-
-        try:
-            dados["macrostrat"] = _executar_fonte(
-                dados,
-                "macrostrat",
-                consultar_macrostrat,
-                pergunta,
-                lat=latitude,
-                lon=longitude,
-                limite=limite_macrostrat,
-                cancelamento=cancelamento,
-            )
-        except ValueError as erro:
-            dados["macrostrat"] = _base_externa_indisponivel(
-                "Macrostrat", pergunta, limite_macrostrat, erro
-            )
-
-        _concluir_fonte(cancelamento, "macrostrat")
-
-    if usar_siagas:
-        # O município e a UF são extraídos dentro do conector, sem
-        # concatenar a frase inteira no filtro CQL do WFS.
-        _iniciar_fonte(progresso, cancelamento, "siagas")
-
-        try:
-            dados["siagas"] = _executar_fonte(
-                dados,
-                "siagas",
-                consultar_siagas_pocos,
-                pergunta,
-                limite=limite_siagas,
-                cancelamento=cancelamento,
-            )
-        except ValueError as erro:
-            dados["siagas"] = _base_externa_indisponivel(
-                "SIAGAS / SGB", pergunta, limite_siagas, erro
-            )
-
-        _concluir_fonte(cancelamento, "siagas")
-
-    if usar_geossit:
-        # Como no SIAGAS, o recorte geográfico é definido pelo conector
-        # a partir da pergunta.
-        _iniciar_fonte(progresso, cancelamento, "geossit")
-
-        try:
-            dados["geossit"] = _executar_fonte(
-                dados,
-                "geossit",
-                consultar_geossit_inde,
-                pergunta,
-                limite=limite_geossit,
-                cancelamento=cancelamento,
-            )
-        except ValueError as erro:
-            dados["geossit"] = _base_externa_indisponivel(
-                "INDE / GEOSSIT", pergunta, limite_geossit, erro
-            )
-
-        _concluir_fonte(cancelamento, "geossit")
 
     verificar_cancelamento(cancelamento, ETAPA_DOCUMENTOS)
 

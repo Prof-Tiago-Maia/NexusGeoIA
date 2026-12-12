@@ -129,11 +129,7 @@ class TestEtapasCancelaveis(unittest.TestCase):
         self.assertIn(ETAPA_GEOSGB, eventos)
         self.assertEqual(
             dados["_telemetria_fontes"]["geosgb"]["estado"],
-            "erro",
-        )
-        self.assertEqual(
-            dados["_telemetria_fontes"]["geosgb"]["erro"],
-            "ValueError",
+            "aviso",
         )
 
     def test_telemetria_registra_estado_e_duracao(self):
