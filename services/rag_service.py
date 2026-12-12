@@ -53,8 +53,6 @@ from services.glossario_bilingue import (
     IDIOMA_PT,
     detectar_idioma,
     expandir_termos,
-    expressoes_conhecidas,
-    montar_tabela_equivalencia,
     normalizar_lista,
     normalizar_termo,
     rotulo_idioma,
@@ -120,14 +118,14 @@ PALAVRAS_VAZIAS = {
     "no", "nos", "nossa", "nosso", "num", "numa", "o", "os", "ou",
     "para", "pela", "pelas", "pelo", "pelos", "por", "qual", "quais",
     "quando", "que", "quem", "se", "sem", "ser", "seu", "sua", "suas",
-    "seus", "sim", "so", "sobre", "sua", "suas", "tambem", "te", "tem",
+    "seus", "sim", "so", "sobre", "tambem", "te", "tem",
     "temos", "tenho", "ter", "teu", "tua", "um", "uma", "umas", "uns",
     "voce", "voces", "vos",
     # Palavras interrogativas e de ligação PT-BR frequentes em
     # perguntas naturais ("Onde estão os rejeitos?").
-    "onde", "quando", "porque", "pois", "enquanto", "todos", "todas",
+    "onde", "porque", "pois", "enquanto", "todos", "todas",
     "todo", "toda", "algum", "alguma", "alguns", "algumas", "cada",
-    "outro", "outra", "outros", "outras", "aquele", "aquela", "aquilo",
+    "outro", "outra", "outros", "outras",
     "quanto", "quantos", "quantas", "tudo", "nada", "seria", "serao",
     "poderia", "pode", "deve", "devem", "favor", "gentileza",
     # Palavras funcionais do inglês: impedem que um trecho em EN ganhe
@@ -1427,7 +1425,7 @@ def _trechos_de_amostragem(indice, brutos, ja_selecionados):
     selecionados = list(ja_selecionados)
     caracteres = sum(len(trecho["texto"]) for trecho in selecionados)
 
-    for documento, posicao_relativa, total, posicao_absoluta in brutos:
+    for _documento, posicao_relativa, total, posicao_absoluta in brutos:
         item = indice[posicao_absoluta]
         trecho = _formatar_trecho(item, 0.0)
         trecho["origem_trecho"] = "amostragem"
@@ -1713,7 +1711,6 @@ def _substituir_por_glossario(texto, direcao):
     if not tokens:
         return ""
 
-    expressoes = expressoes_conhecidas()
     # Cada prefixo do texto é comparado com as expressões do glossário,
     # incluindo as variantes de número (furo/furos, teor/teores). O
     # resultado é agrupado pela posição de início; em cada posição, a

@@ -624,6 +624,9 @@ class TestDeteccaoOllama(unittest.TestCase):
                 r"C:\Ferramentas\ollama.exe",
             )
 
+    @unittest.skipUnless(
+        os.name == "nt", "as pastas padrão do Ollama são as do Windows"
+    )
     def test_localizar_usa_caminho_padrao_sem_which(self):
         pasta = novo_diretorio_temporario()
 
@@ -648,6 +651,9 @@ class TestDeteccaoOllama(unittest.TestCase):
         finally:
             shutil.rmtree(pasta, ignore_errors=True)
 
+    @unittest.skipUnless(
+        os.name == "nt", "as pastas padrão do Ollama são as do Windows"
+    )
     def test_adicionar_ollama_ao_path_e_idempotente(self):
         pasta = novo_diretorio_temporario()
 
@@ -1224,6 +1230,8 @@ class TestFluxoModeloOficial(unittest.TestCase):
     def setUp(self):
         self._pasta = novo_diretorio_temporario()
         self.gguf = self._pasta / setup_llm.ARQUIVO_GGUF_LOCAL
+        # O fluxo passou a hashear o GGUF (F0.9): o arquivo precisa existir.
+        self.gguf.write_bytes(b"GGUF-ficticio-para-teste")
         self.eventos = []
 
     def tearDown(self):
@@ -1376,6 +1384,8 @@ class TestEntradaPrincipal(unittest.TestCase):
         ), mock.patch.object(
             setup_llm, "caminho_gguf_local", return_value=Path("gguf.gguf")
         ), mock.patch.object(
+            setup_llm, "calcular_sha256_arquivo", return_value="0" * 64
+        ), mock.patch.object(
             setup_llm, "registrar_modelo_local", return_value=setup_llm.NOME_MODELO_LOCAL
         ), mock.patch.object(
             setup_llm, "persistir_modelo"
@@ -1384,7 +1394,9 @@ class TestEntradaPrincipal(unittest.TestCase):
         ) as abrir:
             self.assertEqual(setup_llm.principal(["--forcar"]), 0)
 
-        persistir.assert_called_once_with(setup_llm.NOME_MODELO_LOCAL)
+        persistir.assert_called_once_with(
+            setup_llm.NOME_MODELO_LOCAL, sha256_gguf="0" * 64
+        )
         abrir.assert_not_called()
 
     def test_sem_gguf_usa_interface(self):

@@ -67,6 +67,14 @@ TEXTOS_I18N = {
         ),
         "ollama_online": "Ollama online · {host}",
         "ollama_offline": "Ollama offline · {host}",
+        "ollama_versao_abaixo_minima": (
+            "Ollama {versao} está abaixo da versão mínima {minima}. "
+            "Atualize o Ollama para manter a citação verificável."
+        ),
+        "ollama_versao_sem_visao": (
+            "Ollama {versao} não suporta modelos de visão; a leitura de "
+            "figuras exige {minima} ou superior."
+        ),
         "badge_base_local": "📄 Base local",
         "badge_base_local_off": "Base local desligada",
         "ajuda_base_local": "Os arquivos de data/docs entram nas respostas.",
@@ -680,8 +688,8 @@ TEXTOS_I18N = {
         ),
         "guia_passo_4_texto": (
             "Consulte por coordenadas (decimais/GMS) ou folhas CIM "
-            "(SA.20-Z-D-III) com plotagem na aba Mapa Espacial, auditoria "
-            "epistêmica (OBSERVED / INFERRED) no painel lateral direito e "
+            "(SA.20-Z-D-III) com plotagem na aba Mapa Espacial, triagem "
+            "automática epistêmica (OBSERVED / INFERRED) no painel lateral direito e "
             "ajustes avançados em Motor & System Prompt."
         ),
         "guia_combinacao_titulo": (
@@ -967,7 +975,7 @@ TEXTOS_I18N = {
             "exige revisão humana."
         ),
         "governanca_indisponivel": (
-            "Auditoria automática indisponível neste turno; resposta preservada em revisão (HOLD)."
+            "Triagem automática indisponível neste turno; resposta preservada em revisão (HOLD)."
         ),
         "governanca_motivo_resposta_vazia": (
             "O modelo devolveu uma resposta vazia."
@@ -1060,19 +1068,47 @@ TEXTOS_I18N = {
         "preset_hidro": "Pacote Hidro",
         "preset_literatura": "Literatura",
         "preset_completo": "Completo",
-        "governanca_parcial": "Auditoria parcial por limite de tamanho/evidências; revisão recomendada (HOLD).",
-        "progresso_etapa_governanca": "Auditando governança",
+        "governanca_parcial": "Triagem parcial por limite de tamanho/evidências; revisão recomendada (HOLD).",
+        "progresso_etapa_governanca": "Triagem automática",
         "progresso_detalhe_governanca": "verificando evidências",
         "documento_muito_grande": "O arquivo {nome} excede o limite de {limite_mb} MB.",
         "documento_pdf_invalido": "O arquivo {nome} não possui assinatura PDF válida (%PDF-).",
         "documento_codificacao_invalida": "O arquivo {nome} não é um texto UTF-8 ou CP1252 válido.",
         "documento_cota_excedida": "Cota total de armazenamento de documentos atingida.",
-        "chip_1_rotulo": "Análise CIM & Mineral (Manaus)",
-        "chip_1_prompt": "Analise a folha CIM e os dados minerais disponíveis para Manaus (-3.1190, -60.0217).",
-        "chip_2_rotulo": "Hidrogeologia SIAGAS / ANA",
-        "chip_2_prompt": "Consulte poços SIAGAS e estações hidrológicas da ANA na bacia do Rio Negro.",
-        "chip_3_rotulo": "Comparação Internacional (Macrostrat)",
-        "chip_3_prompt": "Compare a estratigrafia regional com registros internacionais do Macrostrat e literatura.",
+        "exemplos_titulo": "Perguntas de exemplo",
+        "exemplos_usar": "Usar esta pergunta",
+        "exemplos_intro": (
+            "Quatro consultas alinhadas ao perfil analítico ativo. Clique em uma "
+            "para preencher o campo de pergunta."
+        ),
+        "exemplo_geral_1": "Quais unidades geológicas e recursos minerais existem na região de Alta Floresta (MT)?",
+        "exemplo_geral_2": "Compare a geologia do Cráton Amazônico com a de outras províncias brasileiras.",
+        "exemplo_geral_3": "Resuma o que o acervo registra para a folha SA.20-Z-D-III.",
+        "exemplo_geral_4": "Explique a diferença entre latossolo e argissolo.",
+        "exemplo_regional_1": "Descreva a litoestratigrafia da folha SC.22-Z-D-IV.",
+        "exemplo_regional_2": "Quais estruturas tectônicas condicionam o Alto Rio Negro?",
+        "exemplo_regional_3": "Correlacione as unidades da folha Manaus com o mapa 1:1.000.000.",
+        "exemplo_regional_4": "Quais datações sustentam a idade do embasamento em Manaus?",
+        "exemplo_mineral_1": "Processos de manganês ativos no Pará: titular, fase e área.",
+        "exemplo_mineral_2": "Quantas ocorrências de ouro o RIGeo registra em Alta Floresta?",
+        "exemplo_mineral_3": "Caracterize os pegmatitos da Província Pegmatítica do Amazonas.",
+        "exemplo_mineral_4": "Compare as anomalias de cobre e ouro na área consultada.",
+        "exemplo_hidro_1": "Poços do SIAGAS em Manaus: profundidade e aquífero.",
+        "exemplo_hidro_2": "Estações da ANA na bacia do Rio Negro e série histórica.",
+        "exemplo_hidro_3": "Há relação entre os poços e o aquífero Barreiras?",
+        "exemplo_hidro_4": "Qual é a vazão de referência da sub-bacia informada?",
+        "exemplo_geotecnia_1": "Quais riscos geotécnicos existem na folha SA.20?",
+        "exemplo_geotecnia_2": "Como a litologia mapeada afeta a estabilidade de encostas?",
+        "exemplo_geotecnia_3": "Quais solos predominam no eixo da obra consultada?",
+        "exemplo_geotecnia_4": "Há registro de movimentos de massa na região?",
+        "exemplo_sensoriamento_1": "O que o sensoriamento remoto mostra na folha SB.21?",
+        "exemplo_sensoriamento_2": "Como interpretar anomalias de NDVI na área consultada?",
+        "exemplo_sensoriamento_3": "Quais lineamentos foram detectados na região?",
+        "exemplo_sensoriamento_4": "Que dados geofísicos existem para essa área?",
+        "exemplo_licenciamento_1": "Quais restrições ambientais incidem na coordenada consultada?",
+        "exemplo_licenciamento_2": "Há processos minerários sobrepostos a terra indígena?",
+        "exemplo_licenciamento_3": "Quais condicionantes ambientais existem para a área?",
+        "exemplo_licenciamento_4": "Quais geossítios ou unidades de conservação estão próximos?",
         "sidebar_fontes_titulo": ":material/database: Fontes de Dados ({n} ativas)",
         "sidebar_docs_titulo": ":material/folder_open: Base de Documentos ({n})",
         "sidebar_guia_botao": ":material/menu_book: Guia & Tutorial",
@@ -1095,7 +1131,8 @@ TEXTOS_I18N = {
         "status_local_only": "Offline (RAG local)",
         "workstation_resumo_consulta_titulo": "Resumo estruturado da consulta",
         "workstation_resumo_folhas": "Folhas CIM detectadas",
-        "workstation_resumo_coords": "Coordenadas extraídas",
+        "workstation_resumo_coords_pergunta": "Coordenada da pergunta",
+        "workstation_resumo_coords_folha": "Centróide da folha CIM",
         "workstation_resumo_alvos": "Litologias / alvos citados",
         "workstation_resumo_nenhum": (
             "Nenhum alvo espacial ou litológico detectado ainda."
@@ -1577,6 +1614,14 @@ TEXTOS_I18N = {
         ),
         "ollama_online": "Ollama online · {host}",
         "ollama_offline": "Ollama offline · {host}",
+        "ollama_versao_abaixo_minima": (
+            "Ollama {versao} is below the minimum required version {minima}. "
+            "Update Ollama to keep verifiable citations."
+        ),
+        "ollama_versao_sem_visao": (
+            "Ollama {versao} does not support vision models; figure reading "
+            "requires {minima} or newer."
+        ),
         "badge_base_local": "📄 Local base",
         "badge_base_local_off": "Local base off",
         "ajuda_base_local": "Files in data/docs are used in the answers.",
@@ -2172,7 +2217,7 @@ TEXTOS_I18N = {
         "guia_passo_4_texto": (
             "Query by coordinates (decimal/DMS) or CIM sheets "
             "(SA.20-Z-D-III) with immediate plotting on the Spatial Map tab, "
-            "epistemic audit (OBSERVED / INFERRED) in the right panel and "
+            "automatic epistemic triage (OBSERVED / INFERRED) in the right panel and "
             "advanced settings in Engine & System Prompt."
         ),
         "guia_combinacao_titulo": (
@@ -2443,7 +2488,7 @@ TEXTOS_I18N = {
             "requires human review."
         ),
         "governanca_indisponivel": (
-            "Automatic governance audit unavailable in this turn; answer preserved under review (HOLD)."
+            "Automatic triage unavailable in this turn; answer preserved under review (HOLD)."
         ),
         "governanca_motivo_resposta_vazia": (
             "The model returned an empty answer."
@@ -2535,19 +2580,47 @@ TEXTOS_I18N = {
         "preset_hidro": "Hydro Pack",
         "preset_literatura": "Literature",
         "preset_completo": "All Sources",
-        "governanca_parcial": "Partial audit due to size/evidence limits; review recommended (HOLD).",
-        "progresso_etapa_governanca": "Auditing governance",
+        "governanca_parcial": "Partial triage due to size/evidence limits; review recommended (HOLD).",
+        "progresso_etapa_governanca": "Automatic triage",
         "progresso_detalhe_governanca": "checking evidence",
         "documento_muito_grande": "File {nome} exceeds the {limite_mb} MB limit.",
         "documento_pdf_invalido": "File {nome} does not have a valid PDF signature (%PDF-).",
         "documento_codificacao_invalida": "File {nome} is not valid UTF-8 or CP1252 text.",
         "documento_cota_excedida": "Total document storage quota reached.",
-        "chip_1_rotulo": "CIM & Mineral Analysis (Manaus)",
-        "chip_1_prompt": "Analyze the CIM sheet and available mineral data for Manaus (-3.1190, -60.0217).",
-        "chip_2_rotulo": "SIAGAS / ANA Hydrogeology",
-        "chip_2_prompt": "Query SIAGAS wells and ANA hydrological stations in the Rio Negro basin.",
-        "chip_3_rotulo": "International Comparison (Macrostrat)",
-        "chip_3_prompt": "Compare regional stratigraphy with international Macrostrat records and literature.",
+        "exemplos_titulo": "Example questions",
+        "exemplos_usar": "Use this question",
+        "exemplos_intro": (
+            "Four queries aligned with the active analytical profile. Click one "
+            "to fill the question field."
+        ),
+        "exemplo_geral_1": "Which geological units and mineral resources exist around Alta Floresta (MT)?",
+        "exemplo_geral_2": "Compare the geology of the Amazon Craton with other Brazilian provinces.",
+        "exemplo_geral_3": "Summarize what the collection records for sheet SA.20-Z-D-III.",
+        "exemplo_geral_4": "Explain the difference between latosol and argisol.",
+        "exemplo_regional_1": "Describe the lithostratigraphy of sheet SC.22-Z-D-IV.",
+        "exemplo_regional_2": "Which tectonic structures control the upper Rio Negro?",
+        "exemplo_regional_3": "Correlate the Manaus sheet units with the 1:1,000,000 map.",
+        "exemplo_regional_4": "Which dating supports the basement age in Manaus?",
+        "exemplo_mineral_1": "Active manganese processes in Pará: holder, phase and area.",
+        "exemplo_mineral_2": "How many gold occurrences does RIGeo record in Alta Floresta?",
+        "exemplo_mineral_3": "Characterize the pegmatites of the Amazon Pegmatite Province.",
+        "exemplo_mineral_4": "Compare the copper and gold anomalies in the queried area.",
+        "exemplo_hidro_1": "SIAGAS wells in Manaus: depth and aquifer.",
+        "exemplo_hidro_2": "ANA stations in the Rio Negro basin and historical series.",
+        "exemplo_hidro_3": "Is there a relationship between the wells and the Barreiras aquifer?",
+        "exemplo_hidro_4": "What is the reference flow of the reported sub-basin?",
+        "exemplo_geotecnia_1": "Which geotechnical risks exist in sheet SA.20?",
+        "exemplo_geotecnia_2": "How does the mapped lithology affect slope stability?",
+        "exemplo_geotecnia_3": "Which soils predominate along the queried works alignment?",
+        "exemplo_geotecnia_4": "Are there records of mass movements in the region?",
+        "exemplo_sensoriamento_1": "What does remote sensing show in sheet SB.21?",
+        "exemplo_sensoriamento_2": "How to interpret NDVI anomalies in the queried area?",
+        "exemplo_sensoriamento_3": "Which lineaments were detected in the region?",
+        "exemplo_sensoriamento_4": "Which geophysical data exist for this area?",
+        "exemplo_licenciamento_1": "Which environmental restrictions apply to the queried coordinate?",
+        "exemplo_licenciamento_2": "Are there mining processes overlapping indigenous land?",
+        "exemplo_licenciamento_3": "Which environmental conditions apply to the area?",
+        "exemplo_licenciamento_4": "Which geosites or conservation units are nearby?",
         "sidebar_fontes_titulo": ":material/database: Data Sources ({n} active)",
         "sidebar_docs_titulo": ":material/folder_open: Document Base ({n})",
         "sidebar_guia_botao": ":material/menu_book: Guide & Tutorial",
@@ -2570,7 +2643,8 @@ TEXTOS_I18N = {
         "status_local_only": "Offline (Local RAG)",
         "workstation_resumo_consulta_titulo": "Structured query summary",
         "workstation_resumo_folhas": "Detected CIM sheets",
-        "workstation_resumo_coords": "Extracted coordinates",
+        "workstation_resumo_coords_pergunta": "Query coordinate",
+        "workstation_resumo_coords_folha": "CIM sheet centroid",
         "workstation_resumo_alvos": "Cited lithologies / targets",
         "workstation_resumo_nenhum": (
             "No spatial or lithological targets detected yet."

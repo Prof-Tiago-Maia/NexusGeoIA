@@ -1018,7 +1018,7 @@ def _converter_pdf(
 
     markdown = _montar_markdown_paginas(
         _titulo_do_arquivo(caminho),
-        list(zip(linhas_paginas, marcas_ocr)),
+        list(zip(linhas_paginas, marcas_ocr, strict=False)),
     )
 
     return markdown, total, total_ocr, avisos
