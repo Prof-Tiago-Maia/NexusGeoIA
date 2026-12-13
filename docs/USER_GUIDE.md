@@ -25,15 +25,15 @@ Welcome to the official user guide for **NexusGeo IA v1.0.0**, an integrated geo
 
 - **Local AI Engine:** defaults to `qwen3:4b` (until v3; the custom `nexusgeo-qwen3-4b-v2-q4` model, QLoRA fine-tuned and quantized to GGUF `Q4_K_M`, ~2.5 GB, remains selectable) served locally through **Ollama**.
 - **SQLite WAL Persistence:** conversations, evidence lineage (`evidence_id`), spatial cache, and offline CIM sheet packages are stored in `data/nexusgeoia.db` using transactional WAL mode (`journal_mode=WAL`, `foreign_keys=ON`).
-- **Workstation GIS Dark Mode:** the workspace adapts dynamically between the clean initial view and the active workstation layout featuring 3 horizontal metric cards (*Active sources*, *CIM targets / sheets*, and *Epistemic governance*), four main tabs (*Technical Synthesis*, *Spatial Map*, *Data & Export*, and *Drilling & Lithology*), and the right-hand *Traceability & Governance* panel.
+- **Workstation GIS Dark Mode:** the workspace adapts dynamically between the clean initial view and the active workstation layout featuring 3 horizontal metric cards (*Active sources*, *CIM targets / sheets*, and *Epistemic governance*), four task tabs (*Query*, *Dossier*, *Map*, and *Data*), and the right-hand *Traceability & Governance* panel. The footer groups *Presets*, *Adjust* (sources + international regions), *Analysis mode*, *Workflow*, and the question input.
 
 ![NexusGeo IA Workstation overview in English](images/en/01_workstation_home.png)
 
 ### Starting a query from the home screen
-1. Check the top header badges showing active sources, analytical profile, and Ollama status (`Ollama online · localhost:11434`).
-2. Pick the desired **Workflow** at the top of *Technical Synthesis* (`Direct Query`, area screening, hydrogeology, or drilling).
-3. Type your question in the bottom chat input or click **Guide & Tutorial** in the sidebar (above *Engine & System Prompt*) to inspect offline examples and workflows.
-4. Click **➕ New Chat** next to the chat input to start a fresh session without deleting saved history.
+1. Check the sidebar for the Ollama status and conversation title; active sources live in the footer under *Presets* / *Adjust*.
+2. Choose the **Analysis mode** and **Workflow** in the footer, on the same line as the question input.
+3. Type your question in the bottom input or use one of the home-screen example cards; the **Generate dossier** card opens the *Dossier* tab.
+4. Click **New conversation** at the top of the sidebar to start a fresh session without deleting saved history.
 
 ---
 

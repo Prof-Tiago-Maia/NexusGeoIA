@@ -25,15 +25,15 @@ O **NexusGeo IA v1.0.0** foi projetado com arquitetura **Local-First**: toda a i
 
 - **Motor de IA Local:** utiliza por padrão `qwen3:4b` (até a v3; com o modelo próprio `nexusgeo-qwen3-4b-v2-q4`, fine-tuned via QLoRA e quantizado em GGUF `Q4_K_M`, ~2,5 GB, também selecionável) servido localmente pelo **Ollama**.
 - **Persistência SQLite WAL:** conversas, linhagem de evidências (`evidence_id`), cache espacial e pacotes offline por folha CIM são armazenados em `data/nexusgeoia.db` utilizando modo transacional WAL (`journal_mode=WAL`, `foreign_keys=ON`).
-- **Workstation GIS Dark Mode:** a interface adapta-se automaticamente entre o estado inicial limpo e a grade de estação de trabalho com 3 indicadores horizontais no topo (*Fontes ativas*, *Alvos / Folhas CIM* e *Governança epistêmica*), quatro abas principais (*Síntese Técnica*, *Mapa Espacial*, *Dados & Exportação* e *Sondagem & Litologia*) e o painel lateral direito *Rastreabilidade & Governança*.
+- **Workstation GIS Dark Mode:** a interface adapta-se automaticamente entre o estado inicial limpo e a grade de estação de trabalho com 3 indicadores horizontais (*Fontes ativas*, *Alvos / Folhas CIM* e *Governança epistêmica*), quatro abas por tarefa (*Consulta*, *Dossiê*, *Mapa* e *Dados*) e o painel lateral direito *Rastreabilidade & Governança*. O rodapé reúne *Presets*, *Ajustar* (fontes + regiões internacionais), *Modo de análise*, *Fluxo de trabalho* e o campo de pergunta.
 
 ![Visão geral da Workstation NexusGeo IA em PT-BR](images/pt-br/01_workstation_home.png)
 
 ### Como iniciar uma consulta na tela inicial
-1. Confira no cabeçalho superior os badges de fontes ativas, perfil analítico e estado do Ollama (`Ollama online · localhost:11434`).
-2. Selecione o **Fluxo de trabalho** no topo da aba *Síntese Técnica* (`Consulta Direta`, triagem de área, hidrogeologia ou sondagem).
-3. Digite sua pergunta no campo inferior de chat ou abra **Guia & Tutorial** na barra lateral (acima de *Motor & System Prompt*) para consultar exemplos e fluxos offline.
-4. Para limpar a conversa em tela e iniciar uma nova sessão sem apagar o histórico salvo, clique em **➕ Novo Chat** ao lado do campo de entrada.
+1. Confira na barra lateral o estado do Ollama e o título da conversa; as fontes ativas ficam no rodapé, em *Presets* / *Ajustar*.
+2. Escolha o **Modo de análise** e o **Fluxo de trabalho** no rodapé, na mesma linha do campo de pergunta.
+3. Digite a pergunta no campo inferior ou use um dos cartões de exemplo da tela inicial; o cartão **Gerar dossiê** abre a aba *Dossiê*.
+4. Para iniciar uma nova sessão sem apagar o histórico salvo, clique em **Nova conversa** no topo da barra lateral.
 
 ---
 
