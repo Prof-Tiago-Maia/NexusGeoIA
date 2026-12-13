@@ -1357,6 +1357,26 @@ header[data-testid="stHeader"] {
 code, pre, .badge-tecnico, .badge-modelo, .badge-cim {
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
 }
+
+/* 4. Acessibilidade (axe/WCAG AA). Texto branco sobre o azul primário
+   #00B4D8 rendia 2,46:1 e o estado desabilitado caía para 3,43:1. O
+   fundo dos botões primários passa a um ciano profundo: branco sobre
+   #00738A fica em 5,3:1 e sobre #005F73 em 7,5:1, em todos os estados. */
+[data-testid="stBaseButton-primary"],
+[data-testid="stBaseButton-primaryFormSubmit"] {
+    background-color: #00738A !important;
+}
+
+[data-testid="stBaseButton-primary"]:hover,
+[data-testid="stBaseButton-primaryFormSubmit"]:hover {
+    background-color: #005F73 !important;
+}
+
+[data-testid="stBaseButton-primary"]:disabled,
+[data-testid="stBaseButton-primaryFormSubmit"]:disabled {
+    background-color: #0B4F5C !important;
+    opacity: 1 !important;
+}
 </style>
 """,
     unsafe_allow_html=True,
