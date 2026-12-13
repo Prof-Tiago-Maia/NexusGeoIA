@@ -65,7 +65,7 @@ class TestInterfaceServicosInternacionais(unittest.TestCase):
         at = AppTest.from_file(APP, default_timeout=30).run()
 
         self.assertFalse(at.exception)
-        self.assertFalse(at.checkbox(key="f6_pop_intl_geo_enabled").value)
+        self.assertFalse(at.checkbox(key="intl_geo_enabled").value)
         self.assertNotIn(
             "usgs_enabled",
             {item.key for item in at.checkbox},
@@ -75,7 +75,7 @@ class TestInterfaceServicosInternacionais(unittest.TestCase):
             [],
         )
 
-        at.checkbox(key="f6_pop_intl_geo_enabled").set_value(True).run()
+        at.checkbox(key="intl_geo_enabled").set_value(True).run()
 
         self.assertFalse(at.exception)
         seletor = at.multiselect(key="intl_geo_regioes")
@@ -84,7 +84,7 @@ class TestInterfaceServicosInternacionais(unittest.TestCase):
 
     def test_selecao_de_regioes_e_preservada(self):
         at = AppTest.from_file(APP, default_timeout=30).run()
-        at.checkbox(key="f6_pop_intl_geo_enabled").set_value(True).run()
+        at.checkbox(key="intl_geo_enabled").set_value(True).run()
 
         escolhidas = [
             OPCOES_REGIOES_INTERNACIONAIS[3],
@@ -116,7 +116,7 @@ class TestInterfaceServicosInternacionais(unittest.TestCase):
         ):
             self.assertIn(termo, rotulos_cb)
 
-    def test_guia_inicial_traz_dicas_de_combinacao_de_fontes(self):
+    def test_tela_inicial_tem_cartoes_e_atalho_do_dossie(self):
         at = AppTest.from_file(APP, default_timeout=30).run()
 
         self.assertFalse(at.exception)

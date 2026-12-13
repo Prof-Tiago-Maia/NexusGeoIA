@@ -5,7 +5,9 @@ from __future__ import annotations
 import streamlit as st
 
 from core.dossie_service import (
+    ESCALA_MAPA_PADRAO,
     PLANO_DOSSIE_PASSOS,
+    RAIO_MAXIMO_KM,
     RAIO_PADRAO_KM,
     TETO_AREA_KM2,
     calcular_area_circulo_km2,
@@ -13,22 +15,38 @@ from core.dossie_service import (
     validar_teto_area,
 )
 from ui.tema import html_cartao_unidade_ponto
-from utils.i18n import t
+from utils.i18n import IDIOMA_PADRAO, t, tf
+
+# Valores canônicos do seletor de entrada: o rótulo exibido é traduzido, mas
+# o estado guardado continua estável ao alternar o idioma.
+MODO_COORDENADA = "coordenada"
+MODO_CIM = "cim"
+
+
+def _area_efetiva(raio_km):
+    """Área do círculo e validação do teto, sem chamada de rede."""
+
+    area = calcular_area_circulo_km2(raio_km)
+    ok, mensagem = validar_teto_area(area)
+    return area, ok, mensagem
 
 
 def renderizar_pagina_dossie(idioma=None):
     """Renderiza a página Dossiê de Área com plano fixo de 10 passos."""
 
+    idioma = idioma or st.session_state.get("idioma", IDIOMA_PADRAO)
+
     st.subheader(t("f6_dossie_titulo", idioma))
     st.caption(t("f6_dossie_subtitulo", idioma))
 
     modo = st.segmented_control(
-        "Entrada",
-        options=["Coordenada", "Folha CIM"],
-        default="Coordenada",
+        t("f6_dossie_entrada", idioma),
+        options=[MODO_COORDENADA, MODO_CIM],
+        default=MODO_COORDENADA,
+        format_func=lambda valor: t(f"f6_dossie_modo_{valor}", idioma),
         key="f6_dossie_modo",
         label_visibility="collapsed",
-    ) or "Coordenada"
+    ) or MODO_COORDENADA
 
     col_esq, col_dir = st.columns([1.2, 1.0], gap="large")
 
@@ -37,42 +55,62 @@ def renderizar_pagina_dossie(idioma=None):
         lon_val = None
         folha_val = None
 
-        if modo == "Coordenada":
+        if modo == MODO_COORDENADA:
             c1, c2, c3 = st.columns([1.0, 1.0, 0.8])
-            lat_txt = c1.text_input("Latitude", value="-3.1190", key="f6_dossie_lat")
-            lon_txt = c2.text_input("Longitude", value="-60.0217", key="f6_dossie_lon")
+            lat_txt = c1.text_input(
+                t("f6_dossie_lat", idioma),
+                value="-3.1190",
+                key="f6_dossie_lat",
+            )
+            lon_txt = c2.text_input(
+                t("f6_dossie_lon", idioma),
+                value="-60.0217",
+                key="f6_dossie_lon",
+            )
             raio_km = c3.number_input(
-                "Raio (km)",
+                t("f6_dossie_raio", idioma),
                 min_value=1.0,
-                max_value=80.0,
+                max_value=float(RAIO_MAXIMO_KM),
                 value=float(RAIO_PADRAO_KM),
                 step=1.0,
                 key="f6_dossie_raio",
             )
+
             try:
-                lat_val = float(lat_txt.replace(",", "."))
-                lon_val = float(lon_txt.replace(",", "."))
+                lat_val = float(str(lat_txt).replace(",", "."))
+                lon_val = float(str(lon_txt).replace(",", "."))
             except ValueError:
                 lat_val = None
                 lon_val = None
         else:
             c1, c2 = st.columns([1.4, 0.8])
-            folha_val = c1.text_input("Folha CIM", value="SA.20-Z-D-III", key="f6_dossie_cim")
+            folha_val = c1.text_input(
+                t("f6_dossie_folha", idioma),
+                value="SA.20-Z-D-III",
+                key="f6_dossie_cim",
+            )
             raio_km = c2.number_input(
-                "Raio (km)",
+                t("f6_dossie_raio", idioma),
                 min_value=1.0,
-                max_value=80.0,
+                max_value=float(RAIO_MAXIMO_KM),
                 value=float(RAIO_PADRAO_KM),
                 step=1.0,
                 key="f6_dossie_raio_cim",
             )
 
-        area_km2 = calcular_area_circulo_km2(raio_km)
-        ok_teto, msg_teto = validar_teto_area(area_km2)
+        area_km2, ok_teto, msg_teto = _area_efetiva(raio_km)
+
         if not ok_teto:
             st.error(msg_teto)
         else:
-            st.caption(f"Plano fixo · ≈ {area_km2:,.1f} km² · dentro do teto ({int(TETO_AREA_KM2):,} km²)")
+            st.caption(
+                tf(
+                    "f6_dossie_teto_info",
+                    idioma,
+                    area=f"{area_km2:,.1f}",
+                    teto=f"{int(TETO_AREA_KM2):,}",
+                )
+            )
 
         gerar = st.button(
             t("f6_gerar_dossie", idioma),
@@ -83,70 +121,124 @@ def renderizar_pagina_dossie(idioma=None):
         )
 
     with col_dir:
-        st.markdown("**Plano · 10 passos**")
-        for idx, passo in enumerate(PLANO_DOSSIE_PASSOS, start=1):
-            st.caption(f"{idx}. `{passo}`")
+        st.markdown(f"**{t('f6_dossie_plano_titulo', idioma)}**")
+
+        for indice, passo in enumerate(PLANO_DOSSIE_PASSOS, start=1):
+            st.caption(f"{indice}. `{passo}`")
 
     if gerar:
-        with st.status("Executando plano fixo do dossiê...", expanded=True, state="running") as status_box:
+        with st.status(
+            t("f6_dossie_executando", idioma),
+            expanded=True,
+            state="running",
+            type="step",
+        ) as status_box:
             resultado = executar_dossie_area(
                 lat=lat_val,
                 lon=lon_val,
                 folha_cim=folha_val,
                 raio_km=raio_km,
+                escala_mapa=ESCALA_MAPA_PADRAO,
+                idioma=idioma,
             )
-            for p in resultado.get("passos") or ():
-                st.write(f"`{p['passo']}` — **{p['estado']}** ({p['duracao_s']} s)")
+
+            for passo in resultado.get("passos") or ():
+                st.write(
+                    f"`{passo['passo']}` — **{passo['estado']}** "
+                    f"({passo['duracao_s']} s)"
+                )
+
             if resultado.get("ok"):
-                status_box.update(label="Dossiê concluído", state="complete", expanded=False)
+                status_box.update(
+                    label=t("f6_dossie_concluido", idioma),
+                    state="complete",
+                    expanded=False,
+                )
             else:
-                status_box.update(label="Falha ao gerar dossiê", state="error", expanded=True)
+                status_box.update(
+                    label=t("f6_dossie_falhou", idioma),
+                    state="error",
+                    expanded=True,
+                )
+
         st.session_state["f6_dossie_ultimo"] = resultado
 
     dossie = st.session_state.get("f6_dossie_ultimo")
+
     if not isinstance(dossie, dict):
         return
 
     if not dossie.get("ok"):
-        st.error(dossie.get("erro") or "Falha ao gerar dossiê.")
+        st.error(dossie.get("erro") or t("f6_dossie_erro_geral", idioma))
         return
 
-    # Indicadores em grade responsiva (st.container(horizontal=True))
-    with st.container(horizontal=True):
-        st.metric("Área (km²)", f"{dossie['area_km2']:.1f}", border=True)
-        st.metric("Folha CIM", dossie.get("folha_cim") or "—", border=True)
-        st.metric("Passos executados", f"{len(dossie.get('passos') or [])}/10", border=True)
-        lacunas_n = sum(
-            1 for p in dossie.get("passos") or ()
-            if p.get("estado") in ("vazio", "falha", "prazo", "timeout")
-        )
-        st.metric("Lacunas", f"{lacunas_n} fonte(s)", border=True)
+    lacunas = sum(
+        1
+        for passo in dossie.get("passos") or ()
+        if passo.get("estado") in ("vazio", "falha", "prazo", "timeout")
+    )
+    nao_avaliados = int(dossie.get("passos_nao_avaliados") or 0)
 
-    mapa_html = html_cartao_unidade_ponto(dossie.get("mapa_oficial"), idioma=idioma)
+    with st.container(horizontal=True):
+        st.metric(
+            t("f6_dossie_metric_area", idioma),
+            f"{dossie['area_km2']:,.1f}",
+            border=True,
+        )
+        st.metric(
+            t("f6_dossie_metric_folha", idioma),
+            dossie.get("folha_cim") or "—",
+            border=True,
+        )
+        st.metric(
+            t("f6_dossie_metric_passos", idioma),
+            # Passos só contam como executados quando de fato consultaram algo;
+            # os stubs aparecem na métrica "Passos não avaliados".
+            f"{len(dossie.get('passos') or []) - nao_avaliados}/{len(PLANO_DOSSIE_PASSOS)}",
+            border=True,
+        )
+
+    with st.container(horizontal=True):
+        st.metric(
+            t("f6_dossie_metric_lacunas", idioma),
+            f"{lacunas}",
+            border=True,
+        )
+        st.metric(
+            t("f6_dossie_metric_nao_avaliados", idioma),
+            f"{nao_avaliados}",
+            border=True,
+        )
+
+    mapa_html = html_cartao_unidade_ponto(
+        dossie.get("mapa_oficial"),
+        idioma=idioma,
+    )
+
     if mapa_html:
         st.markdown(mapa_html, unsafe_allow_html=True)
 
     st.markdown(dossie["markdown"])
 
-    c_dl1, c_dl2, c_dl3 = st.columns(3)
-    c_dl1.download_button(
-        "Baixar .md",
+    col_md, col_geo, col_jsonl = st.columns(3)
+    col_md.download_button(
+        t("f6_dossie_baixar_md", idioma),
         data=dossie["markdown"].encode("utf-8"),
         file_name=f"dossie_{dossie.get('folha_cim') or 'area'}.md",
         mime="text/markdown",
         key="f6_dossie_dl_md",
         width="stretch",
     )
-    c_dl2.download_button(
-        "Baixar .geojson",
+    col_geo.download_button(
+        t("f6_dossie_baixar_geojson", idioma),
         data=dossie["geojson"].encode("utf-8"),
         file_name=f"dossie_{dossie.get('folha_cim') or 'area'}.geojson",
         mime="application/geo+json",
         key="f6_dossie_dl_geojson",
         width="stretch",
     )
-    c_dl3.download_button(
-        "Baixar registro.jsonl",
+    col_jsonl.download_button(
+        t("f6_dossie_baixar_jsonl", idioma),
         data=dossie["jsonl"].encode("utf-8"),
         file_name=f"dossie_{dossie.get('folha_cim') or 'area'}_auditoria.jsonl",
         mime="application/x-ndjson",

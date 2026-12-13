@@ -104,6 +104,60 @@ FONTES = MappingProxyType({
 })
 
 
+ROTULOS_TELEMETRIA = MappingProxyType({
+    "documentos": "Documentos",
+    "sgb": "SGB/RIGeo",
+    "ana": "ANA",
+    "geosgb": "GeoSGB",
+    "anm": "ANM",
+    "siagas": "SIAGAS",
+    "geossit": "GEOSSIT",
+    "macrostrat": "Macrostrat",
+    "openalex": "OpenAlex",
+    "web": "Web",
+    "intl_geo": "Internacional",
+})
+
+
+def anexar_telemetria_fontes(resultado, dados):
+    """Publica a telemetria por fonte em ``roteamento['telemetria_fontes']``.
+
+    O orquestrador grava ``dados['_telemetria_fontes']`` como dicionário;
+    a interface consome uma **lista** ordenada em ``roteamento``. Sem esta
+    conversão a faixa de status por fonte nunca renderizava.
+    """
+
+    if not isinstance(resultado, dict):
+        return resultado
+
+    telemetria = (dados or {}).get("_telemetria_fontes") if isinstance(dados, dict) else None
+
+    if not isinstance(telemetria, dict) or not telemetria:
+        return resultado
+
+    itens = []
+
+    for chave, item in telemetria.items():
+        if not isinstance(item, dict):
+            continue
+
+        itens.append({
+            "fonte": ROTULOS_TELEMETRIA.get(str(chave), str(chave)),
+            "estado": str(item.get("estado") or ""),
+            "duracao_ms": item.get("duracao_ms"),
+            "registros": item.get("registros"),
+        })
+
+    roteamento = resultado.get("roteamento")
+
+    if not isinstance(roteamento, dict):
+        roteamento = {}
+
+    roteamento["telemetria_fontes"] = itens
+    resultado["roteamento"] = roteamento
+    return resultado
+
+
 def fontes_ativas_de_parametros(parametros):
     """Lista os nomes canônicos das fontes ligadas em ``parametros``."""
 
@@ -195,6 +249,7 @@ def executar_consulta_pipeline(
 
     res["feicoes_espaciais"] = feicoes
     res["catalogo_evidencias"] = catalogo
+    anexar_telemetria_fontes(res, dados)
 
     if resp_texto.strip() and not eh_resposta_erro(res):
         if callable(progresso) and not os.environ.get("PYTEST_CURRENT_TEST"):

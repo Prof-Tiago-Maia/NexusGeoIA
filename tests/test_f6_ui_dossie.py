@@ -1,22 +1,81 @@
-"""Testes da F6 + MVP Dossiê (D4): tema único, componentes e dossiê de área."""
+"""Testes da F6 + MVP Dossiê (D4): tema, componentes e dossiê de área."""
 
 import json
 import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from streamlit.testing.v1 import AppTest
 
 from core.dossie_service import (
+    ESTADO_NAO_EXECUTADO,
     PLANO_DOSSIE_PASSOS,
     TETO_AREA_KM2,
     calcular_area_circulo_km2,
     executar_dossie_area,
     validar_teto_area,
+    validar_teto_escala,
 )
+from tests._apptest_isolation import isolar_ambiente_apptest
 from ui.tema import (
     buscar_evidencia_no_catalogo,
     extrair_marcadores_citados,
-    html_cabecalho_veredito,
     html_cartao_unidade_ponto,
     html_faixa_status_fontes,
 )
+
+RAIZ = Path(__file__).resolve().parent.parent
+APP = str(RAIZ / "app.py")
+
+
+class _RespOllama:
+    def raise_for_status(self):
+        return None
+
+    def json(self):
+        return {"version": "teste"}
+
+
+def _fake_mapa(_lat, _lon, escala="1:250.000"):
+    return {
+        "fonte": "SGB / GeoSGB · litoestratigrafia (WFS)",
+        "escala": escala,
+        "crs": "EPSG:4326",
+        "cache": False,
+        "aviso": None,
+        "unidades": [
+            {
+                "sigla": "E1N1ac",
+                "nome": "Formação Alter do Chão",
+                "era": "Cenozóico",
+                "idade": "5-66 Ma",
+                "escala": escala,
+                "crs": "EPSG:4326",
+            }
+        ],
+    }
+
+
+def _fake_ocorrencias(_lat, _lon, raio_km=5.0):
+    return {
+        "fonte": "SGB / GeoSGB · ocorrências minerais (WFS)",
+        "cache": False,
+        "aviso": None,
+        "registros": [
+            {
+                "id": 45837,
+                "substancia": "Argila",
+                "municipio": "Iranduba",
+                "uf": "AM",
+                "toponimia": "Olaria Micheli",
+                "status": "Mina",
+                "importancia": "Depósito",
+                "classe": "Rochas e minerais industriais",
+                "lat": -3.18283529,
+                "lon": -60.10193017,
+            }
+        ],
+    }
 
 
 class TestF6TemaEDossie(unittest.TestCase):
@@ -27,16 +86,6 @@ class TestF6TemaEDossie(unittest.TestCase):
         self.assertEqual(extrair_marcadores_citados(texto), ["E-SGB-1", "E-GEOSGB-2"])
 
     def test_html_componentes_f6_renderizam_sem_erros(self):
-        cab = html_cabecalho_veredito(
-            {"veredito": "PASS", "observed": 7, "derived": 1, "inferred": 2},
-            telemetria_fontes=[{"fonte": "SGB", "estado": "ok", "registros": 12, "duracao_ms": 1800}],
-            duracao_s=14.2,
-            idioma="pt",
-        )
-        self.assertIn("PASS", cab)
-        self.assertIn("7 OBSERVED", cab)
-        self.assertIn("1 DERIVED", cab)
-
         faixa = html_faixa_status_fontes(
             [
                 {"fonte": "SGB/RIGeo", "estado": "ok", "registros": 12, "duracao_ms": 1800},
@@ -49,21 +98,15 @@ class TestF6TemaEDossie(unittest.TestCase):
         self.assertIn("cache", faixa)
         self.assertIn("vazio", faixa)
 
-        cartao = html_cartao_unidade_ponto(
-            {
-                "fonte": "SGB / Mapa Geológico Oficial (ArcGIS)",
-                "escala": "1:1.000.000",
-                "unidades": [{"nome": "Formação Alter do Chão", "era": "Cretáceo Superior"}],
-            },
-            idioma="pt",
-        )
+        cartao = html_cartao_unidade_ponto(_fake_mapa(-3.119, -60.0217), idioma="pt")
         self.assertIn("Formação Alter do Chão", cartao)
 
         catalogo = [{"evidence_id": "E-SGB-1", "titulo": "Estudo X"}]
         self.assertEqual(buscar_evidencia_no_catalogo("e-sgb-1", catalogo)["titulo"], "Estudo X")
 
-    def test_dossie_teto_area_e_execucao_10_passos_offline(self):
+    def test_teto_de_area_e_de_escala(self):
         self.assertAlmostEqual(calcular_area_circulo_km2(5.0), 78.54, places=2)
+
         ok, err = validar_teto_area(78.54)
         self.assertTrue(ok)
         self.assertIsNone(err)
@@ -72,38 +115,124 @@ class TestF6TemaEDossie(unittest.TestCase):
         self.assertFalse(ok_excede)
         self.assertIn("teto", err_excede)
 
-        def fake_mapa(_lat, _lon, escala="1:1.000.000"):
-            return {
-                "fonte": "SGB / Mapa Geológico Oficial (ArcGIS)",
-                "escala": escala,
-                "crs": "EPSG:4326",
-                "cache": False,
-                "aviso": None,
-                "unidades": [
-                    {
-                        "sigla": "K1al",
-                        "nome": "Formação Alter do Chão",
-                        "era": "Cretáceo Superior",
-                        "escala": escala,
-                        "crs": "EPSG:4326",
-                    }
-                ],
-            }
+        self.assertEqual(validar_teto_escala("1:250.000"), (True, None))
+        self.assertEqual(validar_teto_escala("1:25.000"), (True, None))
 
+        ok_geral, err_geral = validar_teto_escala("1:1.000.000")
+        self.assertFalse(ok_geral)
+        self.assertIn("teto", err_geral)
+
+    def test_dossie_10_passos_com_lacunas_honestas(self):
         dossie = executar_dossie_area(
             lat=-3.119,
             lon=-60.0217,
             raio_km=5.0,
-            consultor_mapa=fake_mapa,
+            consultor_mapa=_fake_mapa,
+            consultor_ocorrencias=_fake_ocorrencias,
         )
+
         self.assertTrue(dossie["ok"])
         self.assertEqual(len(dossie["passos"]), len(PLANO_DOSSIE_PASSOS))
+
+        # 5 passos do plano ainda não existem nesta versão e devem aparecer
+        # como tal — nunca como "fonte consultada sem registros".
+        nao_avaliados = [
+            passo["passo"]
+            for passo in dossie["passos"]
+            if passo["estado"] == ESTADO_NAO_EXECUTADO
+        ]
+        self.assertEqual(
+            nao_avaliados,
+            [
+                "processos_anm",
+                "estacoes_ana",
+                "pocos_siagas",
+                "documentos_locais",
+                "literatura_rigeo",
+            ],
+        )
+        self.assertEqual(dossie["passos_nao_avaliados"], 5)
+
+        lacunas = dossie["secoes"]["lacunas"]
+        self.assertIn("não foi avaliado nesta versão", lacunas)
+        self.assertNotIn("não retornou registros", lacunas)
+
+        # Seção 3 vem da consulta real de ocorrências, não de texto fixo.
+        self.assertIn("Argila", dossie["secoes"]["recursos_minerais"])
+        self.assertIn("Iranduba/AM", dossie["secoes"]["recursos_minerais"])
+
+        # Seções 4 e 5 não são avaliadas e dizem isso.
+        self.assertIn("Não avaliado nesta versão", dossie["secoes"]["hidricos"])
+        self.assertIn("Não avaliado nesta versão", dossie["secoes"]["documentos"])
+
         self.assertIn("Formação Alter do Chão", dossie["markdown"])
         self.assertIn("## 6. Lacunas", dossie["markdown"])
+
         geo = json.loads(dossie["geojson"])
         self.assertEqual(geo["type"], "FeatureCollection")
+        self.assertGreaterEqual(len(geo["features"]), 2)
+
         linhas_jsonl = [ln for ln in dossie["jsonl"].splitlines() if ln.strip()]
         self.assertEqual(len(linhas_jsonl), 10)
+
+    def test_dossie_recusa_folha_mais_generalizada_que_o_teto(self):
+        dossie = executar_dossie_area(
+            folha_cim="SA.20",
+            consultor_mapa=_fake_mapa,
+            consultor_ocorrencias=_fake_ocorrencias,
+        )
+
+        self.assertFalse(dossie["ok"])
+        self.assertIn("teto", dossie["erro"])
+
+
+class TestAtalhoDoDossie(unittest.TestCase):
+    """O atalho da tela inicial deve trocar de aba, sem duplicar widgets.
+
+    Regressão: o atalho abria um `st.dialog` com a mesma página da aba
+    Dossiê, e as duas instâncias criavam `f6_dossie_modo` no mesmo run
+    (StreamlitDuplicateElementKey).
+    """
+
+    def setUp(self):
+        isolar_ambiente_apptest(self)
+
+        self._patch_modelos = patch(
+            "services.llm_service.listar_modelos_locais",
+            return_value=["qwen3:4b"],
+        )
+        self._patch_modelos.start()
+        self.addCleanup(self._patch_modelos.stop)
+
+        self._patch_ollama = patch(
+            "services.llm_service.garantir_ollama_ativo",
+            return_value=True,
+        )
+        self._patch_ollama.start()
+        self.addCleanup(self._patch_ollama.stop)
+
+        self._patch_requests = patch(
+            "requests.get",
+            return_value=_RespOllama(),
+        )
+        self._patch_requests.start()
+        self.addCleanup(self._patch_requests.stop)
+
+    def test_atalho_troca_para_a_aba_dossie_sem_excecao(self):
+        at = AppTest.from_file(APP, default_timeout=60).run()
+
+        self.assertFalse(at.exception, [str(e.value) for e in at.exception])
+
+        at = at.button(key="f6_abrir_dossie_inicio").click().run()
+
+        self.assertFalse(
+            at.exception,
+            [str(e.value)[:400] for e in at.exception],
+        )
+        self.assertTrue(at.session_state["aba_navegacao"].endswith("Dossiê"))
+        # Uma única instância da página, portanto uma única chave de widget.
+        chaves = [item.key for item in at.get("segmented_control")]
+        self.assertEqual(chaves.count("f6_dossie_modo"), 1)
 
 
 if __name__ == "__main__":

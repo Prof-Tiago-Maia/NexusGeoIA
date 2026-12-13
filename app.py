@@ -132,7 +132,6 @@ from services.external_api_service import (
     montar_tabela_processos_anm,
     montar_tabela_servicos_geologicos,
     montar_tabela_unidades_macrostrat,
-    web_disponivel,
 )
 from services.glossario_bilingue import rotulo_idioma
 from services.history_service import agora_iso, gerar_titulo, novo_session_id
@@ -177,10 +176,8 @@ from ui import workstation_layout as ui_workstation
 from ui.pages import dossie as ui_page_dossie
 from utils.i18n import (
     IDIOMA_PADRAO,
-    descricao_perfil,
     perfil_do_rotulo,
     regiao_do_rotulo,
-    rotulo_curto_perfil,
     rotulo_curto_regiao,
     rotulo_perfil,
     rotulo_regiao,
@@ -1915,16 +1912,12 @@ def _renderizar_cartoes_exemplo():
                     width="stretch",
                     icon=":material/description:",
                 ):
-                    _abrir_modal_dossie()
-
-
-@st.dialog("Dossiê de Área", width="large")
-def _abrir_modal_dossie():
-    """Abre o MVP Dossiê de Área (D4/F6) em diálogo amplo."""
-
-    ui_page_dossie.renderizar_pagina_dossie(
-        idioma=st.session_state.get("idioma", IDIOMA_PADRAO)
-    )
+                    # A aba Dossiê é a única instância da página: abrir um
+                    # diálogo com a mesma página duplicava as chaves dos
+                    # widgets (f6_dossie_modo) e derrubava o run. O pedido
+                    # de troca é consumido no run seguinte, antes de st.tabs.
+                    st.session_state["aba_forcar_dossie"] = True
+                    st.rerun()
 
 
 @st.dialog("Evidência", position="right", width="large")
@@ -5594,7 +5587,7 @@ _CHAVES_TODAS_ABAS = (_CHAVES_ABAS,)
 
 _ABAS_ATUAIS = [
     f"{icone} {t(chave)}"
-    for icone, chave in zip(_ICONES_ABAS_F6, _CHAVES_ABAS)
+for icone, chave in zip(_ICONES_ABAS_F6, _CHAVES_ABAS, strict=True)
 ]
 
 
@@ -5619,7 +5612,7 @@ def _sincronizar_aba_com_idioma():
         for idioma in ("pt", "en"):
             rotulos = [
                 f"{icone} {t(chave, idioma)}"
-                for icone, chave in zip(_ICONES_ABAS_F6, chaves)
+                for icone, chave in zip(_ICONES_ABAS_F6, chaves, strict=True)
             ]
 
             if atual in rotulos:
@@ -5657,6 +5650,9 @@ _sincronizar_aba_com_idioma()
 
 if st.session_state.pop("aba_forcar_consulta", False):
     st.session_state["aba_navegacao"] = _ABAS_ATUAIS[0]
+
+if st.session_state.pop("aba_forcar_dossie", False):
+    st.session_state["aba_navegacao"] = _ABAS_ATUAIS[1]
 
 # Entrada do usuário no rodapé da área principal: o botão "Novo Chat"
 # compacto fica ao lado esquerdo do campo de mensagem, na mesma linha.
@@ -5696,12 +5692,9 @@ with st.bottom, st.container(key="rodape_chat"):
             for chave_f in _chaves_fontes_f6:
                 st.session_state[chave_f] = chave_f in alvo
 
-    def _alternar_fonte_popover_f6(chave_f):
-        st.session_state[chave_f] = bool(st.session_state.get(f"f6_pop_{chave_f}"))
-
     with col_presets:
         st.pills(
-            "Presets",
+            t("f6_presets_label"),
             options=list(_presets_f6.keys()),
             selection_mode="single",
             key="f6_presets_rodape",
@@ -5709,23 +5702,23 @@ with st.bottom, st.container(key="rodape_chat"):
             label_visibility="collapsed",
         )
     _grupos_popover_f6 = (
-        ("Geologia", ("local_docs_enabled", "rigeo_enabled", "geossit_enabled", "macrostrat_enabled", "intl_geo_enabled")),
-        ("Mineral", ("geosgb_enabled", "anm_enabled")),
-        ("Hídricos", ("ana_enabled", "siagas_enabled")),
-        ("Literatura", ("openalex_enabled", "web_search_enabled")),
+        (t("f6_grupo_geologia"), ("local_docs_enabled", "rigeo_enabled", "geossit_enabled", "macrostrat_enabled", "intl_geo_enabled")),
+        (t("f6_grupo_mineral"), ("geosgb_enabled", "anm_enabled")),
+        (t("f6_grupo_hidricos"), ("ana_enabled", "siagas_enabled")),
+        (t("f6_grupo_literatura"), ("openalex_enabled", "web_search_enabled")),
     )
     _rotulos_fontes_f6 = {
-        "local_docs_enabled": "Base local (PDF/MD/TXT)",
-        "rigeo_enabled": "SGB / RIGeo",
-        "geosgb_enabled": "GeoSGB (Ocorrências)",
-        "anm_enabled": "ANM / SIGMINE",
-        "ana_enabled": "ANA / HidroWeb",
-        "siagas_enabled": "SIAGAS / RIMAS",
-        "geossit_enabled": "INDE / GEOSSIT",
-        "macrostrat_enabled": "Macrostrat",
-        "openalex_enabled": "OpenAlex",
-        "web_search_enabled": "Busca na web",
-        "intl_geo_enabled": "Serviços internacionais",
+        "local_docs_enabled": t("f6_fonte_local"),
+        "rigeo_enabled": t("f6_fonte_rigeo"),
+        "geosgb_enabled": t("f6_fonte_geosgb"),
+        "anm_enabled": t("f6_fonte_anm"),
+        "ana_enabled": t("f6_fonte_ana"),
+        "siagas_enabled": t("f6_fonte_siagas"),
+        "geossit_enabled": t("f6_fonte_geossit"),
+        "macrostrat_enabled": t("f6_fonte_macrostrat"),
+        "openalex_enabled": t("f6_fonte_openalex"),
+        "web_search_enabled": t("f6_fonte_web"),
+        "intl_geo_enabled": t("f6_fonte_intl"),
     }
     with col_ajustar:
         with st.popover(tf("f6_ajustar_fontes", n=_ativas_f6), icon=":material/tune:", width="stretch"):
@@ -5734,10 +5727,11 @@ with st.bottom, st.container(key="rodape_chat"):
                 for _k in _chaves_grp:
                     st.checkbox(
                         _rotulos_fontes_f6.get(_k, _k),
-                        value=bool(st.session_state.get(_k)),
-                        key=f"f6_pop_{_k}",
-                        on_change=_alternar_fonte_popover_f6,
-                        args=(_k,),
+                        # A própria chave canônica é a chave do widget:
+                        # presets e popover passam a compartilhar o estado,
+                        # sem uma segunda cópia (f6_pop_*) que ficava presa
+                        # no valor da primeira renderização.
+                        key=_k,
                     )
             if st.session_state.get("intl_geo_enabled"):
                 _opcoes_reg = [rotulo_regiao(r) for r in OPCOES_REGIOES_INTERNACIONAIS]

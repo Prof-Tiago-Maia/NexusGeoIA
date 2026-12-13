@@ -313,7 +313,10 @@ class TestTrocaIdiomaPreservaAba(unittest.TestCase):
             "f6_aba_mapa",
             "f6_aba_dados",
         )
-        return [f"{ic} {t(ch, idioma)}" for ic, ch in zip(icones, chaves)]
+        return [
+            f"{ic} {t(ch, idioma)}"
+            for ic, ch in zip(icones, chaves, strict=True)
+        ]
 
     def test_pt_para_en_e_volta_mantem_a_quarta_aba(self):
         at = AppTest.from_file(APP, default_timeout=60).run()

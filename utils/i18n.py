@@ -1300,6 +1300,99 @@ TEXTOS_I18N = {
         "f6_guia": "Guia",
         "f6_subaba_tabelas": "Tabelas",
         "f6_subaba_sondagem": "Sondagem",
+        "f6_grupo_geologia": "Geologia",
+        "f6_grupo_mineral": "Mineral",
+        "f6_grupo_hidricos": "Hídricos",
+        "f6_grupo_literatura": "Literatura",
+        "f6_fonte_local": "Base local (PDF/MD/TXT)",
+        "f6_fonte_rigeo": "SGB / RIGeo",
+        "f6_fonte_geosgb": "GeoSGB (Ocorrências)",
+        "f6_fonte_anm": "ANM / SIGMINE",
+        "f6_fonte_ana": "ANA / HidroWeb",
+        "f6_fonte_siagas": "SIAGAS / RIMAS",
+        "f6_fonte_geossit": "INDE / GEOSSIT",
+        "f6_fonte_macrostrat": "Macrostrat",
+        "f6_fonte_openalex": "OpenAlex",
+        "f6_fonte_web": "Busca na web",
+        "f6_fonte_intl": "Serviços internacionais",
+        "f6_presets_label": "Presets",
+        "f6_dossie_entrada": "Entrada",
+        "f6_dossie_modo_coordenada": "Coordenada",
+        "f6_dossie_modo_cim": "Folha CIM",
+        "f6_dossie_lat": "Latitude",
+        "f6_dossie_lon": "Longitude",
+        "f6_dossie_raio": "Raio (km)",
+        "f6_dossie_folha": "Folha CIM",
+        "f6_dossie_plano_titulo": "Plano · 10 passos",
+        "f6_dossie_executando": "Executando plano fixo do dossiê...",
+        "f6_dossie_concluido": "Dossiê concluído",
+        "f6_dossie_falhou": "Falha ao gerar dossiê",
+        "f6_dossie_erro_geral": "Falha ao gerar dossiê.",
+        "f6_dossie_metric_area": "Área (km²)",
+        "f6_dossie_metric_folha": "Folha CIM",
+        "f6_dossie_metric_passos": "Passos executados",
+        "f6_dossie_metric_lacunas": "Lacunas",
+        "f6_dossie_metric_nao_avaliados": "Passos não avaliados",
+        "f6_dossie_baixar_md": "Baixar .md",
+        "f6_dossie_baixar_geojson": "Baixar .geojson",
+        "f6_dossie_baixar_jsonl": "Baixar registro.jsonl",
+        "f6_dossie_teto_info": "Plano fixo · ≈ {area} km² · dentro do teto ({teto} km²)",
+        "dossie_erro_area_invalida": "Área inválida ou nula.",
+        "dossie_erro_teto_area": (
+            "Área solicitada ({area:,.1f} km²) excede o teto de uma folha "
+            "1:250.000 ({teto:,.0f} km²). Reduza o raio ou escolha uma folha "
+            "de maior detalhe."
+        ),
+        "dossie_erro_escala_invalida": "Escala inválida: {escala}.",
+        "dossie_erro_teto_escala": (
+            "A folha {escala} é mais generalizada que o teto {teto}; "
+            "escolha uma folha de maior detalhe."
+        ),
+        "dossie_erro_resolver": "Não foi possível resolver a área informada: {erro}",
+        "dossie_lacuna_nao_avaliado": (
+            "- O passo `{passo}` não foi avaliado nesta versão; ausência de "
+            "avaliação não é evidência de ausência geológica."
+        ),
+        "dossie_lacuna_vazio": (
+            "- A fonte `{passo}` foi consultada e não retornou registros nesta "
+            "data ({data}); ausência de registro não implica inexistência "
+            "geológica."
+        ),
+        "dossie_lacuna_falha": (
+            "- A fonte `{passo}` falhou ou excedeu o prazo ({detalhe}) em {data}."
+        ),
+        "dossie_todas_fontes_ok": (
+            "Todas as fontes previstas no plano fixo retornaram registros nesta data."
+        ),
+        "dossie_secao_area": "Área",
+        "dossie_secao_geologia": "Geologia",
+        "dossie_secao_recursos_minerais": "Recursos minerais",
+        "dossie_secao_hidricos": "Hídricos",
+        "dossie_secao_documentos": "Documentos",
+        "dossie_secao_lacunas": "Lacunas",
+        "dossie_secao_nao_avaliada": "Não avaliado nesta versão (passos: {passos}).",
+        "dossie_area_linha": (
+            "Ponto WGS84 ({lat:.4f}, {lon:.4f}), raio {raio} km "
+            "(≈ {area} km²), folha CIM `{folha}`."
+        ),
+        "dossie_sem_unidade": (
+            "Nenhuma unidade litoestratigráfica retornada para o ponto na "
+            "escala consultada."
+        ),
+        "dossie_ocorrencias_vazio": (
+            "A consulta ao GeoSGB foi concluída e não retornou ocorrências "
+            "minerais nesta janela."
+        ),
+        "dossie_ocorrencias_falha": (
+            "Não foi possível consultar as ocorrências minerais no GeoSGB "
+            "({detalhe}). A ausência de registros abaixo não é evidência de "
+            "ausência."
+        ),
+        "dossie_md_titulo": "Dossiê de Área — {titulo}",
+        "dossie_md_gerado": "Gerado em: {data}",
+        "dossie_md_area": "Área estimada: {area} km²",
+        "dossie_md_folha": "Folha CIM: {folha}",
+        "dossie_md_escala": "Escala do mapa: {escala}",
         "governanca_motivo": "Motivo objetivo: {motivo}",
         "governanca_sem_afirmacoes": (
             "A resposta não trouxe afirmações estruturadas; o veredito "
@@ -2849,6 +2942,98 @@ TEXTOS_I18N = {
         "f6_guia": "Guide",
         "f6_subaba_tabelas": "Tables",
         "f6_subaba_sondagem": "Drilling",
+        "f6_grupo_geologia": "Geology",
+        "f6_grupo_mineral": "Mineral",
+        "f6_grupo_hidricos": "Water",
+        "f6_grupo_literatura": "Literature",
+        "f6_fonte_local": "Local base (PDF/MD/TXT)",
+        "f6_fonte_rigeo": "SGB / RIGeo",
+        "f6_fonte_geosgb": "GeoSGB (occurrences)",
+        "f6_fonte_anm": "ANM / SIGMINE",
+        "f6_fonte_ana": "ANA / HidroWeb",
+        "f6_fonte_siagas": "SIAGAS / RIMAS",
+        "f6_fonte_geossit": "INDE / GEOSSIT",
+        "f6_fonte_macrostrat": "Macrostrat",
+        "f6_fonte_openalex": "OpenAlex",
+        "f6_fonte_web": "Web search",
+        "f6_fonte_intl": "International surveys",
+        "f6_presets_label": "Presets",
+        "f6_dossie_entrada": "Input",
+        "f6_dossie_modo_coordenada": "Coordinate",
+        "f6_dossie_modo_cim": "CIM sheet",
+        "f6_dossie_lat": "Latitude",
+        "f6_dossie_lon": "Longitude",
+        "f6_dossie_raio": "Radius (km)",
+        "f6_dossie_folha": "CIM sheet",
+        "f6_dossie_plano_titulo": "Plan · 10 steps",
+        "f6_dossie_executando": "Running the fixed dossier plan...",
+        "f6_dossie_concluido": "Dossier complete",
+        "f6_dossie_falhou": "Dossier generation failed",
+        "f6_dossie_erro_geral": "Failed to generate the dossier.",
+        "f6_dossie_metric_area": "Area (km²)",
+        "f6_dossie_metric_folha": "CIM sheet",
+        "f6_dossie_metric_passos": "Steps executed",
+        "f6_dossie_metric_lacunas": "Gaps",
+        "f6_dossie_metric_nao_avaliados": "Steps not assessed",
+        "f6_dossie_baixar_md": "Download .md",
+        "f6_dossie_baixar_geojson": "Download .geojson",
+        "f6_dossie_baixar_jsonl": "Download record.jsonl",
+        "f6_dossie_teto_info": "Fixed plan · ≈ {area} km² · within the ceiling ({teto} km²)",
+        "dossie_erro_area_invalida": "Invalid or null area.",
+        "dossie_erro_teto_area": (
+            "Requested area ({area:,.1f} km²) exceeds the 1:250,000 sheet "
+            "ceiling ({teto:,.0f} km²). Reduce the radius or choose a more "
+            "detailed sheet."
+        ),
+        "dossie_erro_escala_invalida": "Invalid scale: {escala}.",
+        "dossie_erro_teto_escala": (
+            "Sheet {escala} is more generalized than the {teto} ceiling; "
+            "choose a more detailed sheet."
+        ),
+        "dossie_erro_resolver": "Could not resolve the given area: {erro}",
+        "dossie_lacuna_nao_avaliado": (
+            "- Step `{passo}` was not assessed in this version; lack of "
+            "assessment is not evidence of geological absence."
+        ),
+        "dossie_lacuna_vazio": (
+            "- Source `{passo}` was queried and returned no records on this "
+            "date ({data}); absence of records does not imply geological "
+            "absence."
+        ),
+        "dossie_lacuna_falha": (
+            "- Source `{passo}` failed or timed out ({detalhe}) on {data}."
+        ),
+        "dossie_todas_fontes_ok": (
+            "All sources in the fixed plan returned records on this date."
+        ),
+        "dossie_secao_area": "Area",
+        "dossie_secao_geologia": "Geology",
+        "dossie_secao_recursos_minerais": "Mineral resources",
+        "dossie_secao_hidricos": "Water resources",
+        "dossie_secao_documentos": "Documents",
+        "dossie_secao_lacunas": "Gaps",
+        "dossie_secao_nao_avaliada": "Not assessed in this version (steps: {passos}).",
+        "dossie_area_linha": (
+            "WGS84 point ({lat:.4f}, {lon:.4f}), radius {raio} km "
+            "(≈ {area} km²), CIM sheet `{folha}`."
+        ),
+        "dossie_sem_unidade": (
+            "No lithostratigraphic unit returned for the point at the queried "
+            "scale."
+        ),
+        "dossie_ocorrencias_vazio": (
+            "The GeoSGB query completed and returned no mineral occurrences "
+            "in this window."
+        ),
+        "dossie_ocorrencias_falha": (
+            "Could not query mineral occurrences at GeoSGB ({detalhe}). The "
+            "lack of records below is not evidence of absence."
+        ),
+        "dossie_md_titulo": "Area Dossier — {titulo}",
+        "dossie_md_gerado": "Generated at: {data}",
+        "dossie_md_area": "Estimated area: {area} km²",
+        "dossie_md_folha": "CIM sheet: {folha}",
+        "dossie_md_escala": "Map scale: {escala}",
         "governanca_motivo": "Objective reason: {motivo}",
         "governanca_sem_afirmacoes": (
             "The answer brought no structured claims; the verdict "

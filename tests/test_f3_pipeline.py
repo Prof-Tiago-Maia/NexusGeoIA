@@ -2,7 +2,6 @@
 
 import ast
 import pathlib
-import sys
 import unittest
 
 from core.pipeline import (

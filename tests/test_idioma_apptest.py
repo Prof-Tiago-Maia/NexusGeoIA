@@ -78,7 +78,6 @@ class TestSeletorBilingue(unittest.TestCase):
 
         subtitulos = " ".join(item.value for item in at.subheader)
         markdown = " ".join(item.value for item in at.markdown)
-        captions = " ".join(item.value for item in at.caption)
 
         self.assertIn("Base de documentos", subtitulos)
         self.assertIn("O que você quer investigar?", markdown)
@@ -97,7 +96,6 @@ class TestSeletorBilingue(unittest.TestCase):
 
         subtitulos = " ".join(item.value for item in at.subheader)
         markdown = " ".join(item.value for item in at.markdown)
-        captions = " ".join(item.value for item in at.caption)
 
         self.assertIn("Document Base (Upload)", subtitulos)
         expanders = " ".join(item.label for item in at.expander)
@@ -113,6 +111,17 @@ class TestSeletorBilingue(unittest.TestCase):
             "New conversation",
         )
 
+        # Os rótulos das fontes no popover "Ajustar" também acompanham o
+        # idioma (cobertura perdida quando os toggles da barra lateral saíram).
+        self.assertEqual(
+            at.checkbox(key="local_docs_enabled").label,
+            "Local base (PDF/MD/TXT)",
+        )
+        self.assertEqual(
+            at.checkbox(key="web_search_enabled").label,
+            "Web search",
+        )
+
     def test_volta_para_portugues(self):
         at = AppTest.from_file(APP, default_timeout=30).run()
         at.button(key="idioma_en").click().run()
@@ -121,11 +130,14 @@ class TestSeletorBilingue(unittest.TestCase):
         self.assertFalse(at.exception)
         self.assertEqual(at.session_state["idioma"], "pt")
 
-        subtitulos = " ".join(item.value for item in at.subheader)
         markdown = " ".join(item.value for item in at.markdown)
 
         self.assertIn("O que você quer investigar?", markdown)
         self.assertIn("Gerar dossiê", markdown)
+        self.assertEqual(
+            at.checkbox(key="local_docs_enabled").label,
+            "Base local (PDF/MD/TXT)",
+        )
 
     def test_regioes_em_ingles_chegam_canonicas_ao_backend(self):
         capturado = {}
@@ -155,7 +167,7 @@ class TestSeletorBilingue(unittest.TestCase):
         ):
             at = AppTest.from_file(APP, default_timeout=40).run()
             at.button(key="idioma_en").click().run()
-            at.checkbox(key="f6_pop_intl_geo_enabled").set_value(True).run()
+            at.checkbox(key="intl_geo_enabled").set_value(True).run()
 
             seletor = at.multiselect(key="intl_geo_regioes")
 

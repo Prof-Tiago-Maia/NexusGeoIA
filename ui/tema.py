@@ -10,7 +10,7 @@ from __future__ import annotations
 import html
 import re
 
-from utils.i18n import t, tf
+from utils.i18n import t
 
 
 COR_FUNDO = "#0E1117"
@@ -62,46 +62,6 @@ def extrair_marcadores_citados(texto_md):
         if norm not in vistos:
             vistos.append(norm)
     return vistos
-
-
-def html_cabecalho_veredito(resumo_gov, telemetria_fontes=None, duracao_s=None, idioma=None):
-    """Gera o HTML do cabeçalho de resposta com veredito grande e contagens."""
-
-    veredito = str((resumo_gov or {}).get("veredito") or "HOLD").upper()
-    cor = _COR_VEREDITO.get(veredito, COR_INFERRED)
-    obs = int((resumo_gov or {}).get("observed") or 0)
-    inf = int((resumo_gov or {}).get("inferred") or 0)
-    der = int((resumo_gov or {}).get("derived") or 0)
-
-    fontes = telemetria_fontes if isinstance(telemetria_fontes, list) else []
-    total_f = len(fontes)
-    ok_f = sum(
-        1 for f in fontes
-        if isinstance(f, dict) and str(f.get("estado") or "").lower() in ("ok", "cache", "vazio")
-    )
-    meta_partes = []
-    if total_f:
-        meta_partes.append(tf("f6_fontes_responderam", idioma, ok=ok_f, total=total_f))
-    if duracao_s is not None:
-        meta_partes.append(f"{float(duracao_s):.1f} s")
-    meta_txt = html.escape(" · ".join(meta_partes))
-
-    return (
-        f'<div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;'
-        f'padding:12px 16px;border-radius:8px;background:{COR_SUPERFICIE};'
-        f'border:1px solid {COR_BORDA};margin-bottom:8px;">'
-        f'<span style="font-size:18px;font-weight:700;padding:4px 12px;'
-        f'border-radius:8px;border:1px solid {cor};color:{cor};'
-        f'background:rgba(255,255,255,0.03);">{html.escape(veredito)}</span>'
-        f'<div style="display:flex;flex-direction:column;gap:4px;">'
-        f'<div style="display:flex;gap:12px;flex-wrap:wrap;font-size:13px;font-weight:600;">'
-        f'<span style="color:{COR_OBSERVED};">{obs} OBSERVED</span>'
-        f'<span style="color:{COR_DERIVED};">{der} DERIVED</span>'
-        f'<span style="color:{COR_INFERRED};">{inf} INFERRED</span>'
-        f'</div>'
-        f'<div style="font-size:13px;color:{COR_TEXTO_SUAVE};">{meta_txt}</div>'
-        f'</div></div>'
-    )
 
 
 def html_faixa_status_fontes(telemetria_fontes, idioma=None):
