@@ -671,7 +671,7 @@ O banco principal é criado automaticamente na primeira execução.
 | `OLLAMA_MODEL` | `qwen3:4b` (padrão até a v3; `nexusgeo-qwen3-4b-v2-q4` selecionável) | Modelo padrão quando não há `config_local.json` |
 | `OLLAMA_NUM_CTX` | `32000` | Janela de contexto do caminho de síntese |
 | `OLLAMA_NUM_CTX_CURTO` | `4096` | Janela curta para classificação/extração |
-| `OLLAMA_NUM_PREDICT` | `2048` | Máximo de tokens gerados na síntese |
+| `OLLAMA_NUM_PREDICT` | `4096` | Máximo de tokens gerados na síntese |
 | `OLLAMA_KEEP_ALIVE` | `-1` | Mantém o LLM principal carregado entre perguntas |
 | `OLLAMA_KEEP_ALIVE_AUXILIAR` | `5m` | Libera embeddings/visão/verificador depois de 5 min |
 | `OLLAMA_MAX_LOADED_MODELS` | `2` | Teto de modelos carregados no servidor iniciado pelo app |

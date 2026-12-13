@@ -1319,8 +1319,10 @@ def gerar_resposta(
         conteudo = (
             f"PERGUNTA:\n{pergunta}\n\n"
             f"{ABERTURA_DADOS}\n{contexto}\n{FECHAMENTO_DADOS}\n\n"
-            "Responda com base nos dados consultados e cite as "
-            "fontes conforme as regras do sistema."
+            "Responda diretamente no idioma solicitado, com objetividade "
+            "e concisão, sem rascunho, meta-raciocínio ou texto em inglês "
+            "antes da resposta final. Baseie-se nos dados consultados e "
+            "cite as fontes conforme as regras do sistema."
         )
     else:
         conteudo = pergunta

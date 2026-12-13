@@ -669,7 +669,7 @@ The main database is created automatically on first run.
 | `OLLAMA_MODEL` | `qwen3:4b` (default until v3; `nexusgeo-qwen3-4b-v2-q4` selectable) | Default model when there is no `config_local.json` |
 | `OLLAMA_NUM_CTX` | `32000` | Context window for the synthesis path |
 | `OLLAMA_NUM_CTX_CURTO` | `4096` | Short window for classification/extraction |
-| `OLLAMA_NUM_PREDICT` | `2048` | Maximum generated tokens in synthesis |
+| `OLLAMA_NUM_PREDICT` | `4096` | Maximum generated tokens in synthesis |
 | `OLLAMA_KEEP_ALIVE` | `-1` | Keeps the main LLM loaded between questions |
 | `OLLAMA_KEEP_ALIVE_AUXILIAR` | `5m` | Releases embeddings/vision/verifier after 5 min |
 | `OLLAMA_MAX_LOADED_MODELS` | `2` | Loaded-model ceiling for the server started by the app |

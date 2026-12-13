@@ -378,13 +378,11 @@ OLLAMA_NUM_CTX_CURTO = int(
 
 # Orçamento de tokens para a geração completa do Ollama (num_predict).
 #
-# A partir da F1 o padrão era 4096: o thinking fica desligado na síntese e
-# o orçamento anterior (16384) só aumentava a latência e o risco de o
-# modelo divagar. A medição de 2026-12-13 mostrou que o qwen3:4b base
-# escreve respostas longas e chega ao teto em perguntas de síntese
-# (30 s de geração no p06/p07); 2048 cobre um parecer normal e corta a
-# cauda. Quem precisar de respostas longas sobe OLLAMA_NUM_PREDICT.
-OLLAMA_NUM_PREDICT_PADRAO = 2048
+# Mantido em 4096 como rede de segurança: a medição de 2026-12-13 com
+# qwen3:4b mostrou que 2048 truncava 5/10 perguntas de síntese
+# (done_reason=length). O controle de tamanho passa pela instrução de
+# objetividade e ausência de rascunho prévio na síntese.
+OLLAMA_NUM_PREDICT_PADRAO = 4096
 
 # Orçamento de tokens para o contexto de evidências enviado ao modelo.
 #

@@ -750,7 +750,7 @@ não elimina a amostragem do próprio modelo.
   decompostas.
 - **Contexto do LLM é finito** (`OLLAMA_NUM_CTX`, padrão 32000 no caminho de
   síntese; `OLLAMA_NUM_CTX_CURTO`, padrão 4096 em classificação/extração;
-  `OLLAMA_NUM_PREDICT`, padrão 2048 na síntese); conversas longas são truncadas.
+  `OLLAMA_NUM_PREDICT`, padrão 4096 na síntese); conversas longas são truncadas.
 - **A auditoria é qualitativa**: não há métrica estatística de concordância
   entre famílias neste protocolo. Quando o estudo exigir, aplicar
   delineamento próprio de avaliação interavaliadores.
