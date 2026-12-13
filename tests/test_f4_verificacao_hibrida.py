@@ -77,6 +77,85 @@ class TestF4VerificacaoEHibrida(unittest.TestCase):
         self.assertEqual(res["governanca"].veredito, "HOLD")
         self.assertEqual(res["governanca"].motivo_codigo, "divergencia_factual")
 
+    def test_separador_de_milhar_pt_nao_gera_falso_positivo(self):
+        """Regressão: 1.250 m e 1250 m são o mesmo valor."""
+
+        catalogo = [
+            {
+                "evidence_id": "E-SGB-1",
+                "titulo": "Boletim de sondagem",
+                "resumo": "Profundidade final de 1250 m na folha SA.20-Z-D-III.",
+            }
+        ]
+        res = verificar_conteudo_deterministico(
+            [
+                {
+                    "texto": "Profundidade final de 1.250 m na folha SA.20-Z-D-III [E-SGB-1].",
+                    "classificacao": "OBSERVED",
+                    "evidence_id": "E-SGB-1",
+                }
+            ],
+            catalogo,
+        )
+
+        self.assertTrue(res["conforme"], res["divergencias"])
+        self.assertEqual(res["divergencias"], [])
+
+    def test_milhar_nao_esconde_divergencia_real(self):
+        catalogo = [
+            {
+                "evidence_id": "E-SGB-1",
+                "titulo": "Boletim de sondagem",
+                "resumo": "Profundidade final de 1250 m.",
+            }
+        ]
+        res = verificar_conteudo_deterministico(
+            [
+                {
+                    "texto": "Profundidade final de 2.500 m [E-SGB-1].",
+                    "classificacao": "OBSERVED",
+                    "evidence_id": "E-SGB-1",
+                }
+            ],
+            catalogo,
+        )
+
+        self.assertFalse(res["conforme"])
+        self.assertEqual(res["divergencias"][0]["valor"], "2.500 m")
+
+    def test_multiplos_marcadores_verificam_todas_as_evidencias(self):
+        """O número pode vir da segunda fonte citada na mesma frase."""
+
+        catalogo = [
+            {"evidence_id": "E-SGB-1", "titulo": "Unidade", "resumo": "Afloramento de gnaisse."},
+            {"evidence_id": "E-ANA-2", "titulo": "Base", "resumo": "Escala 1:250.000 na área."},
+        ]
+
+        ok = verificar_conteudo_deterministico(
+            [
+                {
+                    "texto": "Escala 1:250.000 na área [E-SGB-1] [E-ANA-2].",
+                    "classificacao": "OBSERVED",
+                    "evidence_id": "E-SGB-1",
+                }
+            ],
+            catalogo,
+        )
+        self.assertTrue(ok["conforme"], ok["divergencias"])
+
+        divergente = verificar_conteudo_deterministico(
+            [
+                {
+                    "texto": "Escala 1:100.000 na área [E-SGB-1] [E-ANA-2].",
+                    "classificacao": "OBSERVED",
+                    "evidence_id": "E-SGB-1",
+                }
+            ],
+            catalogo,
+        )
+        self.assertFalse(divergente["conforme"])
+        self.assertEqual(divergente["divergencias"][0]["valor"], "1:100.000")
+
     def test_fusao_rrf_prioriza_itens_consistentes_em_multiplos_rankings(self):
         r1 = {0: 5.0, 1: 4.0, 2: 1.0}
         r2 = {2: 10.0, 1: 9.0, 3: 1.0}

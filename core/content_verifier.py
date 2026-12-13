@@ -1,8 +1,15 @@
 """Verificador determinístico de conteúdo contra evidências (F4).
 
-Compara afirmações ``OBSERVED`` com o registro correspondente do catálogo
-de evidências verificando números com unidades, códigos CIM e códigos
+Compara afirmações `OBSERVED` com o registro correspondente do catálogo de
+evidências verificando números com unidades, escalas, códigos CIM e códigos
 técnicos/processos. Não depende de LLM nem de rede.
+
+Duas regras evitam falso positivo (rebaixar PASS legítimo para HOLD):
+
+1. separador de milhar não é decodificado como decimal: `1.250 m` e
+   `1250 m` são equivalentes (variantes comparadas contra o texto normal);
+2. uma frase que cita vários `[E-...]` é verificada contra **todos** os ids
+   citados, não apenas contra o primeiro — o número pode vir da segunda fonte.
 """
 
 from __future__ import annotations
@@ -23,6 +30,10 @@ _RE_CIM = re.compile(
 _RE_PROCESSO_OU_CODIGO = re.compile(
     r"\b(?:\d{5,}(?:[./-]\d+)+|\d{6,})\b"
 )
+# Ponto usado como separador de milhar: seguido por exatamente três dígitos e
+# depois um não dígito (ou o fim). "12.5" e "1.250,5" não são afetados.
+_RE_MILHAR = re.compile(r"(?<=\d)\.(?=\d{3}(?=\D|$))")
+_RE_MARCADOR = re.compile(r"\[([Ee]-[A-Za-z0-9_-]+)\]")
 
 
 def _normalizar(texto):
@@ -40,6 +51,19 @@ def _normalizar_numero_unidade(valor, unidade):
 
     num = str(valor).replace(",", ".")
     return f"{num} {unidade.lower()}"
+
+
+def _variantes(valor):
+    """Formas equivalentes de um valor: original e sem separador de milhar."""
+
+    texto = str(valor)
+    variantes = {texto}
+    sem_milhar = _RE_MILHAR.sub("", texto)
+
+    if sem_milhar != texto:
+        variantes.add(sem_milhar)
+
+    return variantes
 
 
 def extrair_entidades_verificaveis(texto):
@@ -77,12 +101,14 @@ def _texto_do_item_catalogo(item):
         "trecho",
         "texto",
         "detalhe",
+        "legenda",
         "autores",
         "ano",
         "fonte",
         "identificador",
         "processo",
         "codigo",
+        "localizador",
     ):
         valor = item.get(chave)
         if valor:
@@ -90,8 +116,78 @@ def _texto_do_item_catalogo(item):
     return " ".join(partes)
 
 
-def verificar_afirmacao_contra_evidencia(afirmacao, item_catalogo):
-    """Verifica se entidades numéricas/códigos da afirmação existem na evidência."""
+def _textos_de_evidencia(itens):
+    """Texto normalizado das evidências e a variante sem milhar."""
+
+    bruto = " ".join(
+        _texto_do_item_catalogo(item)
+        for item in (itens or ())
+        if isinstance(item, dict)
+    )
+    normalizado = _normalizar(bruto).replace(",", ".")
+
+    return (normalizado, _RE_MILHAR.sub("", normalizado))
+
+
+def _divergente(valor, entidades_ev, textos_ev):
+    """True quando nenhuma variante do valor aparece na evidência."""
+
+    variantes = _variantes(valor)
+
+    if variantes & {str(item) for item in entidades_ev}:
+        return False
+
+    for variante in variantes:
+        for texto in textos_ev:
+            if variante in texto:
+                return False
+
+    return True
+
+
+def _ids_citados(afirmacao, eid):
+    """Ids de evidência citados pela afirmação (marcadores + vínculo)."""
+
+    texto = (
+        afirmacao.texto
+        if hasattr(afirmacao, "texto")
+        else str((afirmacao or {}).get("texto") or "")
+    )
+    ids = []
+
+    for bruto in _RE_MARCADOR.findall(texto):
+        norm = f"E-{bruto[2:]}" if bruto[:2].lower() == "e-" else bruto
+
+        if norm not in ids:
+            ids.append(norm)
+
+    if eid and eid not in ids:
+        ids.append(eid)
+
+    return ids
+
+
+def verificar_afirmacao_contra_evidencia(
+    afirmacao,
+    item_catalogo=None,
+    *,
+    itens_catalogo=None,
+):
+    """Verifica se entidades numéricas/códigos da afirmação existem na evidência.
+
+    `itens_catalogo` aceita todas as evidências citadas pela afirmação; a
+    checagem usa a união delas para não acusar divergência quando o dado veio
+    da segunda citação.
+    """
+
+    if itens_catalogo is not None:
+        itens = [item for item in itens_catalogo if isinstance(item, dict)]
+    elif isinstance(item_catalogo, list):
+        itens = [item for item in item_catalogo if isinstance(item, dict)]
+    elif item_catalogo:
+        itens = [item_catalogo]
+    else:
+        itens = []
 
     texto_af = (
         afirmacao.texto
@@ -103,19 +199,18 @@ def verificar_afirmacao_contra_evidencia(afirmacao, item_catalogo):
         if hasattr(afirmacao, "evidence_id")
         else (afirmacao or {}).get("evidence_id")
     )
-    texto_ev = _texto_do_item_catalogo(item_catalogo)
 
-    if not texto_af or not texto_ev:
+    textos_ev = _textos_de_evidencia(itens)
+
+    if not texto_af or not any(textos_ev):
         return []
 
     ent_af = extrair_entidades_verificaveis(texto_af)
-    ent_ev = extrair_entidades_verificaveis(texto_ev)
-    ev_norm = _normalizar(texto_ev).replace(",", ".")
-
+    ent_ev = extrair_entidades_verificaveis(" ".join(textos_ev))
     divergencias = []
 
     for med in ent_af["medidas"]:
-        if med not in ent_ev["medidas"] and med not in ev_norm:
+        if _divergente(med, ent_ev["medidas"], textos_ev):
             divergencias.append({
                 "evidence_id": eid,
                 "tipo": "medida",
@@ -123,7 +218,7 @@ def verificar_afirmacao_contra_evidencia(afirmacao, item_catalogo):
             })
 
     for esc in ent_af["escalas"]:
-        if esc not in ent_ev["escalas"] and esc not in ev_norm:
+        if _divergente(esc, ent_ev["escalas"], textos_ev):
             divergencias.append({
                 "evidence_id": eid,
                 "tipo": "escala",
@@ -131,7 +226,13 @@ def verificar_afirmacao_contra_evidencia(afirmacao, item_catalogo):
             })
 
     for cim in ent_af["cims"]:
-        if cim not in ent_ev["cims"] and cim.lower() not in ev_norm:
+        variantes = {cim, cim.lower()}
+
+        if not any(
+            variante in texto
+            for variante in variantes
+            for texto in textos_ev
+        ) and not (variantes & {str(item) for item in ent_ev["cims"]}):
             divergencias.append({
                 "evidence_id": eid,
                 "tipo": "cim",
@@ -139,7 +240,7 @@ def verificar_afirmacao_contra_evidencia(afirmacao, item_catalogo):
             })
 
     for cod in ent_af["codigos"]:
-        if cod not in ent_ev["codigos"] and cod not in ev_norm:
+        if _divergente(cod, ent_ev["codigos"], textos_ev):
             divergencias.append({
                 "evidence_id": eid,
                 "tipo": "codigo",
@@ -172,12 +273,25 @@ def verificar_conteudo_deterministico(afirmacoes, catalogo_evidencias):
             if hasattr(afirmacao, "evidence_id")
             else (afirmacao or {}).get("evidence_id")
         )
+
         if classificacao != "OBSERVED" or not eid or eid not in por_id:
+            continue
+
+        itens = [
+            por_id[ident]
+            for ident in _ids_citados(afirmacao, eid)
+            if ident in por_id
+        ]
+
+        if not itens:
             continue
 
         verificados += 1
         divergencias.extend(
-            verificar_afirmacao_contra_evidencia(afirmacao, por_id[eid])
+            verificar_afirmacao_contra_evidencia(
+                afirmacao,
+                itens_catalogo=itens,
+            )
         )
 
     return {
