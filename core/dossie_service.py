@@ -5,9 +5,11 @@ respeitando o teto de uma folha 1:250.000, produzindo 6 seções fixas
 (incluindo Lacunas escrita por código) e exportações sanitizadas
 (.md, .geojson, .jsonl).
 
-Honestidade do artefato: passos ainda não implementados são registrados como
-`nao_executado` e a seção correspondente diz "não avaliado nesta versão".
-Nunca se afirma que uma fonte "não retornou registros" sem tê-la consultado.
+Honestidade do artefato: os passos 1–8 consultam fontes reais. Quando falta o
+insumo de um passo (município ou substância não identificados nas ocorrências,
+por exemplo), ele é registrado como `nao_executado` **com o motivo** e a seção
+diz por que não foi avaliado. Nunca se afirma que uma fonte "não retornou
+registros" sem tê-la consultado.
 """
 
 from __future__ import annotations
@@ -15,6 +17,7 @@ from __future__ import annotations
 import json
 import math
 import time
+from collections import Counter
 from datetime import datetime, timezone
 
 from adapters.spatial_cim import resolver_consulta_espacial
@@ -155,7 +158,14 @@ def montar_secao_lacunas(status_passos, data_iso=None, idioma=None):
         nome = str(passo.get("passo") or "")
 
         if estado == ESTADO_NAO_EXECUTADO:
-            linhas.append(tf("dossie_lacuna_nao_avaliado", idioma, passo=nome))
+            linhas.append(
+                tf(
+                    "dossie_lacuna_nao_avaliado",
+                    idioma,
+                    passo=nome,
+                    motivo=str(passo.get("detalhe") or "sem insumo"),
+                )
+            )
         elif estado == "vazio":
             linhas.append(
                 tf("dossie_lacuna_vazio", idioma, passo=nome, data=data_ref)
@@ -246,6 +256,279 @@ def _texto_ocorrencias(estado, registros, aviso, idioma):
     return "\n".join(linhas)
 
 
+def _distancia_km(lat1, lon1, lat2, lon2):
+    """Distância em km entre dois pontos (haversine, raio médio da Terra)."""
+
+    raio_terra = 6371.0088
+    rad = math.radians
+    dlat = rad(lat2 - lat1)
+    dlon = rad(lon2 - lon1)
+    a = (
+        math.sin(dlat / 2) ** 2
+        + math.cos(rad(lat1)) * math.cos(rad(lat2)) * math.sin(dlon / 2) ** 2
+    )
+
+    return 2 * raio_terra * math.asin(math.sqrt(a))
+
+
+def _coordenadas_do_registro(registro):
+    """Lat/lon de um registro, aceitando os dois pares de nomes do projeto."""
+
+    if not isinstance(registro, dict):
+        return None, None
+
+    lat = registro.get("lat", registro.get("latitude"))
+    lon = registro.get("lon", registro.get("longitude"))
+
+    try:
+        return float(lat), float(lon)
+    except (TypeError, ValueError):
+        return None, None
+
+
+def filtrar_por_raio(registros, lat, lon, raio_km):
+    """Mantém só os registros com coordenada dentro do raio do dossiê."""
+
+    dentro = []
+
+    for registro in registros or ():
+        lat_r, lon_r = _coordenadas_do_registro(registro)
+
+        if lat_r is None or lon_r is None:
+            continue
+
+        if _distancia_km(lat, lon, lat_r, lon_r) <= raio_km:
+            dentro.append(registro)
+
+    return dentro
+
+
+def _localidade_das_ocorrencias(registros):
+    """Município/UF dominantes nas ocorrências do entorno.
+
+    A camada de ocorrências do SGB é a única fonte espacial do dossiê que
+    publica município; sem ela não há como consultar ANM/ANA/SIAGAS, que
+    filtram por município ou substância.
+    """
+
+    contagem = Counter(
+        (
+            str(registro.get("municipio") or "").strip(),
+            str(registro.get("uf") or "").strip(),
+        )
+        for registro in registros or ()
+        if registro.get("municipio")
+    )
+
+    if not contagem:
+        return "", ""
+
+    (municipio, uf), _ = contagem.most_common(1)[0]
+
+    return municipio, uf
+
+
+def _substancias_das_ocorrencias(registros, limite=3):
+    """Substâncias citadas nas ocorrências, na ordem em que aparecem."""
+
+    vistas = []
+
+    for registro in registros or ():
+        substancia = str(registro.get("substancia") or "").strip()
+
+        if substancia and substancia not in vistas:
+            vistas.append(substancia)
+
+        if len(vistas) >= limite:
+            break
+
+    return vistas
+
+
+def _estado_da_fonte(resposta):
+    """Classifica a resposta de um conector como ok/cache/vazio/falha."""
+
+    registros = (resposta or {}).get("registros") or []
+
+    if (resposta or {}).get("cache"):
+        return "cache", registros
+
+    if registros:
+        return "ok", registros
+
+    if (resposta or {}).get("aviso"):
+        return "falha", registros
+
+    return "vazio", registros
+
+
+def _bloco_fonte(
+    chave,
+    estado,
+    registros,
+    aviso,
+    idioma,
+    formatar,
+    vazio="dossie_fonte_vazio",
+):
+    """Um bloco de seção: título, linhas e o motivo quando não há dado."""
+
+    titulo = t("dossie_fonte_" + chave, idioma)
+
+    if estado == ESTADO_NAO_EXECUTADO:
+        return tf(
+            "dossie_fonte_nao_avaliada",
+            idioma,
+            fonte=titulo,
+            motivo=aviso or "",
+        )
+
+    if estado == "falha":
+        return tf("dossie_fonte_falha", idioma, fonte=titulo, detalhe=aviso or "?")
+
+    if estado == "vazio":
+        return tf(vazio, idioma, fonte=titulo)
+
+    linhas = "\n".join(formatar(registro) for registro in registros)
+
+    if not linhas:
+        return tf(vazio, idioma, fonte=titulo)
+
+    return "**" + titulo + "**\n" + linhas
+
+
+def _linha_anm(registro):
+    """Linha de um processo minerário do SIGMINE."""
+
+    partes = [
+        str(registro.get("substancia") or "—"),
+        str(registro.get("fase") or "—"),
+    ]
+
+    if registro.get("area_ha") is not None:
+        partes.append(f"{registro['area_ha']} ha")
+
+    if registro.get("titular"):
+        partes.append(str(registro["titular"]))
+
+    return "- **{processo}** — {partes}".format(
+        processo=registro.get("processo") or "—",
+        partes=" · ".join(partes),
+    )
+
+
+def _linha_ana(registro):
+    """Linha de uma estação hidrometeorológica da ANA."""
+
+    local = "/".join(
+        parte
+        for parte in (registro.get("municipio"), registro.get("uf"))
+        if parte
+    )
+    detalhe = " · ".join(
+        parte
+        for parte in (registro.get("tipo"), registro.get("rio"))
+        if parte
+    )
+    linha = "- **{nome}** ({codigo})".format(
+        nome=registro.get("nome") or registro.get("codigo") or "—",
+        codigo=registro.get("codigo") or "—",
+    )
+
+    if local:
+        linha += f" — {local}"
+
+    if detalhe:
+        linha += f" · {detalhe}"
+
+    return linha
+
+
+def _linha_siagas(registro):
+    """Linha de um poço tubular do SIAGAS/RIMAS."""
+
+    local = "/".join(
+        parte
+        for parte in (registro.get("municipio"), registro.get("uf"))
+        if parte
+    )
+    profundidade = registro.get("profundidade")
+    linha = "- **{codigo}** — {local}".format(
+        codigo=registro.get("codigo") or "—",
+        local=local or "—",
+    )
+
+    if profundidade is not None:
+        linha += f" · {profundidade} m"
+
+    return linha
+
+
+def _linha_documento(registro):
+    """Linha de um trecho de documento local (RAG)."""
+
+    trecho = " ".join(str(registro.get("texto") or "").split())[:180]
+    pagina = registro.get("pagina")
+    local = f"p. {pagina}" if pagina else "—"
+
+    return "- `{doc}` ({local}) — {trecho}".format(
+        doc=registro.get("documento") or "—",
+        local=local,
+        trecho=trecho or "—",
+    )
+
+
+def _linha_rigeo(registro):
+    """Linha de um estudo do RIGeo."""
+
+    titulo = registro.get("titulo") or "—"
+    link = registro.get("link") or registro.get("link_pdf")
+    alvo = f"[{titulo}]({link})" if link else titulo
+    ano = registro.get("ano")
+
+    return f"- **{alvo}**" + (f" ({ano})" if ano else "")
+
+
+def _anm_padrao(termo, **kwargs):
+    """Conector ANM carregado sob demanda (mantém o módulo leve em teste)."""
+
+    from services.external_api_service import consultar_anm_processos
+
+    return consultar_anm_processos(termo, **kwargs)
+
+
+def _ana_padrao(termo, **kwargs):
+    """Conector ANA carregado sob demanda."""
+
+    from services.external_api_service import consultar_ana_estacoes
+
+    return consultar_ana_estacoes(termo, **kwargs)
+
+
+def _siagas_padrao(termo, **kwargs):
+    """Conector SIAGAS carregado sob demanda."""
+
+    from services.external_api_service import consultar_siagas_pocos
+
+    return consultar_siagas_pocos(termo, **kwargs)
+
+
+def _rigeo_padrao(termo, **kwargs):
+    """Conector RIGeo/SGB carregado sob demanda."""
+
+    from services.external_api_service import consultar_sgb
+
+    return consultar_sgb(termo, **kwargs)
+
+
+def _documentos_padrao(termo, **kwargs):
+    """RAG dos documentos locais carregado sob demanda."""
+
+    from services.rag_service import consultar_documentos
+
+    return consultar_documentos(termo, **kwargs)
+
+
 def executar_dossie_area(
     *,
     lat=None,
@@ -257,6 +540,11 @@ def executar_dossie_area(
     ao_passo=None,
     consultor_mapa=None,
     consultor_ocorrencias=None,
+    consultor_anm=None,
+    consultor_ana=None,
+    consultor_siagas=None,
+    consultor_documentos=None,
+    consultor_rigeo=None,
 ):
     """Executa o plano fixo de 10 passos do MVP Dossiê de Área."""
 
@@ -425,20 +713,213 @@ def executar_dossie_area(
         ocor_res.get("aviso") or "",
     )
 
-    # 4..8. passos previstos no plano e ainda não implementados nesta versão.
-    for nome_fonte in (
-        "processos_anm",
-        "estacoes_ana",
-        "pocos_siagas",
-        "documentos_locais",
-        "literatura_rigeo",
-    ):
+    municipio, uf = _localidade_das_ocorrencias(registros_ocor)
+    substancias = _substancias_das_ocorrencias(registros_ocor)
+
+    # 4. processos_anm — a camada do SIGMINE é estadual: consulta por
+    # substância/UF e recorta o raio depois, para o dossiê não herdar
+    # processos do estado inteiro.
+    t0 = time.perf_counter()
+    anm_res = {}
+
+    motivo_anm = ""
+
+    if not substancias or not uf:
+        estado_anm = ESTADO_NAO_EXECUTADO
+        regs_anm = []
+        motivo_anm = t("dossie_sem_substancia", idioma)
         _registrar(
-            nome_fonte,
+            "processos_anm",
             ESTADO_NAO_EXECUTADO,
             0.0,
             0,
-            "passo não implementado nesta versão",
+            motivo_anm,
+        )
+    else:
+        fn_anm = consultor_anm or _anm_padrao
+
+        try:
+            anm_res = fn_anm(substancias[0], uf=uf, limite=20)
+        except Exception as erro:  # noqa: BLE001 - fonte externa não derruba o dossiê
+            anm_res = {"registros": [], "aviso": str(erro)}
+
+        estado_anm, brutos_anm = _estado_da_fonte(anm_res)
+        regs_anm = filtrar_por_raio(brutos_anm, lat_res, lon_res, raio_km)
+
+        if estado_anm in {"ok", "cache"} and not regs_anm:
+            estado_anm = "vazio"
+
+        _registrar(
+            "processos_anm",
+            estado_anm,
+            time.perf_counter() - t0,
+            len(regs_anm),
+            anm_res.get("aviso") or f"{substancias[0]} · {uf}",
+        )
+
+    # 5. estacoes_ana — inventário por município, recortado pelo raio.
+    t0 = time.perf_counter()
+    ana_res = {}
+
+    motivo_ana = ""
+
+    if not municipio:
+        estado_ana = ESTADO_NAO_EXECUTADO
+        regs_ana = []
+        motivo_ana = t("dossie_sem_municipio", idioma)
+        _registrar(
+            "estacoes_ana",
+            ESTADO_NAO_EXECUTADO,
+            0.0,
+            0,
+            motivo_ana,
+        )
+    else:
+        fn_ana = consultor_ana or _ana_padrao
+
+        try:
+            ana_res = fn_ana(municipio, uf=uf or None, limite=8)
+        except Exception as erro:  # noqa: BLE001
+            ana_res = {"registros": [], "aviso": str(erro)}
+
+        estado_ana, brutos_ana = _estado_da_fonte(ana_res)
+        regs_ana = filtrar_por_raio(brutos_ana, lat_res, lon_res, raio_km)
+
+        if estado_ana in {"ok", "cache"} and not regs_ana:
+            estado_ana = "vazio"
+
+        _registrar(
+            "estacoes_ana",
+            estado_ana,
+            time.perf_counter() - t0,
+            len(regs_ana),
+            ana_res.get("aviso") or f"{municipio}/{uf}" if uf else ana_res.get("aviso") or municipio,
+        )
+
+    # 6. pocos_siagas — poços tubulares do município, recortados pelo raio.
+    t0 = time.perf_counter()
+    siagas_res = {}
+
+    motivo_siagas = ""
+
+    if not municipio:
+        estado_siagas = ESTADO_NAO_EXECUTADO
+        regs_siagas = []
+        motivo_siagas = t("dossie_sem_municipio", idioma)
+        _registrar(
+            "pocos_siagas",
+            ESTADO_NAO_EXECUTADO,
+            0.0,
+            0,
+            motivo_siagas,
+        )
+    else:
+        fn_siagas = consultor_siagas or _siagas_padrao
+
+        try:
+            siagas_res = fn_siagas(municipio, uf=uf or None, limite=10)
+        except Exception as erro:  # noqa: BLE001
+            siagas_res = {"registros": [], "aviso": str(erro)}
+
+        estado_siagas, brutos_siagas = _estado_da_fonte(siagas_res)
+        regs_siagas = filtrar_por_raio(brutos_siagas, lat_res, lon_res, raio_km)
+
+        if estado_siagas in {"ok", "cache"} and not regs_siagas:
+            estado_siagas = "vazio"
+
+        _registrar(
+            "pocos_siagas",
+            estado_siagas,
+            time.perf_counter() - t0,
+            len(regs_siagas),
+            siagas_res.get("aviso") or municipio,
+        )
+
+    # 7. documentos_locais — RAG sobre o acervo, com o termo do dossiê.
+    t0 = time.perf_counter()
+    docs_res = {}
+    termo_dossie = " ".join(
+        parte
+        for parte in (
+            cim_res,
+            (unidades[0].get("nome") if unidades else ""),
+        )
+        if parte
+    ).strip()
+
+    motivo_docs = ""
+
+    if not termo_dossie:
+        estado_docs = ESTADO_NAO_EXECUTADO
+        trechos_docs = []
+        motivo_docs = t("dossie_sem_termo", idioma)
+        _registrar(
+            "documentos_locais",
+            ESTADO_NAO_EXECUTADO,
+            0.0,
+            0,
+            motivo_docs,
+        )
+    else:
+        fn_docs = consultor_documentos or _documentos_padrao
+
+        try:
+            docs_res = fn_docs(termo_dossie, usar_llm=False) or {}
+        except Exception as erro:  # noqa: BLE001
+            docs_res = {"trechos": [], "aviso": str(erro)}
+
+        trechos_docs = list(docs_res.get("trechos") or [])[:5]
+        estado_docs = "ok" if trechos_docs else (
+            "falha" if docs_res.get("aviso") else "vazio"
+        )
+        _registrar(
+            "documentos_locais",
+            estado_docs,
+            time.perf_counter() - t0,
+            len(trechos_docs),
+            docs_res.get("aviso") or "",
+        )
+
+    # 8. literatura_rigeo — estudos do SGB para a folha/unidade.
+    t0 = time.perf_counter()
+    rigeo_res = {}
+    termo_rigeo = " ".join(
+        parte
+        for parte in (
+            cim_res,
+            (unidades[0].get("nome") if unidades else ""),
+        )
+        if parte
+    ).strip()
+
+    motivo_rigeo = ""
+
+    if not termo_rigeo:
+        estado_rigeo = ESTADO_NAO_EXECUTADO
+        regs_rigeo = []
+        motivo_rigeo = t("dossie_sem_termo", idioma)
+        _registrar(
+            "literatura_rigeo",
+            ESTADO_NAO_EXECUTADO,
+            0.0,
+            0,
+            motivo_rigeo,
+        )
+    else:
+        fn_rigeo = consultor_rigeo or _rigeo_padrao
+
+        try:
+            rigeo_res = fn_rigeo(termo_rigeo, limite=5)
+        except Exception as erro:  # noqa: BLE001
+            rigeo_res = {"registros": [], "aviso": str(erro)}
+
+        estado_rigeo, regs_rigeo = _estado_da_fonte(rigeo_res)
+        _registrar(
+            "literatura_rigeo",
+            estado_rigeo,
+            time.perf_counter() - t0,
+            len(regs_rigeo),
+            rigeo_res.get("aviso") or "",
         )
 
     # 9. verificar_citacoes: o dossiê é 100% determinístico, sem claims de LLM.
@@ -474,21 +955,70 @@ def executar_dossie_area(
             folha=cim_res or "—",
         ),
         "geologia": geologia_txt,
-        "recursos_minerais": _texto_ocorrencias(
-            estado_ocor,
-            registros_ocor,
-            ocor_res.get("aviso"),
-            idioma,
+        "recursos_minerais": "\n\n".join(
+            bloco
+            for bloco in (
+                _texto_ocorrencias(
+                    estado_ocor,
+                    registros_ocor,
+                    ocor_res.get("aviso"),
+                    idioma,
+                ),
+                _bloco_fonte(
+                    "anm",
+                    estado_anm,
+                    regs_anm,
+                    anm_res.get("aviso") or motivo_anm,
+                    idioma,
+                    _linha_anm,
+                ),
+            )
+            if bloco
         ),
-        "hidricos": tf(
-            "dossie_secao_nao_avaliada",
-            idioma,
-            passos="processos_anm, estacoes_ana, pocos_siagas",
+        "hidricos": "\n\n".join(
+            bloco
+            for bloco in (
+                _bloco_fonte(
+                    "ana",
+                    estado_ana,
+                    regs_ana,
+                    ana_res.get("aviso") or motivo_ana,
+                    idioma,
+                    _linha_ana,
+                ),
+                _bloco_fonte(
+                    "siagas",
+                    estado_siagas,
+                    regs_siagas,
+                    siagas_res.get("aviso") or motivo_siagas,
+                    idioma,
+                    _linha_siagas,
+                ),
+            )
+            if bloco
         ),
-        "documentos": tf(
-            "dossie_secao_nao_avaliada",
-            idioma,
-            passos="documentos_locais, literatura_rigeo",
+        "documentos": "\n\n".join(
+            bloco
+            for bloco in (
+                _bloco_fonte(
+                    "documentos",
+                    estado_docs,
+                    trechos_docs,
+                    docs_res.get("aviso") or motivo_docs,
+                    idioma,
+                    _linha_documento,
+                    vazio="dossie_fonte_vazio_acervo",
+                ),
+                _bloco_fonte(
+                    "rigeo",
+                    estado_rigeo,
+                    regs_rigeo,
+                    rigeo_res.get("aviso") or motivo_rigeo,
+                    idioma,
+                    _linha_rigeo,
+                ),
+            )
+            if bloco
         ),
         "lacunas": montar_secao_lacunas(passos, data_iso=gerado_em[:10], idioma=idioma),
     }

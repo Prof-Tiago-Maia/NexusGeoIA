@@ -1398,7 +1398,7 @@ TEXTOS_I18N = {
         ),
         "dossie_erro_resolver": "Não foi possível resolver a área informada: {erro}",
         "dossie_lacuna_nao_avaliado": (
-            "- O passo `{passo}` não foi avaliado nesta versão; ausência de "
+            "- O passo `{passo}` não foi avaliado ({motivo}); ausência de "
             "avaliação não é evidência de ausência geológica."
         ),
         "dossie_lacuna_vazio": (
@@ -1419,6 +1419,24 @@ TEXTOS_I18N = {
         "dossie_secao_documentos": "Documentos",
         "dossie_secao_lacunas": "Lacunas",
         "dossie_secao_nao_avaliada": "Não avaliado nesta versão (passos: {passos}).",
+        "dossie_fonte_anm": "Processos minerários (ANM/SIGMINE)",
+        "dossie_fonte_ana": "Estações hidrometeorológicas (ANA/HidroWeb)",
+        "dossie_fonte_siagas": "Poços tubulares (SIAGAS/RIMAS)",
+        "dossie_fonte_documentos": "Documentos locais (RAG)",
+        "dossie_fonte_rigeo": "Estudos do SGB (RIGeo)",
+        "dossie_fonte_nao_avaliada": "**{fonte}**: não avaliada ({motivo}).",
+        "dossie_fonte_falha": "**{fonte}**: falha na consulta ({detalhe}).",
+        "dossie_fonte_vazio": "**{fonte}**: nenhum registro encontrado.",
+        "dossie_fonte_vazio_acervo": (
+            "**{fonte}**: nenhum documento do acervo casou com o termo."
+        ),
+        "dossie_sem_substancia": (
+            "sem substância nas ocorrências do entorno para consultar a ANM"
+        ),
+        "dossie_sem_municipio": (
+            "município não identificado nas ocorrências do entorno"
+        ),
+        "dossie_sem_termo": "sem folha CIM ou unidade para montar o termo",
         "dossie_area_linha": (
             "Ponto WGS84 ({lat:.4f}, {lon:.4f}), raio {raio} km "
             "(≈ {area} km²), folha CIM `{folha}`."
@@ -3089,7 +3107,7 @@ TEXTOS_I18N = {
         ),
         "dossie_erro_resolver": "Could not resolve the given area: {erro}",
         "dossie_lacuna_nao_avaliado": (
-            "- Step `{passo}` was not assessed in this version; lack of "
+            "- Step `{passo}` was not assessed ({motivo}); lack of "
             "assessment is not evidence of geological absence."
         ),
         "dossie_lacuna_vazio": (
@@ -3110,6 +3128,24 @@ TEXTOS_I18N = {
         "dossie_secao_documentos": "Documents",
         "dossie_secao_lacunas": "Gaps",
         "dossie_secao_nao_avaliada": "Not assessed in this version (steps: {passos}).",
+        "dossie_fonte_anm": "Mining processes (ANM/SIGMINE)",
+        "dossie_fonte_ana": "Hydrometeorological stations (ANA/HidroWeb)",
+        "dossie_fonte_siagas": "Tubular wells (SIAGAS/RIMAS)",
+        "dossie_fonte_documentos": "Local documents (RAG)",
+        "dossie_fonte_rigeo": "SGB studies (RIGeo)",
+        "dossie_fonte_nao_avaliada": "**{fonte}**: not evaluated ({motivo}).",
+        "dossie_fonte_falha": "**{fonte}**: query failed ({detalhe}).",
+        "dossie_fonte_vazio": "**{fonte}**: no record found.",
+        "dossie_fonte_vazio_acervo": (
+            "**{fonte}**: no document in the collection matched the term."
+        ),
+        "dossie_sem_substancia": (
+            "no substance in the surrounding occurrences to query ANM"
+        ),
+        "dossie_sem_municipio": (
+            "municipality not identified from the surrounding occurrences"
+        ),
+        "dossie_sem_termo": "no CIM sheet or unit to build the search term",
         "dossie_area_linha": (
             "WGS84 point ({lat:.4f}, {lon:.4f}), radius {raio} km "
             "(≈ {area} km²), CIM sheet `{folha}`."

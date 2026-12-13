@@ -148,6 +148,25 @@ class TestPrazoDaEtapa(unittest.TestCase):
 class TestExportacaoIdempotente(unittest.TestCase):
     """A exportação é determinística e a grade não é consumida."""
 
+    def _conteudo_xlsx(self, conteudo):
+        """Valores das células do XLSX gerado.
+
+        O arquivo .xlsx é um ZIP e cada entrada carrega o horário de
+        gravação; comparar bytes entre duas gerações falha quando elas
+        cruzam um segundo. O contrato de idempotência é o conteúdo.
+        """
+
+        import io
+
+        from openpyxl import load_workbook
+
+        livro = load_workbook(io.BytesIO(conteudo), read_only=True)
+        aba = livro.active
+        valores = [tuple(linha) for linha in aba.iter_rows(values_only=True)]
+        livro.close()
+
+        return valores
+
     def test_csv_e_xlsx_repetidos_sao_identicos(self):
         resultado = sondagem.analisar_sondagem(TABELA)
 
@@ -156,8 +175,8 @@ class TestExportacaoIdempotente(unittest.TestCase):
             sondagem.gerar_csv_sondagem(resultado),
         )
         self.assertEqual(
-            sondagem.gerar_xlsx_sondagem(resultado),
-            sondagem.gerar_xlsx_sondagem(resultado),
+            self._conteudo_xlsx(sondagem.gerar_xlsx_sondagem(resultado)),
+            self._conteudo_xlsx(sondagem.gerar_xlsx_sondagem(resultado)),
         )
 
     def test_exportacao_nao_altera_a_assinatura(self):

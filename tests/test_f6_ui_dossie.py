@@ -72,6 +72,76 @@ def _fake_mapa(_lat, _lon, escala="1:250.000", **_kwargs):
     }
 
 
+def _fake_anm(_termo, uf=None, limite=20):
+    return {
+        "registros": [
+            {
+                "processo": "850.001/2020",
+                "fase": "Requerimento",
+                "substancia": "Argila",
+                "uf": "AM",
+                "area_ha": 12.5,
+                "lat": -3.13,
+                "lon": -60.03,
+            }
+        ],
+        "cache": False,
+        "aviso": None,
+    }
+
+
+def _fake_ana(_termo, uf=None, limite=8):
+    return {
+        "registros": [
+            {
+                "codigo": "12345",
+                "nome": "Estação Iranduba",
+                "tipo": "Fluviométrica",
+                "municipio": "Iranduba",
+                "uf": "AM",
+                "latitude": -3.11,
+                "longitude": -60.01,
+            }
+        ],
+        "cache": False,
+        "aviso": None,
+    }
+
+
+def _fake_siagas(_termo, uf=None, limite=10):
+    return {
+        "registros": [
+            {
+                "codigo": "P-1",
+                "municipio": "Iranduba",
+                "uf": "AM",
+                "profundidade": 120,
+                "lat": -3.10,
+                "lon": -60.00,
+            }
+        ],
+        "cache": False,
+        "aviso": None,
+    }
+
+
+def _fake_documentos(_termo, **_kwargs):
+    return {
+        "trechos": [
+            {"documento": "laudo.pdf", "pagina": 3, "texto": "Arenito fino."}
+        ],
+        "aviso": None,
+    }
+
+
+def _fake_rigeo(_termo, **_kwargs):
+    return {
+        "registros": [{"titulo": "Geologia de Manaus", "ano": "2015"}],
+        "cache": False,
+        "aviso": None,
+    }
+
+
 def _fake_ocorrencias(_lat, _lon, raio_km=5.0):
     return {
         "fonte": "SGB / GeoSGB · ocorrências minerais (WFS)",
@@ -145,41 +215,37 @@ class TestF6TemaEDossie(unittest.TestCase):
             raio_km=5.0,
             consultor_mapa=_fake_mapa,
             consultor_ocorrencias=_fake_ocorrencias,
+            consultor_anm=_fake_anm,
+            consultor_ana=_fake_ana,
+            consultor_siagas=_fake_siagas,
+            consultor_documentos=_fake_documentos,
+            consultor_rigeo=_fake_rigeo,
         )
 
         self.assertTrue(dossie["ok"])
         self.assertEqual(len(dossie["passos"]), len(PLANO_DOSSIE_PASSOS))
 
-        # 5 passos do plano ainda não existem nesta versão e devem aparecer
-        # como tal — nunca como "fonte consultada sem registros".
+        # Os dez passos agora consultam de fato: nenhum fica como stub.
         nao_avaliados = [
             passo["passo"]
             for passo in dossie["passos"]
             if passo["estado"] == ESTADO_NAO_EXECUTADO
         ]
-        self.assertEqual(
-            nao_avaliados,
-            [
-                "processos_anm",
-                "estacoes_ana",
-                "pocos_siagas",
-                "documentos_locais",
-                "literatura_rigeo",
-            ],
-        )
-        self.assertEqual(dossie["passos_nao_avaliados"], 5)
+        self.assertEqual(nao_avaliados, [])
+        self.assertEqual(dossie["passos_nao_avaliados"], 0)
 
         lacunas = dossie["secoes"]["lacunas"]
-        self.assertIn("não foi avaliado nesta versão", lacunas)
+        self.assertNotIn("não foi avaliado nesta versão", lacunas)
         self.assertNotIn("não retornou registros", lacunas)
 
         # Seção 3 vem da consulta real de ocorrências, não de texto fixo.
         self.assertIn("Argila", dossie["secoes"]["recursos_minerais"])
         self.assertIn("Iranduba/AM", dossie["secoes"]["recursos_minerais"])
 
-        # Seções 4 e 5 não são avaliadas e dizem isso.
-        self.assertIn("Não avaliado nesta versão", dossie["secoes"]["hidricos"])
-        self.assertIn("Não avaliado nesta versão", dossie["secoes"]["documentos"])
+        # Seções 4 e 5 trazem as fontes consultadas (fora do raio nada entra).
+        self.assertIn("850.001/2020", dossie["secoes"]["recursos_minerais"])
+        self.assertIn("Estação Iranduba", dossie["secoes"]["hidricos"])
+        self.assertIn("laudo.pdf", dossie["secoes"]["documentos"])
 
         self.assertIn("Formação Alter do Chão", dossie["markdown"])
         self.assertIn("## 6. Lacunas", dossie["markdown"])
