@@ -176,6 +176,7 @@ from ui import fontes as ui_fontes
 from ui import onboarding as ui_onboarding
 from ui import workstation_layout as ui_workstation
 from ui.pages import dossie as ui_page_dossie
+from ui.pages import shell as ui_shell
 from utils.i18n import (
     IDIOMA_PADRAO,
     perfil_do_rotulo,
@@ -1390,6 +1391,12 @@ _css_fonte = ui_fontes.css_fonte_inter()
 
 if _css_fonte:
     st.html(_css_fonte)
+
+# Navegação por páginas (F6): cada aba tem URL própria. As páginas são
+# arquivos em app_pages/ que executam o corpo registrado pelo shell.
+_PAGINAS_NAVEGACAO = ui_shell.paginas()
+pagina = st.navigation(_PAGINAS_NAVEGACAO, position="top")
+_PAGINA_ATIVA = ui_shell.url_da_pagina(pagina)
 
 # A tradução DOM do chrome nativo do Streamlit é aplicada apenas em
 # português; em inglês a interface nativa já usa os rótulos em inglês.
@@ -5640,208 +5647,127 @@ else:
 # Se uma pergunta foi enviada a partir de outra aba, o próximo run volta
 # para a Aba 1. O valor é ajustado antes de st.tabs para não modificar o
 # estado de um widget já instanciado.
-_CHAVES_ABAS = (
-    "f6_aba_consulta",
-    "f6_aba_dossie",
-    "f6_aba_mapa",
-    "f6_aba_dados",
-)
-_ICONES_ABAS_F6 = (
-    ":material/chat:",
-    ":material/description:",
-    ":material/map:",
-    ":material/table_chart:",
-)
-_CHAVES_TODAS_ABAS = (_CHAVES_ABAS,)
-
-_ABAS_ATUAIS = [
-    f"{icone} {t(chave)}"
-for icone, chave in zip(_ICONES_ABAS_F6, _CHAVES_ABAS, strict=True)
-]
 
 
-def _sincronizar_aba_com_idioma():
-    """Traduz a aba selecionada quando o idioma muda.
+# Sem st.tabs, a aba ativa é a URL. Os atalhos da interface (cartão
+# inicial e Dossiê) pedem a troca explicitamente.
+if st.session_state.pop("aba_forcar_consulta", False) and _PAGINA_ATIVA != "consulta":
+    st.switch_page(_PAGINAS_NAVEGACAO[0])
 
-    O estado de ``st.tabs`` guarda o rótulo exibido, não o índice. Ao
-    alternar PT-BR <-> EN, o rótulo antigo deixaria de existir e o
-    Streamlit voltaria para a primeira aba. A conversão preserva a aba
-    em que o usuário estava, inclusive nas recargas seguintes.
-
-    O mesmo mecanismo reconhece os rótulos do layout vazio e do layout
-    ativo: a posição da aba é preservada, sem depender do texto.
-    """
-
-    atual = st.session_state.get("aba_navegacao")
-
-    if not atual:
-        return
-
-    for chaves in _CHAVES_TODAS_ABAS:
-        for idioma in ("pt", "en"):
-            rotulos = [
-                f"{icone} {t(chave, idioma)}"
-                for icone, chave in zip(_ICONES_ABAS_F6, chaves, strict=True)
-            ]
-
-            if atual in rotulos:
-                indice = rotulos.index(atual)
-                novo = _ABAS_ATUAIS[indice]
-
-                if novo != atual:
-                    st.session_state["aba_navegacao"] = novo
-
-                return
-
-    # Rótulo herdado de uma versão anterior: volta para a primeira aba
-    # em vez de deixar um valor inválido no widget.
-    st.session_state["aba_navegacao"] = _ABAS_ATUAIS[0]
-
-
-# A troca entre layout vazio e ativo muda os rótulos das abas. O valor
-# anterior deixaria de existir e o Streamlit voltaria à primeira aba no
-# meio da interação; limpar o estado antes de criar o widget devolve o
-# controle ao "default" do layout novo.
-_ASSINATURA_WORKSPACE = "ativo" if _workspace_ativo else "vazio"
-_ASSINATURA_WORKSPACE_ANTERIOR = st.session_state.get(
-    "_workspace_layout_assinatura"
-)
-
-if (
-    _ASSINATURA_WORKSPACE_ANTERIOR is not None
-    and _ASSINATURA_WORKSPACE_ANTERIOR != _ASSINATURA_WORKSPACE
-):
-    st.session_state.pop("aba_navegacao", None)
-
-st.session_state["_workspace_layout_assinatura"] = _ASSINATURA_WORKSPACE
-
-_sincronizar_aba_com_idioma()
-
-if st.session_state.pop("aba_forcar_consulta", False):
-    st.session_state["aba_navegacao"] = _ABAS_ATUAIS[0]
-
-if st.session_state.pop("aba_forcar_dossie", False):
-    st.session_state["aba_navegacao"] = _ABAS_ATUAIS[1]
+if st.session_state.pop("aba_forcar_dossie", False) and _PAGINA_ATIVA != "dossie":
+    st.switch_page(_PAGINAS_NAVEGACAO[1])
 
 # Entrada do usuário no rodapé da área principal: o botão "Novo Chat"
 # compacto fica ao lado esquerdo do campo de mensagem, na mesma linha.
 # ``st.bottom`` mantém os dois presos à base da área principal, sem
 # cobrir as mensagens já renderizadas (o container é parte do layout,
 # não um elemento flutuante sobre o histórico).
-with st.bottom, st.container(key="rodape_chat"):
-    _chaves_fontes_f6 = (
-        "local_docs_enabled",
-        "rigeo_enabled",
-        "geosgb_enabled",
-        "anm_enabled",
-        "ana_enabled",
-        "siagas_enabled",
-        "geossit_enabled",
-        "macrostrat_enabled",
-        "openalex_enabled",
-        "web_search_enabled",
-        "intl_geo_enabled",
-    )
-    _ativas_f6 = sum(1 for _k in _chaves_fontes_f6 if st.session_state.get(_k))
-    _presets_f6 = {
-        t("f6_preset_mineral"): ("local_docs_enabled", "rigeo_enabled", "geosgb_enabled", "anm_enabled", "macrostrat_enabled"),
-        t("f6_preset_hidro"): ("local_docs_enabled", "rigeo_enabled", "ana_enabled", "siagas_enabled"),
-        t("f6_preset_artigos"): ("local_docs_enabled", "rigeo_enabled", "openalex_enabled", "web_search_enabled"),
-        t("f6_preset_completo"): _chaves_fontes_f6,
-    }
-    col_presets, col_ajustar = st.columns(
-        [0.72, 0.28],
-        gap="small",
-        vertical_alignment="center",
-    )
-    def _aplicar_preset_f6():
-        sel = st.session_state.get("f6_presets_rodape")
-        if sel and sel in _presets_f6:
-            alvo = set(_presets_f6[sel])
-            for chave_f in _chaves_fontes_f6:
-                st.session_state[chave_f] = chave_f in alvo
-
-    with col_presets:
-        st.pills(
-            t("f6_presets_label"),
-            options=list(_presets_f6.keys()),
-            selection_mode="single",
-            key="f6_presets_rodape",
-            on_change=_aplicar_preset_f6,
-            label_visibility="collapsed",
+if _PAGINA_ATIVA == "consulta":
+    with st.bottom, st.container(key="rodape_chat"):
+        _chaves_fontes_f6 = (
+            "local_docs_enabled",
+            "rigeo_enabled",
+            "geosgb_enabled",
+            "anm_enabled",
+            "ana_enabled",
+            "siagas_enabled",
+            "geossit_enabled",
+            "macrostrat_enabled",
+            "openalex_enabled",
+            "web_search_enabled",
+            "intl_geo_enabled",
         )
-    _grupos_popover_f6 = (
-        (t("f6_grupo_geologia"), ("local_docs_enabled", "rigeo_enabled", "geossit_enabled", "macrostrat_enabled", "intl_geo_enabled")),
-        (t("f6_grupo_mineral"), ("geosgb_enabled", "anm_enabled")),
-        (t("f6_grupo_hidricos"), ("ana_enabled", "siagas_enabled")),
-        (t("f6_grupo_literatura"), ("openalex_enabled", "web_search_enabled")),
-    )
-    _rotulos_fontes_f6 = {
-        "local_docs_enabled": t("f6_fonte_local"),
-        "rigeo_enabled": t("f6_fonte_rigeo"),
-        "geosgb_enabled": t("f6_fonte_geosgb"),
-        "anm_enabled": t("f6_fonte_anm"),
-        "ana_enabled": t("f6_fonte_ana"),
-        "siagas_enabled": t("f6_fonte_siagas"),
-        "geossit_enabled": t("f6_fonte_geossit"),
-        "macrostrat_enabled": t("f6_fonte_macrostrat"),
-        "openalex_enabled": t("f6_fonte_openalex"),
-        "web_search_enabled": t("f6_fonte_web"),
-        "intl_geo_enabled": t("f6_fonte_intl"),
-    }
-    with col_ajustar:
-        with st.popover(tf("f6_ajustar_fontes", n=_ativas_f6), icon=":material/tune:", width="stretch"):
-            for _titulo_grp, _chaves_grp in _grupos_popover_f6:
-                st.caption(f"**{_titulo_grp}**")
-                for _k in _chaves_grp:
-                    st.checkbox(
-                        _rotulos_fontes_f6.get(_k, _k),
-                        # A própria chave canônica é a chave do widget:
-                        # presets e popover passam a compartilhar o estado,
-                        # sem uma segunda cópia (f6_pop_*) que ficava presa
-                        # no valor da primeira renderização.
-                        key=_k,
+        _ativas_f6 = sum(1 for _k in _chaves_fontes_f6 if st.session_state.get(_k))
+        _presets_f6 = {
+            t("f6_preset_mineral"): ("local_docs_enabled", "rigeo_enabled", "geosgb_enabled", "anm_enabled", "macrostrat_enabled"),
+            t("f6_preset_hidro"): ("local_docs_enabled", "rigeo_enabled", "ana_enabled", "siagas_enabled"),
+            t("f6_preset_artigos"): ("local_docs_enabled", "rigeo_enabled", "openalex_enabled", "web_search_enabled"),
+            t("f6_preset_completo"): _chaves_fontes_f6,
+        }
+        col_presets, col_ajustar = st.columns(
+            [0.72, 0.28],
+            gap="small",
+            vertical_alignment="center",
+        )
+        def _aplicar_preset_f6():
+            sel = st.session_state.get("f6_presets_rodape")
+            if sel and sel in _presets_f6:
+                alvo = set(_presets_f6[sel])
+                for chave_f in _chaves_fontes_f6:
+                    st.session_state[chave_f] = chave_f in alvo
+
+        with col_presets:
+            st.pills(
+                t("f6_presets_label"),
+                options=list(_presets_f6.keys()),
+                selection_mode="single",
+                key="f6_presets_rodape",
+                on_change=_aplicar_preset_f6,
+                label_visibility="collapsed",
+            )
+        _grupos_popover_f6 = (
+            (t("f6_grupo_geologia"), ("local_docs_enabled", "rigeo_enabled", "geossit_enabled", "macrostrat_enabled", "intl_geo_enabled")),
+            (t("f6_grupo_mineral"), ("geosgb_enabled", "anm_enabled")),
+            (t("f6_grupo_hidricos"), ("ana_enabled", "siagas_enabled")),
+            (t("f6_grupo_literatura"), ("openalex_enabled", "web_search_enabled")),
+        )
+        _rotulos_fontes_f6 = {
+            "local_docs_enabled": t("f6_fonte_local"),
+            "rigeo_enabled": t("f6_fonte_rigeo"),
+            "geosgb_enabled": t("f6_fonte_geosgb"),
+            "anm_enabled": t("f6_fonte_anm"),
+            "ana_enabled": t("f6_fonte_ana"),
+            "siagas_enabled": t("f6_fonte_siagas"),
+            "geossit_enabled": t("f6_fonte_geossit"),
+            "macrostrat_enabled": t("f6_fonte_macrostrat"),
+            "openalex_enabled": t("f6_fonte_openalex"),
+            "web_search_enabled": t("f6_fonte_web"),
+            "intl_geo_enabled": t("f6_fonte_intl"),
+        }
+        with col_ajustar:
+            with st.popover(tf("f6_ajustar_fontes", n=_ativas_f6), icon=":material/tune:", width="stretch"):
+                for _titulo_grp, _chaves_grp in _grupos_popover_f6:
+                    st.caption(f"**{_titulo_grp}**")
+                    for _k in _chaves_grp:
+                        st.checkbox(
+                            _rotulos_fontes_f6.get(_k, _k),
+                            # A própria chave canônica é a chave do widget:
+                            # presets e popover passam a compartilhar o estado,
+                            # sem uma segunda cópia (f6_pop_*) que ficava presa
+                            # no valor da primeira renderização.
+                            key=_k,
+                        )
+                if st.session_state.get("intl_geo_enabled"):
+                    _opcoes_reg = [rotulo_regiao(r) for r in OPCOES_REGIOES_INTERNACIONAIS]
+                    _sel_reg = st.multiselect(
+                        t("onde_buscar"),
+                        _opcoes_reg,
+                        key="intl_geo_regioes",
+                        placeholder=t("placeholder_regioes"),
                     )
-            if st.session_state.get("intl_geo_enabled"):
-                _opcoes_reg = [rotulo_regiao(r) for r in OPCOES_REGIOES_INTERNACIONAIS]
-                _sel_reg = st.multiselect(
-                    t("onde_buscar"),
-                    _opcoes_reg,
-                    key="intl_geo_regioes",
-                    placeholder=t("placeholder_regioes"),
-                )
-                intl_geo_regioes = [regiao_do_rotulo(item) or item for item in _sel_reg]
+                    intl_geo_regioes = [regiao_do_rotulo(item) or item for item in _sel_reg]
 
-    # Linha 2 da pergunta: Perfil analítico + Fluxo de trabalho (Decisão 2)
-    col_perfil_rodape, col_fluxo_rodape = st.columns([0.55, 0.45], gap="small")
-    with col_perfil_rodape:
-        perfil_selecionado = st.selectbox(
-            t("modo_analise"),
-            [rotulo_perfil(perfil) for perfil in perfis_disponiveis],
-            key="perfil_analitico",
-            on_change=_aplicar_perfil_analitico,
-            label_visibility="collapsed",
-            help=t("ajuda_modo_analise"),
-        )
-        perfil_analitico = perfil_do_rotulo(perfil_selecionado) or PERFIL_PADRAO
-    with col_fluxo_rodape:
-        workflow_consulta = ui_tab_chat.renderizar_seletor_workflow(compacto=True)
+        # Linha 2 da pergunta: Perfil analítico + Fluxo de trabalho (Decisão 2)
+        col_perfil_rodape, col_fluxo_rodape = st.columns([0.55, 0.45], gap="small")
+        with col_perfil_rodape:
+            perfil_selecionado = st.selectbox(
+                t("modo_analise"),
+                [rotulo_perfil(perfil) for perfil in perfis_disponiveis],
+                key="perfil_analitico",
+                on_change=_aplicar_perfil_analitico,
+                label_visibility="collapsed",
+                help=t("ajuda_modo_analise"),
+            )
+            perfil_analitico = perfil_do_rotulo(perfil_selecionado) or PERFIL_PADRAO
+        with col_fluxo_rodape:
+            workflow_consulta = ui_tab_chat.renderizar_seletor_workflow(compacto=True)
 
-    # Linha 3: campo de pergunta em largura total
-    pergunta = st.chat_input(t("chat_placeholder"))
-    if not pergunta:
-        pergunta = st.session_state.pop("_pergunta_chip_pendente", None)
+        # Linha 3: campo de pergunta em largura total
+        pergunta = st.chat_input(t("chat_placeholder"))
+        if not pergunta:
+            pergunta = st.session_state.pop("_pergunta_chip_pendente", None)
 
-# 4 abas por tarefa no topo (Decisão 1): Consulta, Dossiê, Mapa, Dados
-with _col_workspace:
-    aba_consulta, aba_dossie, aba_espacial, aba_dados = st.tabs(
-        _ABAS_ATUAIS,
-        key="aba_navegacao",
-        on_change="rerun",
-        default=_ABAS_ATUAIS[0],
-    )
-
-with aba_consulta:
+def _pagina_consulta():
     if _tratar_trabalho_consulta():
         st.rerun()
 
@@ -5966,12 +5892,12 @@ with aba_consulta:
         ):
             st.rerun()
 
-with aba_dossie:
+def _pagina_dossie():
     ui_page_dossie.renderizar_pagina_dossie(
         idioma=st.session_state.get("idioma", IDIOMA_PADRAO)
     )
 
-with aba_espacial:
+def _pagina_mapa():
     if _workspace_ativo:
         # Aba "Mapa Espacial" do layout ativo: visão rápida com st.map
         # sobre os pontos e folhas CIM já gravados nas mensagens (mais
@@ -6007,7 +5933,7 @@ with aba_espacial:
             mensagens=st.session_state.mensagens
         )
 
-with aba_dados:
+def _pagina_dados():
     # ---------------------------------------------------------------------------
     # Dados (Decisão 1): Tabelas & Exportação + Sondagem & Litologia
     # ---------------------------------------------------------------------------
@@ -6022,3 +5948,17 @@ with aba_dados:
         _renderizar_painel_dados(documentos)
     with _sub_sondagem:
         ui_tab_sondagem.renderizar_aba_sondagem()
+
+
+ui_shell.registrar(
+    consulta=_pagina_consulta,
+    dossie=_pagina_dossie,
+    mapa=_pagina_mapa,
+    dados=_pagina_dados,
+)
+
+# A página ativa roda dentro da coluna central do workspace (D4),
+# preservando o layout de três colunas e o rodapé fixo da Consulta.
+with _col_workspace:
+    pagina.run()
+

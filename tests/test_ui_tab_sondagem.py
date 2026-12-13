@@ -15,6 +15,7 @@ from unittest.mock import patch
 from streamlit.testing.v1 import AppTest
 
 from tests._apptest_isolation import isolar_ambiente_apptest
+from ui.pages import shell as ui_shell
 from utils.i18n import TEXTOS_I18N, t
 
 RAIZ = Path(__file__).resolve().parent.parent
@@ -323,14 +324,11 @@ class TestTrocaIdiomaPreservaAba(unittest.TestCase):
 
         self.assertFalse(at.exception)
 
-        rotulo_pt = self._rotulos("pt")[3]
-        at.session_state["aba_navegacao"] = rotulo_pt
-        at.run()
+        at = at.switch_page("app_pages/dados.py").run()
 
-        self.assertFalse(at.exception)
-        self.assertEqual(
-            at.session_state["aba_navegacao"], rotulo_pt
-        )
+        self.assertFalse(at.exception, [str(e.value)[:300] for e in at.exception])
+        # Página Dados: sem o rodapé de chat da Consulta.
+        self.assertEqual(len(at.chat_input), 0)
         self.assertTrue(
             any(
                 item.label == t("sondagem_texto_rotulo", "pt")
@@ -341,14 +339,8 @@ class TestTrocaIdiomaPreservaAba(unittest.TestCase):
         at.button(key="idioma_en").click().run()
 
         self.assertFalse(at.exception)
-        self.assertEqual(
-            [aba.label for aba in at.tabs[:4]],
-            self._rotulos("en"),
-        )
-        self.assertEqual(
-            at.session_state["aba_navegacao"],
-            self._rotulos("en")[3],
-        )
+        self.assertEqual(ui_shell.titulos("en"), self._rotulos_en())
+        self.assertEqual(len(at.chat_input), 0)
         self.assertTrue(
             any(
                 item.label == t("sondagem_texto_rotulo", "en")
@@ -365,22 +357,21 @@ class TestTrocaIdiomaPreservaAba(unittest.TestCase):
         # Um rerun sem novo clique não pode perder a aba escolhida.
         at.run()
         self.assertFalse(at.exception)
-        self.assertEqual(
-            at.session_state["aba_navegacao"],
-            self._rotulos("en")[3],
-        )
+        self.assertEqual(len(at.chat_input), 0)
 
         at.button(key="idioma_pt").click().run()
 
         self.assertFalse(at.exception)
-        self.assertEqual(
-            at.session_state["aba_navegacao"],
-            rotulo_pt,
+        self.assertEqual(len(at.chat_input), 0)
+        self.assertTrue(
+            any(
+                item.label == t("sondagem_texto_rotulo", "pt")
+                for item in at.text_area
+            )
         )
-        self.assertEqual(
-            [aba.label for aba in at.tabs[:4]],
-            self._rotulos("pt"),
-        )
+
+    def _rotulos_en(self):
+        return [t(chave, "en") for chave in ui_shell.CHAVES_ABAS]
 
 
 class TestContratoDeLayout(unittest.TestCase):

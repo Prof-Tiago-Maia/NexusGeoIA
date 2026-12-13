@@ -15,6 +15,7 @@ from streamlit.testing.v1 import AppTest
 from adapters import spatial_cim
 from tests._apptest_isolation import isolar_ambiente_apptest
 from ui import tab_spatial
+from ui.pages import shell as ui_shell
 from utils.i18n import t
 
 RAIZ = Path(__file__).resolve().parent.parent
@@ -275,24 +276,30 @@ class TestAbasDoApp(unittest.TestCase):
 
         self.assertFalse(at.exception)
 
-        rotulos = [aba.label for aba in at.tabs[:4]]
+        # Quatro páginas registradas (antes eram quatro abas).
+        self.assertEqual(len(ui_shell.titulos("pt")), 4)
         self.assertEqual(
-            rotulos,
+            ui_shell.titulos("pt"),
             [
-                f":material/chat: {t('f6_aba_consulta', 'pt')}",
-                f":material/description: {t('f6_aba_dossie', 'pt')}",
-                f":material/map: {t('f6_aba_mapa', 'pt')}",
-                f":material/table_chart: {t('f6_aba_dados', 'pt')}",
+                t("f6_aba_consulta", "pt"),
+                t("f6_aba_dossie", "pt"),
+                t("f6_aba_mapa", "pt"),
+                t("f6_aba_dados", "pt"),
             ],
         )
+        # O rodapé de chat existe apenas na Consulta.
         self.assertEqual(len(at.chat_input), 1)
+
+        at = at.switch_page("app_pages/dossie.py").run()
+
+        self.assertFalse(at.exception, [str(e.value)[:300] for e in at.exception])
+        self.assertEqual(len(at.chat_input), 0)
 
     def test_estado_da_sessao_persiste_ao_alternar(self):
         at = AppTest.from_file(APP, default_timeout=30).run()
 
         self.assertFalse(at.exception)
 
-        rotulo_espacial = f":material/map: {t('f6_aba_mapa', 'pt')}"
         at.session_state["mensagens"] = [
             {
                 "role": "user",
@@ -300,27 +307,21 @@ class TestAbasDoApp(unittest.TestCase):
                 "criado_em": "2026-11-22T10:00:00-04:00",
             }
         ]
-        at.session_state["aba_navegacao"] = rotulo_espacial
-        at.run()
+        at = at.switch_page("app_pages/mapa.py").run()
 
-        self.assertFalse(at.exception)
-        self.assertEqual(
-            at.session_state["aba_navegacao"], rotulo_espacial
-        )
+        self.assertFalse(at.exception, [str(e.value)[:300] for e in at.exception])
         self.assertEqual(
             at.session_state["mensagens"][0]["content"],
             "Pergunta preservada",
         )
-        self.assertEqual(len(at.chat_input), 1)
+        # A página Mapa não monta o rodapé de chat.
+        self.assertEqual(len(at.chat_input), 0)
 
-        # Uma segunda execução simula o rerun de troca de aba; o histórico
-        # e a aba escolhida continuam intactos.
+        # Uma segunda execução (rerun) precisa continuar na mesma página.
         at.run()
 
         self.assertFalse(at.exception)
-        self.assertEqual(
-            at.session_state["aba_navegacao"], rotulo_espacial
-        )
+        self.assertEqual(len(at.chat_input), 0)
         self.assertEqual(
             at.session_state["mensagens"][0]["content"],
             "Pergunta preservada",

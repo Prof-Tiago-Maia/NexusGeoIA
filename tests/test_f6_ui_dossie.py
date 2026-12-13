@@ -245,7 +245,10 @@ class TestAtalhoDoDossie(unittest.TestCase):
             at.exception,
             [str(e.value)[:400] for e in at.exception],
         )
-        self.assertTrue(at.session_state["aba_navegacao"].endswith("Dossiê"))
+        # A troca agora é de página (st.navigation): o rodapé da Consulta
+        # desaparece e o formulário do Dossiê assume a área principal.
+        self.assertEqual(len(at.chat_input), 0)
+        self.assertTrue(any(b.key == "f6_dossie_gerar_btn" for b in at.button))
         # Uma única instância da página, portanto uma única chave de widget.
         chaves = [item.key for item in at.get("segmented_control")]
         self.assertEqual(chaves.count("f6_dossie_modo"), 1)

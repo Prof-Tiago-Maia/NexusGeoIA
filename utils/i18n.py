@@ -1277,6 +1277,22 @@ TEXTOS_I18N = {
         "f6_aba_dossie": "Dossiê",
         "f6_aba_mapa": "Mapa",
         "f6_aba_dados": "Dados",
+        "f6_aba_consulta_ajuda": (
+            "Pergunte às fontes ativas e acompanhe a resposta auditável, "
+            "com governança e fontes por turno."
+        ),
+        "f6_aba_dossie_ajuda": (
+            "Relatório de área em 6 seções a partir de um ponto, folha CIM "
+            "ou raio, com unidade, idades e ocorrências."
+        ),
+        "f6_aba_mapa_ajuda": (
+            "Ferramentas espaciais: coordenadas, GMS, folhas CIM e pacote "
+            "offline para levar ao QGIS."
+        ),
+        "f6_aba_dados_ajuda": (
+            "Tabelas extraídas e exportação segura, além da grade De–Até de "
+            "sondagem com validação de intervalos."
+        ),
         "f6_fontes_responderam": "{ok} de {total} fontes responderam",
         "f6_estado_ok": "ok",
         "f6_estado_cache": "cache",
@@ -2951,6 +2967,22 @@ TEXTOS_I18N = {
         "f6_aba_dossie": "Dossier",
         "f6_aba_mapa": "Map",
         "f6_aba_dados": "Data",
+        "f6_aba_consulta_ajuda": (
+            "Ask the active sources and follow the auditable answer, with "
+            "governance and per-turn sources."
+        ),
+        "f6_aba_dossie_ajuda": (
+            "Six-section area report from a point, CIM sheet or radius, "
+            "with unit, ages and mineral occurrences."
+        ),
+        "f6_aba_mapa_ajuda": (
+            "Spatial tools: coordinates, DMS, CIM sheets and the offline "
+            "package for QGIS."
+        ),
+        "f6_aba_dados_ajuda": (
+            "Extracted tables and safe export, plus the De–Até drilling "
+            "grid with interval validation."
+        ),
         "f6_fontes_responderam": "{ok} of {total} sources responded",
         "f6_estado_ok": "ok",
         "f6_estado_cache": "cache",
