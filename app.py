@@ -171,7 +171,9 @@ from ui import sidebar as ui_sidebar
 from ui import tab_chat as ui_tab_chat
 from ui import tab_sondagem as ui_tab_sondagem
 from ui import tab_spatial as ui_tab_spatial
+from ui import tema as ui_tema
 from ui import workstation_layout as ui_workstation
+from ui.pages import dossie as ui_page_dossie
 from utils.i18n import (
     IDIOMA_PADRAO,
     descricao_perfil,
@@ -1893,6 +1895,62 @@ def _renderizar_cartoes_exemplo():
                     ):
                         st.session_state["_pergunta_chip_pendente"] = t(chave)
                         st.rerun()
+
+        with st.container(border=True, key="f6_cartao_dossie_atalho"):
+            c_txt, c_btn = st.columns([4, 1], vertical_alignment="center")
+            with c_txt:
+                st.markdown(f"**{t('f6_gerar_dossie')}**")
+                st.caption(t("f6_dossie_subtitulo"))
+            with c_btn:
+                if st.button(
+                    t("f6_aba_dossie"),
+                    key="f6_abrir_dossie_inicio",
+                    type="primary",
+                    width="stretch",
+                    icon=":material/description:",
+                ):
+                    _abrir_modal_dossie()
+
+
+@st.dialog("Dossiê de Área", width="large")
+def _abrir_modal_dossie():
+    """Abre o MVP Dossiê de Área (D4/F6) em diálogo amplo."""
+
+    ui_page_dossie.renderizar_pagina_dossie(
+        idioma=st.session_state.get("idioma", IDIOMA_PADRAO)
+    )
+
+
+@st.dialog("Evidência", position="right", width="large")
+def _abrir_gaveta_evidencia(evidence_id, catalogo, mapa_oficial=None):
+    """Gaveta lateral nativa (position='right') para inspecionar [E-...]."""
+
+    ui_tema.renderizar_painel_evidencia(
+        evidence_id,
+        catalogo,
+        mapa_oficial=mapa_oficial,
+        idioma=st.session_state.get("idioma", IDIOMA_PADRAO),
+    )
+
+
+@st.fragment
+def _renderizar_marcadores_clicaveis(conteudo_mensagem, mensagem, chave):
+    """Pills clicáveis [E-...] em fragmento isolado (sem recarregar a conversa)."""
+
+    marcadores = ui_tema.extrair_marcadores_citados(conteudo_mensagem)
+    if not marcadores:
+        return
+
+    catalogo = mensagem.get("catalogo_evidencias") or []
+    selecionado = st.pills(
+        t("f6_evidencia_gaveta"),
+        options=marcadores,
+        selection_mode="single",
+        key=f"f6_ev_pills_{chave}",
+        label_visibility="collapsed",
+    )
+    if selecionado:
+        _abrir_gaveta_evidencia(selecionado, catalogo)
 
 
 def _renderizar_guia_rapido():
@@ -3878,14 +3936,27 @@ def _renderizar_mensagem(mensagem, pergunta=""):
         governanca_mensagem = mensagem.get("governanca")
 
         if papel == "assistant" and governanca_mensagem:
-            # Cartão D1: workflow, badges OBSERVED/INFERRED, veredito e
-            # motivo objetivo. Mensagens antigas (sem governança) seguem
-            # com o Markdown simples.
+            # Cartão D1/F6: workflow, badges OBSERVED/DERIVED/INFERRED, veredito,
+            # faixa de status por fonte e marcadores [E-...] clicáveis.
+            telemetria_msg = (mensagem.get("roteamento") or {}).get("telemetria_fontes") or []
+            if telemetria_msg:
+                st.markdown(
+                    ui_tema.html_faixa_status_fontes(
+                        telemetria_msg,
+                        idioma=st.session_state.get("idioma", IDIOMA_PADRAO),
+                    ),
+                    unsafe_allow_html=True,
+                )
             ui_tab_chat.renderizar_cartao_resposta(
                 conteudo_mensagem,
                 governanca_mensagem,
                 workflow=mensagem.get("workflow"),
                 chave=_chave_widget(mensagem),
+            )
+            _renderizar_marcadores_clicaveis(
+                conteudo_mensagem,
+                mensagem,
+                _chave_widget(mensagem),
             )
         else:
             st.markdown(conteudo_mensagem)
@@ -4074,7 +4145,7 @@ def _aplicar_resultado_consulta(trabalho):
         criado_em=agora_iso(),
     )
 
-    st.session_state.mensagens.append(_nova_mensagem(
+    nova_msg = _nova_mensagem(
         "assistant",
         resposta,
         fonte=fonte,
@@ -4088,7 +4159,9 @@ def _aplicar_resultado_consulta(trabalho):
         proveniencia=proveniencia,
         workflow=contexto.get("workflow"),
         **fontes,
-    ))
+    )
+    nova_msg["catalogo_evidencias"] = resultado.get("catalogo_evidencias") or montar_catalogo(dados)
+    st.session_state.mensagens.append(nova_msg)
 
     _descartar_trabalho_consulta()
 
@@ -5897,6 +5970,83 @@ if st.session_state.pop("aba_forcar_consulta", False):
 # cobrir as mensagens já renderizadas (o container é parte do layout,
 # não um elemento flutuante sobre o histórico).
 with st.bottom, st.container(key="rodape_chat"):
+    _chaves_fontes_f6 = (
+        "local_docs_enabled",
+        "rigeo_enabled",
+        "geosgb_enabled",
+        "anm_enabled",
+        "ana_enabled",
+        "siagas_enabled",
+        "geossit_enabled",
+        "macrostrat_enabled",
+        "openalex_enabled",
+        "web_search_enabled",
+        "intl_geo_enabled",
+    )
+    _ativas_f6 = sum(1 for _k in _chaves_fontes_f6 if st.session_state.get(_k))
+    _presets_f6 = {
+        t("f6_preset_mineral"): ("local_docs_enabled", "rigeo_enabled", "geosgb_enabled", "anm_enabled", "macrostrat_enabled"),
+        t("f6_preset_hidro"): ("local_docs_enabled", "rigeo_enabled", "ana_enabled", "siagas_enabled"),
+        t("f6_preset_artigos"): ("local_docs_enabled", "rigeo_enabled", "openalex_enabled", "web_search_enabled"),
+        t("f6_preset_completo"): _chaves_fontes_f6,
+    }
+    col_presets, col_ajustar, col_dossie_btn = st.columns(
+        [0.62, 0.22, 0.16],
+        gap="small",
+        vertical_alignment="center",
+    )
+    def _aplicar_preset_f6():
+        sel = st.session_state.get("f6_presets_rodape")
+        if sel and sel in _presets_f6:
+            alvo = set(_presets_f6[sel])
+            for chave_f in _chaves_fontes_f6:
+                st.session_state[chave_f] = chave_f in alvo
+
+    def _alternar_fonte_popover_f6(chave_f):
+        st.session_state[chave_f] = bool(st.session_state.get(f"f6_pop_{chave_f}"))
+
+    with col_presets:
+        st.pills(
+            "Presets",
+            options=list(_presets_f6.keys()),
+            selection_mode="single",
+            key="f6_presets_rodape",
+            on_change=_aplicar_preset_f6,
+            label_visibility="collapsed",
+        )
+    _rotulos_fontes_f6 = {
+        "local_docs_enabled": "Base local (PDF/MD/TXT)",
+        "rigeo_enabled": "SGB / RIGeo",
+        "geosgb_enabled": "GeoSGB (Ocorrências)",
+        "anm_enabled": "ANM / SIGMINE",
+        "ana_enabled": "ANA / HidroWeb",
+        "siagas_enabled": "SIAGAS / RIMAS",
+        "geossit_enabled": "INDE / GEOSSIT",
+        "macrostrat_enabled": "Macrostrat",
+        "openalex_enabled": "OpenAlex",
+        "web_search_enabled": "Busca na web",
+        "intl_geo_enabled": "Serviços internacionais",
+    }
+    with col_ajustar:
+        with st.popover(tf("f6_ajustar_fontes", n=_ativas_f6), icon=":material/tune:", width="stretch"):
+            for _k in _chaves_fontes_f6:
+                st.checkbox(
+                    _rotulos_fontes_f6.get(_k, _k),
+                    value=bool(st.session_state.get(_k)),
+                    key=f"f6_pop_{_k}",
+                    on_change=_alternar_fonte_popover_f6,
+                    args=(_k,),
+                )
+    with col_dossie_btn:
+        if st.button(
+            t("f6_aba_dossie"),
+            key="f6_dossie_rodape_btn",
+            type="secondary",
+            width="stretch",
+            icon=":material/description:",
+        ):
+            _abrir_modal_dossie()
+
     col_novo_chat, col_pergunta = st.columns(
         [0.15, 0.85],
         gap="small",

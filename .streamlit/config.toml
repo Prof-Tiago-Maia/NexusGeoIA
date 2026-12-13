@@ -9,6 +9,12 @@ primaryColor = "#00B4D8"
 backgroundColor = "#0E1117"
 secondaryBackgroundColor = "#161B22"
 textColor = "#E6EDF3"
+borderColor = "#262C36"
+baseRadius = "8px"
+chartCategoricalColors = ["#00B4D8", "#3FB950", "#E3B341", "#58A6FF", "#F85149", "#A371F7"]
+
+[theme.sidebar]
+backgroundColor = "#11151C"
 
 # ``auto`` mantém a barra superior (menu ``⋮`` e botão ``Parar``) visível em
 # execução local. O modo ``minimal`` faz o Streamlit não renderizar o menu
