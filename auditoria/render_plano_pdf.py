@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import html as _html
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -17,6 +18,10 @@ RAIZ = Path(__file__).resolve().parent.parent
 ORIGEM = RAIZ / "auditoria" / "PLANO_ACAO_ATUALIZADO_2026-12-13.md"
 HTML_SAIDA = RAIZ / "build" / "plano_acao.html"
 PDF_SAIDA = RAIZ / "auditoria" / "PLANO_ACAO_ATUALIZADO_2026-12-13.pdf"
+PDF_BASE = RAIZ / "build" / "plano_acao_base.pdf"
+PDF_FINAL = RAIZ / "build" / "plano_acao_final.pdf"
+PDF_BASE = RAIZ / "build" / "plano_acao_base.pdf"
+PDF_FINAL = RAIZ / "build" / "plano_acao_final.pdf"
 
 CHROME = Path(r"C:\Program Files\Google\Chrome\Application\chrome.exe")
 EDGE = Path(r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe")
@@ -336,10 +341,10 @@ def imprimir(html_path, pdf_path):
         )
 
 
-def numerar_paginas(pdf_path):
+def numerar_paginas(origem, destino):
     import fitz
 
-    documento = fitz.open(pdf_path)
+    documento = fitz.open(origem)
     total = documento.page_count
     rodape = "NexusGeo IA — Plano de ação atualizado — 2026-12-13"
 
@@ -369,8 +374,11 @@ def numerar_paginas(pdf_path):
             color=(0.42, 0.47, 0.52),
         )
 
-    documento.saveIncr()
+    # Grava sempre um arquivo novo: o save incremental falha quando o
+    # destino está aberto em um visualizador (Windows: Permission denied).
+    documento.save(destino, garbage=3, deflate=True)
     documento.close()
+
     return total
 
 
@@ -379,10 +387,21 @@ def main():
     capa, corpo = converter(markdown)
     HTML_SAIDA.parent.mkdir(parents=True, exist_ok=True)
     HTML_SAIDA.write_text(montar_html(capa, corpo), encoding="utf-8")
-    imprimir(HTML_SAIDA, PDF_SAIDA)
-    total = numerar_paginas(PDF_SAIDA)
+    imprimir(HTML_SAIDA, PDF_BASE)
+    total = numerar_paginas(PDF_BASE, PDF_FINAL)
+
+    destino = PDF_SAIDA
+
+    try:
+        shutil.copyfile(PDF_FINAL, destino)
+    except PermissionError:
+        # Visualizador aberto sobre o destino: entrega ao lado, sem falhar.
+        destino = PDF_SAIDA.with_name(PDF_SAIDA.stem + "-novo.pdf")
+        shutil.copyfile(PDF_FINAL, destino)
+        print("AVISO: PDF de destino em uso; gravado em", destino)
+
     print("HTML:", HTML_SAIDA)
-    print("PDF:", PDF_SAIDA, PDF_SAIDA.stat().st_size, "bytes")
+    print("PDF:", destino, destino.stat().st_size, "bytes")
     print("Paginas:", total)
     return 0
 
