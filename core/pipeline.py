@@ -12,6 +12,7 @@ from types import MappingProxyType
 from core.assistant import responder as _responder_padrao
 from core.content_verifier import verificar_conteudo_deterministico
 from core.evidence_catalog import montar_catalogo
+from core.nli_verifier import verificar_implicacoes
 from core.governance import (
     avaliar_governanca,
     extrair_afirmacoes_derivadas,
@@ -274,23 +275,34 @@ def executar_consulta_pipeline(
             governanca.afirmacoes,
             catalogo,
         )
+
+        # Sinal semântico (F4): entra só quando o determinístico não achou
+        # nada, para não gastar uma chamada ao LLM com erro já provado.
+        if verificacao["conforme"]:
+            nli = verificar_implicacoes(governanca.afirmacoes, catalogo)
+            verificacao["nli"] = nli
+
+            if nli["divergencias"]:
+                verificacao["conforme"] = False
+                verificacao["divergencias"] = list(nli["divergencias"])
+
         res["verificacao_conteudo"] = verificacao
         if not verificacao["conforme"] and governanca.veredito == "PASS":
             from dataclasses import replace as _dc_replace
 
-            aviso_div = (
-                "Divergência factual detectada entre afirmação OBSERVED e a "
-                "evidência citada."
-                if idioma != "en"
-                else "Factual mismatch detected between OBSERVED claim and cited evidence."
+            semantica = any(
+                divergencia.get("tipo") == "semantica"
+                for divergencia in verificacao["divergencias"]
             )
+            codigo = "contradicao_semantica" if semantica else "divergencia_factual"
+            aviso_div = t(f"governanca_motivo_{codigo}", idioma=idioma)
             avisos = list(governanca.avisos or [])
             if aviso_div not in avisos:
                 avisos.append(aviso_div)
             governanca = _dc_replace(
                 governanca,
                 veredito="HOLD",
-                motivo_codigo="divergencia_factual",
+                motivo_codigo=codigo,
                 motivo=aviso_div,
                 avisos=tuple(avisos),
             )

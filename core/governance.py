@@ -123,6 +123,8 @@ _MOTIVOS_I18N = {
     "fonte_http": "governanca_motivo_fonte_http",
     "fonte_indisponivel": "governanca_motivo_fonte_indisponivel",
     "contrato_valido": "governanca_motivo_contrato_valido",
+    "divergencia_factual": "governanca_motivo_divergencia_factual",
+    "contradicao_semantica": "governanca_motivo_contradicao_semantica",
 }
 
 

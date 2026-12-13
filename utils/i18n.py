@@ -1022,6 +1022,14 @@ TEXTOS_I18N = {
         "governanca_motivo_fonte_indisponivel": (
             "A fonte está indisponível; o resultado exige nova tentativa."
         ),
+        "governanca_motivo_divergencia_factual": (
+            "Divergência factual detectada entre afirmação OBSERVED e a "
+            "evidência citada."
+        ),
+        "governanca_motivo_contradicao_semantica": (
+            "A evidência citada não sustenta a afirmação OBSERVED "
+            "(contradição semântica)."
+        ),
         "governanca_motivo_contrato_valido": (
             "Contrato válido: todas as afirmações OBSERVED têm evidência."
         ),
@@ -2689,6 +2697,14 @@ TEXTOS_I18N = {
         ),
         "governanca_motivo_fonte_indisponivel": (
             "The source is unavailable; the result requires a retry."
+        ),
+        "governanca_motivo_divergencia_factual": (
+            "Factual mismatch detected between OBSERVED claim and cited "
+            "evidence."
+        ),
+        "governanca_motivo_contradicao_semantica": (
+            "The cited evidence does not support the OBSERVED claim "
+            "(semantic contradiction)."
         ),
         "governanca_motivo_contrato_valido": (
             "Valid contract: every OBSERVED claim has evidence."
