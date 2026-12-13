@@ -275,14 +275,14 @@ class TestAbasDoApp(unittest.TestCase):
 
         self.assertFalse(at.exception)
 
-        rotulos = [aba.label for aba in at.tabs]
+        rotulos = [aba.label for aba in at.tabs[:4]]
         self.assertEqual(
             rotulos,
             [
-                t("aba_consulta", "pt"),
-                t("aba_espacial", "pt"),
-                t("aba_dados", "pt"),
-                t("aba_sondagem", "pt"),
+                f":material/chat: {t('f6_aba_consulta', 'pt')}",
+                f":material/description: {t('f6_aba_dossie', 'pt')}",
+                f":material/map: {t('f6_aba_mapa', 'pt')}",
+                f":material/table_chart: {t('f6_aba_dados', 'pt')}",
             ],
         )
         self.assertEqual(len(at.chat_input), 1)
@@ -292,7 +292,7 @@ class TestAbasDoApp(unittest.TestCase):
 
         self.assertFalse(at.exception)
 
-        rotulo_espacial = t("aba_espacial", "pt")
+        rotulo_espacial = f":material/map: {t('f6_aba_mapa', 'pt')}"
         at.session_state["mensagens"] = [
             {
                 "role": "user",

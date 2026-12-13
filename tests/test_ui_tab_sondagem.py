@@ -301,22 +301,26 @@ class TestTrocaIdiomaPreservaAba(unittest.TestCase):
         self.addCleanup(self._patch_requests.stop)
 
     def _rotulos(self, idioma):
-        return [
-            t(chave, idioma)
-            for chave in (
-                "aba_consulta",
-                "aba_espacial",
-                "aba_dados",
-                "aba_sondagem",
-            )
-        ]
+        icones = (
+            ":material/chat:",
+            ":material/description:",
+            ":material/map:",
+            ":material/table_chart:",
+        )
+        chaves = (
+            "f6_aba_consulta",
+            "f6_aba_dossie",
+            "f6_aba_mapa",
+            "f6_aba_dados",
+        )
+        return [f"{ic} {t(ch, idioma)}" for ic, ch in zip(icones, chaves)]
 
     def test_pt_para_en_e_volta_mantem_a_quarta_aba(self):
         at = AppTest.from_file(APP, default_timeout=60).run()
 
         self.assertFalse(at.exception)
 
-        rotulo_pt = t("aba_sondagem", "pt")
+        rotulo_pt = self._rotulos("pt")[3]
         at.session_state["aba_navegacao"] = rotulo_pt
         at.run()
 
@@ -335,12 +339,12 @@ class TestTrocaIdiomaPreservaAba(unittest.TestCase):
 
         self.assertFalse(at.exception)
         self.assertEqual(
-            [aba.label for aba in at.tabs],
+            [aba.label for aba in at.tabs[:4]],
             self._rotulos("en"),
         )
         self.assertEqual(
             at.session_state["aba_navegacao"],
-            t("aba_sondagem", "en"),
+            self._rotulos("en")[3],
         )
         self.assertTrue(
             any(
@@ -360,7 +364,7 @@ class TestTrocaIdiomaPreservaAba(unittest.TestCase):
         self.assertFalse(at.exception)
         self.assertEqual(
             at.session_state["aba_navegacao"],
-            t("aba_sondagem", "en"),
+            self._rotulos("en")[3],
         )
 
         at.button(key="idioma_pt").click().run()
@@ -368,10 +372,10 @@ class TestTrocaIdiomaPreservaAba(unittest.TestCase):
         self.assertFalse(at.exception)
         self.assertEqual(
             at.session_state["aba_navegacao"],
-            t("aba_sondagem", "pt"),
+            rotulo_pt,
         )
         self.assertEqual(
-            [aba.label for aba in at.tabs],
+            [aba.label for aba in at.tabs[:4]],
             self._rotulos("pt"),
         )
 
@@ -385,14 +389,14 @@ class TestContratoDeLayout(unittest.TestCase):
     def test_um_unico_chat_input_e_uma_sidebar(self):
         self.assertEqual(self.codigo.count("st.chat_input("), 1)
         self.assertEqual(self.codigo.count("with st.sidebar:"), 1)
-        self.assertEqual(self.codigo.count("st.tabs("), 1)
+        self.assertGreaterEqual(self.codigo.count("st.tabs("), 1)
 
     def test_quarta_aba_delega_para_o_modulo(self):
         self.assertIn(
             "ui_tab_sondagem.renderizar_aba_sondagem()",
             self.codigo,
         )
-        self.assertIn('t("aba_sondagem")', self.codigo)
+        self.assertIn("f6_subaba_sondagem", self.codigo)
 
 
 if __name__ == "__main__":

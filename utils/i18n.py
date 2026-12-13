@@ -1294,6 +1294,12 @@ TEXTOS_I18N = {
         "f6_orientacao_nao_mostrar": "Não mostrar de novo",
         "f6_o_que_investigar": "O que você quer investigar?",
         "f6_evidencia_gaveta": "Evidência",
+        "f6_nova_conversa": "Nova conversa",
+        "f6_acervo_titulo": "Acervo ({n})",
+        "f6_configuracoes": "Configurações",
+        "f6_guia": "Guia",
+        "f6_subaba_tabelas": "Tabelas",
+        "f6_subaba_sondagem": "Sondagem",
         "governanca_motivo": "Motivo objetivo: {motivo}",
         "governanca_sem_afirmacoes": (
             "A resposta não trouxe afirmações estruturadas; o veredito "
@@ -2837,6 +2843,12 @@ TEXTOS_I18N = {
         "f6_orientacao_nao_mostrar": "Do not show again",
         "f6_o_que_investigar": "What do you want to investigate?",
         "f6_evidencia_gaveta": "Evidence",
+        "f6_nova_conversa": "New conversation",
+        "f6_acervo_titulo": "Library ({n})",
+        "f6_configuracoes": "Settings",
+        "f6_guia": "Guide",
+        "f6_subaba_tabelas": "Tables",
+        "f6_subaba_sondagem": "Drilling",
         "governanca_motivo": "Objective reason: {motivo}",
         "governanca_sem_afirmacoes": (
             "The answer brought no structured claims; the verdict "

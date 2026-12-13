@@ -320,8 +320,8 @@ class TestIntegracaoApp(unittest.TestCase):
             [item.value for item in at.markdown]
             + [item.value for item in at.caption]
         )
-        self.assertIn("Ollama online", textos)
-        self.assertIn("Como usar o NexusGeo IA", textos)
+        self.assertIn("Ollama", textos)
+        self.assertIn("O que você quer investigar?", textos)
 
     def test_nova_conversa_na_area_principal(self):
         at = AppTest.from_file(APP, default_timeout=30).run()
