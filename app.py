@@ -107,7 +107,12 @@ from core.analytical_profiles import (
     remover_blocos_de_perfil,
 )
 from core.assistant import responder
-from core.governance import avaliar_governanca, resultado_falha_fonte
+from core.governance import (
+    avaliar_governanca,
+    extrair_afirmacoes_derivadas,
+    extrair_contrato_por_marcadores,
+    resultado_falha_fonte,
+)
 from core.prompt_manager import (
     PromptBaseAusenteError,
     carregar_prompt_base,
@@ -3962,14 +3967,10 @@ def _iniciar_trabalho_consulta(parametros, workflow, perfil, documentos):
         )
         if isinstance(res, dict) and not controle.evento.is_set() and not os.environ.get("PYTEST_CURRENT_TEST"):
             from core.evidence_catalog import montar_catalogo
-            from services.llm_service import (
-                eh_resposta_erro,
-                extrair_contrato_governanca,
-                governanca_auditoria_ativa,
-            )
+            from services.llm_service import eh_resposta_erro
 
             resp_texto = str(res.get("resposta") or "")
-            if governanca_auditoria_ativa() and resp_texto.strip() and not eh_resposta_erro(res):
+            if resp_texto.strip() and not eh_resposta_erro(res):
                 idioma_ctrl = st.session_state.get("idioma", IDIOMA_PADRAO)
                 controle.relatar(
                     progress_service.ETAPA_GOVERNANCA,
@@ -3979,10 +3980,9 @@ def _iniciar_trabalho_consulta(parametros, workflow, perfil, documentos):
                 catalogo = montar_catalogo(res.get("dados") or {})
                 res["catalogo_evidencias"] = catalogo
                 if not controle.evento.is_set():
-                    res["contrato_gov"] = extrair_contrato_governanca(
+                    res["contrato_gov"] = extrair_contrato_por_marcadores(
                         resp_texto,
                         catalogo,
-                        modelo=parametros.get("modelo"),
                     )
         return res
 
@@ -4056,73 +4056,38 @@ def _aplicar_resultado_consulta(trabalho):
     fontes = _fontes_da_mensagem(dados)
 
     from core.evidence_catalog import montar_catalogo
-    from services.llm_service import eh_resposta_erro, governanca_auditoria_ativa
+    from services.llm_service import eh_resposta_erro
 
+    feicoes_espaciais = _consolidar_feicoes_turno(
+        resposta,
+        dados,
+        contexto.get("documentos") or [],
+    )
     catalogo_evidencias = resultado.get("catalogo_evidencias") or montar_catalogo(dados)
     ids_evidencias = {item["evidence_id"] for item in catalogo_evidencias}
-    contrato_gov = resultado.get("contrato_gov")
-    if not governanca_auditoria_ativa():
-        governanca = avaliar_governanca(
+    derivadas = extrair_afirmacoes_derivadas(dados, feicoes_espaciais)
+
+    if resposta.strip() and not eh_resposta_erro(resultado):
+        contrato_gov = extrair_contrato_por_marcadores(
             resposta,
-            evidencias_validas=ids_evidencias,
-            idioma=idioma,
+            catalogo_evidencias,
+            afirmacoes_derivadas=derivadas,
         )
-    elif contrato_gov is not None:
         governanca = avaliar_governanca(
             contrato_gov,
             evidencias_validas=ids_evidencias,
             idioma=idioma,
         )
-        if governanca is not None and isinstance(contrato_gov, dict) and contrato_gov.get("parcial"):
-            if governanca.veredito == "PASS":
-                from dataclasses import replace as _dc_replace
-
-                motivo_parcial = t("governanca_parcial", idioma=idioma)
-                avisos_atualizados = list(governanca.avisos or [])
-                if motivo_parcial not in avisos_atualizados:
-                    avisos_atualizados.append(motivo_parcial)
-                governanca = _dc_replace(
-                    governanca,
-                    motivo_codigo="governanca_parcial",
-                    motivo=motivo_parcial,
-                    avisos=avisos_atualizados,
-                    veredito="HOLD",
-                )
     else:
         governanca = avaliar_governanca(
             resposta,
             evidencias_validas=ids_evidencias,
             idioma=idioma,
         )
-        if governanca is not None and resposta.strip() and not eh_resposta_erro(resultado):
-            from dataclasses import replace as _dc_replace
-
-            motivo_indisp = t("governanca_indisponivel", idioma=idioma)
-            avisos_atualizados = list(governanca.avisos or [])
-            if motivo_indisp not in avisos_atualizados:
-                avisos_atualizados.append(motivo_indisp)
-            if governanca.veredito == "FAIL":
-                governanca = _dc_replace(
-                    governanca,
-                    avisos=avisos_atualizados,
-                )
-            else:
-                governanca = _dc_replace(
-                    governanca,
-                    motivo_codigo="governanca_indisponivel",
-                    motivo=motivo_indisp,
-                    avisos=avisos_atualizados,
-                    veredito="HOLD",
-                )
     proveniencia = ui_tab_chat.montar_proveniencia(
         dados=dados,
         roteamento=roteamento,
         criado_em=agora_iso(),
-    )
-    feicoes_espaciais = _consolidar_feicoes_turno(
-        resposta,
-        dados,
-        contexto.get("documentos") or [],
     )
 
     st.session_state.mensagens.append(_nova_mensagem(

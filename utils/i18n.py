@@ -1260,6 +1260,7 @@ TEXTOS_I18N = {
         "governanca_veredito_hold": "HOLD · revisão necessária",
         "governanca_veredito_fail": "FAIL · não conforme",
         "governanca_badge_observed": "OBSERVED · {n}",
+        "governanca_badge_derived": "DERIVED · {n}",
         "governanca_badge_inferred": "INFERRED · {n}",
         "governanca_motivo": "Motivo objetivo: {motivo}",
         "governanca_sem_afirmacoes": (
@@ -2770,6 +2771,7 @@ TEXTOS_I18N = {
         "governanca_veredito_hold": "HOLD · review required",
         "governanca_veredito_fail": "FAIL · non-compliant",
         "governanca_badge_observed": "OBSERVED · {n}",
+        "governanca_badge_derived": "DERIVED · {n}",
         "governanca_badge_inferred": "INFERRED · {n}",
         "governanca_motivo": "Objective reason: {motivo}",
         "governanca_sem_afirmacoes": (

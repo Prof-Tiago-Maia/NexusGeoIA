@@ -374,7 +374,7 @@ def _html_proporcao(proporcoes):
 
     return (
         '<div class="nx-epistemic">'
-        '<div class="nx-epistemic-linha">'
+        '<div class="nx-epistemic-linha" style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">'
         f'<span class="nx-chip nx-observed">OBSERVED '
         f'{observed_pct:.1f}%</span>'
         f'<span class="nx-epistemic-valor">'
@@ -384,7 +384,7 @@ def _html_proporcao(proporcoes):
         f'<div class="nx-bar-fill nx-bar-observed" '
         f'style="width:{observed_pct:.1f}%"></div>'
         "</div>"
-        '<div class="nx-epistemic-linha">'
+        '<div class="nx-epistemic-linha" style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">'
         f'<span class="nx-chip nx-inferred">INFERRED '
         f'{inferred_pct:.1f}%</span>'
         f'<span class="nx-epistemic-valor">'

@@ -44,7 +44,7 @@ from typing import Any
 
 from utils.i18n import tf
 
-CLASSIFICACOES = ("OBSERVED", "INFERRED")
+CLASSIFICACOES = ("OBSERVED", "DERIVED", "INFERRED")
 VEREDITOS = ("PASS", "HOLD", "FAIL")
 
 VEREDITO_FALHA_FONTE = "HOLD"
@@ -160,13 +160,17 @@ def normalizar_veredito(valor):
 
 
 def normalizar_classificacao(valor):
-    """Normaliza OBSERVED/INFERRED e sinônimos em português e inglês."""
+    """Normaliza OBSERVED/DERIVED/INFERRED e sinônimos em PT/EN."""
 
     normalizado = _sem_acento(valor)
 
     if normalizado in ("OBSERVED", "OBSERVADO", "OBSERVADA", "OBSERVACAO",
                        "OBSERVATION", "FATO", "FACT"):
         return "OBSERVED"
+
+    if normalizado in ("DERIVED", "DERIVADO", "DERIVADA", "DERIVACAO",
+                       "DERIVATION", "CALCULADO", "CALCULADA", "COMPUTED"):
+        return "DERIVED"
 
     if normalizado in ("INFERRED", "INFERIDO", "INFERIDA", "INFERENCIA",
                        "INFERENCE", "ESTIMATIVA", "HIPOTESE", "HYPOTHESIS"):
@@ -814,6 +818,169 @@ def resultado_falha_fonte(erro, answer_markdown="", idioma=None):
         avisos=[falha.motivo],
         falha_fonte=falha,
     )
+
+
+# ---------------------------------------------------------------------------
+# Extração determinística por marcadores [E-...] e fatos derivados (F2 - Opção B)
+# ---------------------------------------------------------------------------
+
+_RE_MARCADOR_EVIDENCIA = re.compile(r"\[([Ee]-[A-Za-z0-9_-]+)\]")
+_RE_SEPARADOR_TABELA = re.compile(r"^\s*\|?(?:\s*:?-{3,}:?\s*\|)+\s*$")
+
+
+def _ids_validos_catalogo(catalogo_evidencias):
+    """Extrai o conjunto de evidence_id válidos de uma lista ou conjunto."""
+
+    if catalogo_evidencias is None:
+        return None
+
+    ids = set()
+
+    for item in catalogo_evidencias:
+        if isinstance(item, dict):
+            eid = str(item.get("evidence_id") or "").strip()
+        else:
+            eid = str(item or "").strip()
+        if eid:
+            ids.add(eid)
+
+    return ids
+
+
+def _segmentos_markdown(texto):
+    """Quebra Markdown em linhas/frases auditáveis ignorando cercas e divisores."""
+
+    segmentos = []
+    em_codigo = False
+
+    for linha_bruta in str(texto or "").splitlines():
+        linha = linha_bruta.strip()
+
+        if linha.startswith("```"):
+            em_codigo = not em_codigo
+            continue
+
+        if em_codigo or not linha or _RE_SEPARADOR_TABELA.match(linha):
+            continue
+
+        linha_limpa = re.sub(r"^\s*(?:#{1,6}|[-*+•]|\d+[.)])\s*", "", linha).strip()
+
+        if not linha_limpa or len(linha_limpa) < 4:
+            continue
+
+        partes = re.split(r"(?<=[.!?])\s+(?=[A-ZÁÉÍÓÚÂÊÔÃÕÇ0-9\[])", linha_limpa)
+
+        for parte in partes:
+            trecho = " ".join(parte.split())
+            if len(trecho) >= 4:
+                segmentos.append(trecho)
+
+    return segmentos
+
+
+def extrair_afirmacoes_derivadas(dados=None, feicoes_espaciais=None):
+    """Gera afirmações DERIVED a partir de cálculos determinísticos do turno."""
+
+    derivadas = []
+    vistos = set()
+
+    for feicao in feicoes_espaciais or ():
+        if not isinstance(feicao, dict):
+            continue
+
+        camada = str(feicao.get("camada") or "").strip()
+        fonte = str(feicao.get("fonte") or "").strip()
+
+        if camada == "Folha CIM" or fonte == "CIM / IBGE":
+            nome = str(feicao.get("nome") or feicao.get("titulo") or "").strip()
+            if nome and nome not in vistos:
+                vistos.add(nome)
+                derivadas.append({
+                    "texto": f"Folha CIM {nome}: centroide e limites calculados geometricamente (WGS84).",
+                    "classificacao": "DERIVED",
+                    "evidence_id": None,
+                })
+
+    if isinstance(dados, dict):
+        sondagem = dados.get("sondagem")
+        if isinstance(sondagem, dict) and sondagem.get("assinatura"):
+            chave = f"sondagem:{sondagem['assinatura']}"
+            if chave not in vistos:
+                vistos.add(chave)
+                derivadas.append({
+                    "texto": f"Grade De-Até de sondagem validada determinística (assinatura {sondagem['assinatura']}).",
+                    "classificacao": "DERIVED",
+                    "evidence_id": None,
+                })
+
+    return derivadas
+
+
+def extrair_contrato_por_marcadores(
+    resposta_markdown,
+    catalogo_evidencias=None,
+    afirmacoes_derivadas=None,
+):
+    """Constrói contrato auditável determinístico a partir de [E-...] (F2 Opção B).
+
+    * Sentença com ``[E-...]`` -> ``OBSERVED`` (se algum ID estiver fora do
+      catálogo, preserva o ID inválido no claim para ``avaliar_governanca``
+      rebaixar e marcar ``HOLD``).
+    * Sentença sem ``[E-...]`` -> ``INFERRED``.
+    * Itens de ``afirmacoes_derivadas`` -> ``DERIVED``.
+    """
+
+    texto = str(resposta_markdown or "").strip()
+
+    if not texto:
+        return ""
+
+    ids_validos = _ids_validos_catalogo(catalogo_evidencias)
+    claims = []
+
+    for segmento in _segmentos_markdown(texto):
+        encontrados = [
+            f"E-{m[2:]}" if m[:2].lower() == "e-" else m
+            for m in _RE_MARCADOR_EVIDENCIA.findall(segmento)
+        ]
+
+        if encontrados:
+            eid_escolhido = encontrados[0]
+            if ids_validos is not None:
+                invalidos = [eid for eid in encontrados if eid not in ids_validos]
+                if invalidos:
+                    eid_escolhido = invalidos[0]
+
+            claims.append({
+                "texto": segmento,
+                "classificacao": "OBSERVED",
+                "evidence_id": eid_escolhido,
+            })
+        else:
+            claims.append({
+                "texto": segmento,
+                "classificacao": "INFERRED",
+                "evidence_id": None,
+            })
+
+    for item in afirmacoes_derivadas or ():
+        if not isinstance(item, dict):
+            continue
+        txt_derivado = " ".join(str(item.get("texto") or "").split())
+        if not txt_derivado:
+            continue
+        claims.append({
+            "texto": txt_derivado,
+            "classificacao": "DERIVED",
+            "evidence_id": item.get("evidence_id"),
+        })
+
+    return {
+        "answer_markdown": texto,
+        "claims": claims,
+        "veredito": "PASS",
+        "schema_version": 2,
+    }
 
 
 # Aliases com nomes usados pelo restante do projeto e por integrações.

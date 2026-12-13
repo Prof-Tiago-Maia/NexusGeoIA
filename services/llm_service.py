@@ -1080,10 +1080,31 @@ def _campo(objeto, nome):
     return getattr(objeto, nome, None)
 
 
+def _limpar_raciocinio_residual(conteudo):
+    """Remove blocos <think>...</think> ou prefixos até </think> solto."""
+
+    texto = (conteudo or "").strip()
+
+    if not texto:
+        return ""
+
+    texto = re.sub(
+        r"<think>.*?</think>",
+        "",
+        texto,
+        flags=re.DOTALL | re.IGNORECASE,
+    ).strip()
+
+    if re.search(r"</think>", texto, flags=re.IGNORECASE):
+        texto = re.split(r"</think>", texto, flags=re.IGNORECASE)[-1].strip()
+
+    return texto
+
+
 def _texto_final(conteudo, pensamento):
     """Monta o texto final a partir de content/thinking acumulados."""
 
-    conteudo = (conteudo or "").strip()
+    conteudo = _limpar_raciocinio_residual(conteudo)
 
     if conteudo:
         return conteudo
