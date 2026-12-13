@@ -2,7 +2,7 @@
 
 **Data:** 2026-12-13 (revisado após a auditoria independente, as correções de F4–F6 e a Onda 0)  
 **Base:** plano original de 12 fases (F0–F11) + MVP D0–D4 + trilha de avaliação com especialistas, acrescido das revisões externas, dos resultados medidos na F1, da especificação de interface F6 e do relatório de auditoria de 2026-12-13.  
-**Estado:** F0 concluída; F1 congelada em `fase/f1-desempenho` (`21e219b`, **publicada** em `origin`) aguardando **Passos 3 e 4** (conjunto real + gate + `dist/`); F2–F6 implementadas, auditadas e corrigidas em `fase/f2-contrato-citacao` (`a29abc9`) com **955 testes aprovados** (`DB_INTOCADO=True`) e `ruff check .` sem avisos; as **Ondas 0, 1 e 2** estão concluídas — **F4 e F5 fecharam**.
+**Estado:** F0 concluída; F1 congelada em `fase/f1-desempenho` (`21e219b`, **publicada** em `origin`) aguardando **Passos 3 e 4** (conjunto real + gate + `dist/`); F2–F6 implementadas, auditadas e corrigidas em `fase/f2-contrato-citacao` (`a29abc9`) com **957 testes aprovados** (`DB_INTOCADO=True`) e `ruff check .` sem avisos; as **Ondas 0 a 4** estão concluídas — **F4, F5 e F6 fecharam**.
 
 ---
 
@@ -24,7 +24,7 @@
   - **F5 (`7a31cb2`, corrigida em `b68fbf5`):** conector oficial de litoestratigrafia do SGB por **WFS 2.0** (`geoserver/ows`), com validação CRS, regra de escala, cache persistente, fixture de resposta real e ocorrências minerais (`geosgb:ocorrencias_recursos_minerais`).
   - **F6 + MVP Dossiê D4 (`aa3dc3b`, `b50ee5d`, corrigidos em `0dcbee3`):** `ui/tema.py`, `.streamlit/config.toml`, `core/dossie_service.py`, `ui/pages/dossie.py`, barra lateral enxuta, 4 abas por tarefa (`Consulta · Dossiê · Mapa · Dados`), tela inicial limpa com 4 cartões + atalho Dossiê, e rodapé unificado (`Mineral`/`Hidro`/`Artigos`/`Completo` + `Ajustar` + Perfil + Fluxo + `st.chat_input`), agora **traduzido** e sem duplicar widgets.
 - **Auditoria independente de 2026-12-13:** oito achados reproduzidos (crash do atalho, URLs 404 da F5, dossiê mockado, falso `HOLD`, faixa de status morta, i18n fixo, lint e desync de estado) e corrigidos em `b68fbf5`, `184f2e2`, `0dcbee3` e `a29abc9` — ver §6.
-- **O que ainda falta (portões e próximas fases):** Passos **3 e 4** da F1 (conjunto real/humano, benchmark final, auditoria `gate` e rebuild `dist/`); na F4, apenas a calibração 60/40, que acompanha o Passo 3 da F1; na F5, nada (fechada na Onda 1); na F6, `st.navigation` (`app_pages/`) e audit `1366×768` + `axe-core`. O **Dossiê** agora é honesto (passos não implementados aparecem como `nao_executado`), com ocorrências minerais reais no passo 3; restam os passos 4–8 (ANM, ANA, SIAGAS, documentos, RIGeo). E as fases **F7**, **F8 (v3 RAFT)** e **F9–F11**.
+- **O que ainda falta (portões e próximas fases):** Passos **3 e 4** da F1 (conjunto real/humano, benchmark final, auditoria `gate` e rebuild `dist/`); na F4, apenas a calibração 60/40, que acompanha o Passo 3 da F1; na F5, nada (fechada na Onda 1); na F6, nada (fechada na Onda 4). O **Dossiê** agora é honesto (passos não implementados aparecem como `nao_executado`), com ocorrências minerais reais no passo 3; restam os passos 4–8 (ANM, ANA, SIAGAS, documentos, RIGeo). E as fases **F7**, **F8 (v3 RAFT)** e **F9–F11**.
 
 ---
 
@@ -41,7 +41,7 @@
 | **F4** verificação de conteúdo e busca híbrida | ✅ | `core/content_verifier.py` (milhar PT, marcadores e topônimos), RRF com **três sinais** (lexical + bigramas + `bge-m3`) e **verificação de implicação** (`core/nli_verifier.py`: SIM/NAO/INCERTO no LLM local, cache, degradação honesta, HOLD `contradicao_semantica`); commits `184f2e2`, Ondas 0–2 | — (a calibração 60/40 acompanha o **Passo 3** da F1: depende do conjunto real) |
 | **F5** mapa geológico oficial | ✅ | `services/mapa_geologico_service.py` sobre `geoserver/ows` + fixture real, ocorrências minerais, cache versionado, tabelas de litologia/idades e **polígonos no mapa do Dossiê** (`pydeck`); commits `b68fbf5`, Onda 0 e Onda 1 | — |
 | **MVP** dossiê de área (D0–D4) | 🟡 núcleo parcial | `core/dossie_service.py`, `ui/pages/dossie.py` (10 passos, 6 seções, passo 3 real, lacunas por código); commit `0dcbee3` | ligar conectores reais nos passos 4–8 (ANM, ANA, SIAGAS, RIGeo, Docs) |
-| **F6** dashboard novo | 🟡 núcleo operante | `ui/tema.py`, sidebar enxuta, 4 abas, rodapé traduzido, atalho do Dossiê, faixa de telemetria; `Inter.woff2` embutida (`ui/fontes.py`), modal de 1ª abertura (`ui/onboarding.py`), `st.status(type="step")`, gaveta que fecha e **auditoria axe em 1366×768** com contraste corrigido; commits `0dcbee3`, Ondas 0 e 3 | `st.navigation` (`app_pages/`) — refatoração própria, ver §6 |
+| **F6** dashboard novo | ✅ | `ui/tema.py`, sidebar enxuta, rodapé traduzido, atalho do Dossiê, faixa de telemetria; `Inter.woff2` embutida (`ui/fontes.py`), modal de 1ª abertura (`ui/onboarding.py`), `st.status(type="step")`, gaveta que fecha, auditoria axe em 1366×768 e **`st.navigation` com URL por página** (`app_pages/`, `ui/pages/shell.py`); commits `0dcbee3`, Ondas 0, 3 e 4 | — |
 | **F7** figuras e tabelas | ⬜ | — | `qwen3-vl`, leitura profunda por documento, OCR cruzado, marca `"revisar"` |
 | **F8** modelo v3 com RAFT | ⬜ | — | depende do **Passo 3** (conjunto real congelado) e **Passo 4** (F1 fechada) |
 | **F9–F11** v1.1–v1.3 | ⬜ | — | petrologia, SIG, plataforma |
@@ -176,23 +176,20 @@ qualquer falha vira INDISPONIVEL e não muda o veredito. Medido: 5/5 casos corre
 botões primários: 2,46:1 normal e 3,43:1 desabilitado) foi corrigido com fundo
 #00738A (5,3:1) e teste de guarda. Sobra o `aria-required-children` do controle de
 atribuição do mapbox-gl (biblioteca de terceiros; suprimi-lo violaria a licença).
-`st.navigation` fica para uma onda própria — ver a decisão técnica no fim do §6 —
-e a suíte fecha em **957 testes** com `ruff` limpo.
 
-**Decisão técnica — `st.navigation` (adiado com plano):** o Streamlit 1.67 aceita
-`st.Page` com callable, mas o `AppTest` não troca de página com callables e
-`st.switch_page` exige página de arquivo. Migrar para `app_pages/*.py` obriga a
-extrair os blocos das abas (124 linhas na Consulta, 35 no Mapa) e as ~10 referências
-a helpers de `app.py` que eles usam, além de reescrever três fluxos de `AppTest`
-(`test_f6_ui_dossie`, `test_ui_tab_sondagem`, `test_ui_tab_spatial`). É uma onda
-própria: mover os blocos para `ui/pages/`, criar `app_pages/` como wrappers finos e
-trocar `aba_navegacao` por `st.switch_page` — só então a URL reflete a aba.
+**Onda 4 concluída (2026-12-13):** `st.navigation` substitui as quatro abas. As
+páginas viram arquivos em `app_pages/` e executam o corpo registrado pelo shell
+(`ui/pages/shell.py`), sem mover as ~160 linhas de corpo nem duplicar o estado da
+sidebar; cada página tem URL própria (`/dossie`, `/mapa`, `/dados`), o `aba_navegacao`
+desaparece e o rodapé de chat passa a existir só na Consulta. Descoberta: nesta
+versão o `url_path` do objeto devolvido por `st.navigation` vem vazio, então a
+identidade da página é o título. Três fluxos de `AppTest` foram reescritos para
+`switch_page`; a suíte segue em **957 testes** e o axe continua sem violações.
 
-**Continua em aberto (backlog declarado):** `st.navigation` (decisão acima);
-calibração 60/40 (acompanha o Passo 3 da F1); migração `v1→v2` nominal; `</think>`
-solto pode cortar texto legítimo e o `ao_token` transmite token cru; passos 4–8 do
-Dossiê; `_detalhar_consulta`/`_detalhar_recuperacao` seguem sem chamada (código
-morto da UI antiga).
+**Continua em aberto (backlog declarado):** calibração 60/40 (acompanha o Passo 3
+F1); migração `v1→v2` nominal; `</think>` solto pode cortar texto legítimo e o
+`ao_token` transmite token cru; passos 4–8 do Dossiê; `_detalhar_consulta` e
+`_detalhar_recuperacao` seguem sem chamada (código morto da UI antiga).
 
 ---
 
