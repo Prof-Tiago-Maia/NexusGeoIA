@@ -172,6 +172,8 @@ from ui import tab_chat as ui_tab_chat
 from ui import tab_sondagem as ui_tab_sondagem
 from ui import tab_spatial as ui_tab_spatial
 from ui import tema as ui_tema
+from ui import fontes as ui_fontes
+from ui import onboarding as ui_onboarding
 from ui import workstation_layout as ui_workstation
 from ui.pages import dossie as ui_page_dossie
 from utils.i18n import (
@@ -1362,6 +1364,13 @@ code, pre, .badge-tecnico, .badge-modelo, .badge-cim {
 
 st.html(CSS_INTERFACE)
 
+# Fonte Inter embutida (SIL OFL 1.1) como data URI: a interface fica
+# idêntica offline e no pacote portátil, sem CDN nem static serving.
+_css_fonte = ui_fontes.css_fonte_inter()
+
+if _css_fonte:
+    st.html(_css_fonte)
+
 # A tradução DOM do chrome nativo do Streamlit é aplicada apenas em
 # português; em inglês a interface nativa já usa os rótulos em inglês.
 if st.session_state.get("idioma") == "pt":
@@ -1469,6 +1478,12 @@ if _usgs_legado:
 st.session_state.pop("usgs_enabled", None)
 st.session_state.pop("consultar_usgs", None)
 
+# Orientação de primeira abertura (F6): uma vez por sessão, e para sempre
+# quando o usuário pede. Em teste nunca abre (PYTEST_CURRENT_TEST).
+if ui_onboarding.deve_mostrar_orientacao():
+    ui_onboarding.renderizar_dialogo_orientacao(
+        idioma=st.session_state.get("idioma", IDIOMA_PADRAO)
+    )
 
 def _salvar_prompt_padrao():
     """Grava no arquivo o texto atual da caixa de edição."""
@@ -1920,7 +1935,20 @@ def _renderizar_cartoes_exemplo():
                     st.rerun()
 
 
-@st.dialog("Evidência", position="right", width="large")
+def _limpar_selecao_evidencia():
+    """Zera a pill de evidência quando a gaveta é dispensada."""
+
+    # O callback roda antes do script, quando o widget ainda não foi
+    # instanciado; a regra em si vive em ui/tema.py e é testada lá.
+    ui_tema.limpar_selecao_evidencia()
+
+
+@st.dialog(
+    "Evidência",
+    position="right",
+    width="large",
+    on_dismiss=_limpar_selecao_evidencia,
+)
 def _abrir_gaveta_evidencia(evidence_id, catalogo, mapa_oficial=None):
     """Gaveta lateral nativa (position='right') para inspecionar [E-...]."""
 

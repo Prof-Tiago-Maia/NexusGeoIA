@@ -9,8 +9,10 @@ from core.content_verifier import (
     verificar_conteudo_deterministico,
 )
 from core.pipeline import executar_consulta_pipeline
+from core.evidence_catalog import montar_catalogo
 from services.rag_service import (
     _assinatura_arquivos,
+    _formatar_trecho,
     _sha256_arquivo,
     fusao_rrf,
 )
@@ -172,6 +174,145 @@ class TestF4VerificacaoEHibrida(unittest.TestCase):
             self.assertEqual(len(sha), 64)
             assinatura = _assinatura_arquivos([arq])
             self.assertEqual(assinatura[0][3], sha)
+
+
+    def test_toponimo_com_uf_trocada_gera_divergencia(self):
+        catalogo = [
+            {
+                "evidence_id": "E-ANM-1",
+                "titulo": "Processo minerário",
+                "resumo": "Mina de argila em Iranduba/AM.",
+            }
+        ]
+        res = verificar_conteudo_deterministico(
+            [
+                {
+                    "texto": "A ocorrência fica em Iranduba/PA [E-ANM-1].",
+                    "classificacao": "OBSERVED",
+                    "evidence_id": "E-ANM-1",
+                }
+            ],
+            catalogo,
+        )
+
+        self.assertFalse(res["conforme"])
+        tipos = {d["tipo"] for d in res["divergencias"]}
+        self.assertIn("toponimo", tipos)
+
+    def test_toponimo_ausente_na_evidencia(self):
+        catalogo = [
+            {
+                "evidence_id": "E-ANM-1",
+                "titulo": "Processo minerário",
+                "resumo": "Mina de argila em Iranduba/AM.",
+            }
+        ]
+        res = verificar_conteudo_deterministico(
+            [
+                {
+                    "texto": "A ocorrência fica em Manaus/AM [E-ANM-1].",
+                    "classificacao": "OBSERVED",
+                    "evidence_id": "E-ANM-1",
+                }
+            ],
+            catalogo,
+        )
+
+        self.assertFalse(res["conforme"])
+        self.assertEqual(res["divergencias"][0]["tipo"], "toponimo")
+
+    def test_rotulo_de_tabela_nao_vira_toponimo(self):
+        catalogo = [
+            {"evidence_id": "E-ANM-1", "titulo": "Tabela", "resumo": "Origem dos dados."}
+        ]
+        res = verificar_conteudo_deterministico(
+            [
+                {
+                    "texto": "A coluna Município de Origem indica a fonte [E-ANM-1].",
+                    "classificacao": "OBSERVED",
+                    "evidence_id": "E-ANM-1",
+                }
+            ],
+            catalogo,
+        )
+
+        self.assertTrue(res["conforme"], res["divergencias"])
+
+    def test_pipeline_rebaixa_hold_por_toponimo(self):
+        def duble_responder(**_kwargs):
+            return {
+                "resposta": "A mina está em Iranduba/PA [E-SGB-1].",
+                "dados": {
+                    "sgb": {
+                        "registros": [
+                            {
+                                "titulo": "Mapa de Iranduba/AM",
+                                "resumo": "Ocorrência de argila em Iranduba/AM.",
+                                "ano": "2024",
+                                "link": "https://rigeo.sgb.gov.br/3",
+                            }
+                        ]
+                    }
+                },
+                "roteamento": {"workflow": "consulta_direta"},
+            }
+
+        res = executar_consulta_pipeline(
+            {"pergunta": "Onde fica a mina?", "usar_sgb": True},
+            idioma="pt",
+            responder_fn=duble_responder,
+        )
+
+        self.assertFalse(res["verificacao_conteudo"]["conforme"])
+        self.assertEqual(res["governanca"].veredito, "HOLD")
+        self.assertEqual(res["governanca"].motivo_codigo, "divergencia_factual")
+
+
+    def test_sha256_memoizado_por_versao_e_exposto(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            arquivo = pathlib.Path(tmp) / "doc.txt"
+            arquivo.write_text("litologia gnaisse", encoding="utf-8")
+
+            primeiro = _sha256_arquivo(arquivo)
+            segundo = _sha256_arquivo(arquivo)
+
+            self.assertEqual(primeiro, segundo)
+            self.assertEqual(len(primeiro), 64)
+
+            # Mudar o conteúdo invalida a memoização (a chave tem mtime/tamanho).
+            arquivo.write_text("litologia xisto", encoding="utf-8")
+            terceiro = _sha256_arquivo(arquivo)
+
+            self.assertNotEqual(primeiro, terceiro)
+
+            trecho = _formatar_trecho(
+                {
+                    "documento": "doc.txt",
+                    "caminho": "doc.txt",
+                    "pagina": 1,
+                    "texto": "litologia gnaisse",
+                    "_sha256": terceiro,
+                },
+                0.9,
+            )
+
+            self.assertEqual(trecho["sha256"], terceiro)
+
+    def test_catalogo_carrega_hash_do_documento(self):
+        catalogo = montar_catalogo({
+            "documentos": {
+                "trechos": [
+                    {
+                        "documento": "laudo.pdf",
+                        "pagina": 3,
+                        "texto": "Afloramento de gnaisse.",
+                        "sha256": "a" * 64,
+                    }
+                ]
+            }
+        })
+
+        self.assertEqual(catalogo[0]["hash"], "a" * 64)
 
 
 if __name__ == "__main__":

@@ -14,6 +14,7 @@ o parser de atributos. A validação geológica ampla continua sendo do gate
 import json
 import pathlib
 import tempfile
+import time
 import unittest
 
 import requests
@@ -21,7 +22,10 @@ import requests
 from services.mapa_geologico_service import (
     CRS_OFICIAL,
     ESCALAS_OFICIAIS,
+    VERSAO_CACHE_MAPA,
     WFS_URL,
+    _gravar_cache_mapa,
+    _ler_cache_mapa,
     consultar_mapa_geologico_oficial,
     consultar_ocorrencias_minerais_oficiais,
 )
@@ -336,6 +340,38 @@ class TestF5MapaGeologico(unittest.TestCase):
         self.assertEqual(res["registros"][0]["substancia"], "Argila")
         self.assertAlmostEqual(res["registros"][0]["lat"], -3.18283529)
         self.assertIsNone(res["aviso"])
+
+    def test_cache_de_versao_antiga_e_ignorado(self):
+        """Formato antigo não pode servir dado incompleto ao Dossiê."""
+
+        with tempfile.TemporaryDirectory() as tmp:
+            caminho = pathlib.Path(tmp) / "antigo.json"
+            caminho.write_text(
+                json.dumps(
+                    {
+                        "_cached_at": time.time(),
+                        "payload": {"unidades": [{"sigla": "X"}]},
+                    }
+                ),
+                encoding="utf-8",
+            )
+
+            payload, expirado = _ler_cache_mapa(caminho)
+
+            self.assertIsNone(payload)
+            self.assertFalse(expirado)
+
+    def test_cache_novo_guarda_versao_e_round_trip(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            caminho = pathlib.Path(tmp) / "novo.json"
+            _gravar_cache_mapa(caminho, {"unidades": [{"sigla": "E1N1ac"}]})
+
+            bruto = json.loads(caminho.read_text(encoding="utf-8"))
+            self.assertEqual(bruto["_versao"], VERSAO_CACHE_MAPA)
+
+            payload, expirado = _ler_cache_mapa(caminho)
+            self.assertEqual(payload["unidades"][0]["sigla"], "E1N1ac")
+            self.assertFalse(expirado)
 
 
 if __name__ == "__main__":

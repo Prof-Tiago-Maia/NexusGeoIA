@@ -17,6 +17,7 @@ from core.dossie_service import (
     validar_teto_escala,
 )
 from tests._apptest_isolation import isolar_ambiente_apptest
+from ui.pages.dossie import tabelas_do_dossie
 from ui.tema import (
     buscar_evidencia_no_catalogo,
     extrair_marcadores_citados,
@@ -233,6 +234,106 @@ class TestAtalhoDoDossie(unittest.TestCase):
         # Uma única instância da página, portanto uma única chave de widget.
         chaves = [item.key for item in at.get("segmented_control")]
         self.assertEqual(chaves.count("f6_dossie_modo"), 1)
+
+
+class TestGavetaDeEvidencia(unittest.TestCase):
+    """Fechar a gaveta precisa limpar a seleção, senão ela reabre."""
+
+    CHAVES = ("f6_ev_pills_msg1", "f6_ev_pills_msg2", "chave_qualquer")
+
+    def setUp(self):
+        import streamlit as st
+
+        for chave in self.CHAVES:
+            st.session_state.pop(chave, None)
+
+        self.addCleanup(self._limpar)
+
+    def _limpar(self):
+        import streamlit as st
+
+        for chave in self.CHAVES:
+            st.session_state.pop(chave, None)
+
+    def test_limpar_remove_apenas_as_pills_de_evidencia(self):
+        import streamlit as st
+
+        from ui import tema
+
+        st.session_state["f6_ev_pills_msg1"] = "E-SGB-1"
+        st.session_state["f6_ev_pills_msg2"] = "E-ANA-2"
+        st.session_state["chave_qualquer"] = "fica"
+
+        self.assertEqual(tema.limpar_selecao_evidencia(), 2)
+        self.assertNotIn("f6_ev_pills_msg1", st.session_state)
+        self.assertNotIn("f6_ev_pills_msg2", st.session_state)
+        self.assertEqual(st.session_state["chave_qualquer"], "fica")
+
+    def test_dialogo_da_gaveta_usa_on_dismiss(self):
+        codigo = (RAIZ / "app.py").read_text(encoding="utf-8")
+
+        self.assertIn("on_dismiss=_limpar_selecao_evidencia", codigo)
+        self.assertIn("ui_tema.limpar_selecao_evidencia()", codigo)
+
+
+class TestTabelasDoDossie(unittest.TestCase):
+    """As tabelas de litologia e idades saem das unidades reais da F5."""
+
+    DOSSIE = {
+        "mapa_oficial": {
+            "unidades": [
+                {
+                    "sigla": "E1N1ac",
+                    "nome": "Formação Alter do Chão",
+                    "hierarquia": "Formação",
+                    "litologia": "Arenito, conglomerado",
+                    "legenda": "x" * 200,
+                    "escala": "1:250.000",
+                    "era": "Cenozóico",
+                    "idade_min": 5,
+                    "idade_max": 66,
+                },
+                {
+                    "sigla": "Q1b",
+                    "nome": "Formação Belterra",
+                    "hierarquia": "Formação",
+                    "litologia": "Argila",
+                    "legenda": "Argila caulínica",
+                    "escala": "1:250.000",
+                    "era": "Cenozóico",
+                },
+            ]
+        }
+    }
+
+    def test_monta_as_duas_tabelas_em_portugues(self):
+        litologia, idades = tabelas_do_dossie(self.DOSSIE, idioma="pt")
+
+        self.assertEqual(len(litologia), 2)
+        self.assertEqual(len(idades), 2)
+        self.assertEqual(litologia[0]["Sigla"], "E1N1ac")
+        self.assertEqual(litologia[0]["Litotipos"], "Arenito, conglomerado")
+        self.assertEqual(idades[0]["Idade (Ma)"], "5–66")
+        # Legenda longa é truncada para caber na tabela.
+        self.assertLessEqual(len(litologia[0]["Legenda"]), 123)
+
+    def test_sem_idade_usa_travessao(self):
+        _, idades = tabelas_do_dossie(self.DOSSIE, idioma="pt")
+
+        self.assertEqual(idades[1]["Idade (Ma)"], "—")
+
+    def test_colunas_em_ingles(self):
+        litologia, idades = tabelas_do_dossie(self.DOSSIE, idioma="en")
+
+        self.assertEqual(litologia[0]["Code"], "E1N1ac")
+        self.assertEqual(idades[0]["Age (Ma)"], "5–66")
+
+    def test_sem_unidades_devolve_listas_vazias(self):
+        self.assertEqual(tabelas_do_dossie({}, idioma="pt"), ([], []))
+        self.assertEqual(
+            tabelas_do_dossie({"mapa_oficial": {"unidades": []}}, idioma="pt"),
+            ([], []),
+        )
 
 
 if __name__ == "__main__":

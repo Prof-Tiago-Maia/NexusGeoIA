@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
     Compila o NexusGeo IA com PyInstaller e monta o pacote portatil (.zip).
 
@@ -1096,6 +1096,7 @@ foreach ($arquivo in $arquivos) {
 Copy-PastaPublicavel (Join-Path $Raiz "prompts") (Join-Path $Staging "prompts")
 Copy-PastaPublicavel (Join-Path $Raiz ".streamlit") (Join-Path $Staging ".streamlit")
 Copy-PastaPublicavel (Join-Path $Raiz "docs") (Join-Path $Staging "docs")
+Copy-PastaPublicavel (Join-Path $Raiz "assets") (Join-Path $Staging "assets")
 
 # Documento de apoio: o executavel ja traz tudo embutido, mas o .zip
 # precisa explicar a montagem e o destino dos dados. O texto e bilingue:

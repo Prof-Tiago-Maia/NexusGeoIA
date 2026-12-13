@@ -961,20 +961,52 @@ MAXIMO_CACHE_INDICE = 3
 _LOCK_CACHE_INDICE = threading.Lock()
 
 
-def _sha256_arquivo(caminho):
-    """Calcula SHA-256 do conteúdo de um arquivo para indexação por hash."""
+_CACHE_SHA256 = {}
+MAXIMO_CACHE_SHA256 = 256
+_LOCK_SHA256 = threading.Lock()
 
-    h = hashlib.sha256()
+
+def _sha256_arquivo(caminho):
+    """SHA-256 do arquivo, memoizado por (caminho, mtime_ns, tamanho).
+
+    O hash identifica a versão do documento na trilha de evidência; sem o
+    cache, cada rerun do Streamlit relia e re-hashava todos os arquivos só
+    para montar a assinatura do índice.
+    """
+
     try:
-        with open(caminho, "rb") as f:
-            while True:
-                bloco = f.read(65536)
-                if not bloco:
-                    break
-                h.update(bloco)
-        return h.hexdigest()
+        estado = caminho.stat()
     except OSError:
         return ""
+
+    chave = (str(caminho), estado.st_mtime_ns, estado.st_size)
+
+    with _LOCK_SHA256:
+        guardado = _CACHE_SHA256.get(chave)
+
+    if guardado is not None:
+        return guardado
+
+    digest = hashlib.sha256()
+
+    try:
+        with open(caminho, "rb") as arquivo:
+            while True:
+                bloco = arquivo.read(65536)
+                if not bloco:
+                    break
+                digest.update(bloco)
+    except OSError:
+        return ""
+
+    valor = digest.hexdigest()
+
+    with _LOCK_SHA256:
+        if len(_CACHE_SHA256) >= MAXIMO_CACHE_SHA256:
+            _CACHE_SHA256.clear()
+        _CACHE_SHA256[chave] = valor
+
+    return valor
 
 
 def _assinatura_arquivos(arquivos):
@@ -1433,6 +1465,9 @@ def _formatar_trecho(item, pontuacao):
         "pagina": item["pagina"],
         "texto": texto,
         "pontuacao": round(pontuacao, 4),
+        # Versão exata do arquivo: viaja para o catálogo de evidências e
+        # permite auditar a citação contra o documento que a gerou.
+        "sha256": item.get("_sha256") or "",
     }
 
 
@@ -2032,6 +2067,7 @@ def consultar_documentos(
                     "texto": trecho,
                     "pontuacao": relevância,
                     "origem_trecho": "busca" | "amostragem"
+                    "sha256": hash do arquivo no momento do índice
                 }
             ],
             "queries": {"pt": ..., "en": ..., "origem": ..., "idioma_pergunta": ...},

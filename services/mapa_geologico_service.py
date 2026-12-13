@@ -25,6 +25,11 @@ CACHE_API_DIR = Path(
 )
 CACHE_API_VALIDADE_HORAS = float(os.getenv("CACHE_API_VALIDADE_HORAS", "12") or 12)
 
+# Versão do payload guardado no cache. Suba este número sempre que o formato
+# mudar: sem isso uma entrada antiga continua válida e serve dado incompleto
+# (foi o que aconteceu ao adicionar idade_min/idade_max às unidades).
+VERSAO_CACHE_MAPA = 2
+
 
 # Endereço público do WFS oficial. É o mesmo host usado pelos conectores
 # SIAGAS/GEOSSIT de services/external_api_service.py.
@@ -179,6 +184,10 @@ def _ler_cache_mapa(caminho, validade_horas=None):
         return None, False
 
     ts = float(dados.get("_cached_at") or 0.0)
+
+    if dados.get("_versao") != VERSAO_CACHE_MAPA:
+        return None, False
+
     horas = float(
         CACHE_API_VALIDADE_HORAS if validade_horas is None else validade_horas
     )
@@ -191,7 +200,11 @@ def _gravar_cache_mapa(caminho, payload):
         caminho.parent.mkdir(parents=True, exist_ok=True)
         caminho.write_text(
             json.dumps(
-                {"_cached_at": time.time(), "payload": payload},
+                {
+                    "_cached_at": time.time(),
+                    "_versao": VERSAO_CACHE_MAPA,
+                    "payload": payload,
+                },
                 ensure_ascii=False,
             ),
             encoding="utf-8",
@@ -306,7 +319,11 @@ def _normalizar_unidades(feicoes, escala, crs):
             "nome": nome,
             "hierarquia": _texto(props.get("hierarquia"), 60),
             "era": _texto(props.get("era_max") or props.get("era_min"), 80),
+            "era_min": _texto(props.get("era_min"), 80),
+            "era_max": _texto(props.get("era_max"), 80),
             "idade": idade,
+            "idade_min": idade_min,
+            "idade_max": idade_max,
             "litologia": _texto(
                 props.get("litotipos") or props.get("legenda"),
                 240,

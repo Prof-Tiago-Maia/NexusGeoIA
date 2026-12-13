@@ -10,6 +10,8 @@ backgroundColor = "#0E1117"
 secondaryBackgroundColor = "#161B22"
 textColor = "#E6EDF3"
 borderColor = "#262C36"
+# Inter embutida em assets/fonts (data URI injetado por ui/fontes.py).
+font = "Inter, Segoe UI, system-ui, sans-serif"
 baseRadius = "8px"
 chartCategoricalColors = ["#00B4D8", "#3FB950", "#E3B341", "#58A6FF", "#F85149", "#A371F7"]
 

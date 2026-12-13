@@ -67,7 +67,7 @@ def montar_catalogo(dados):
             pagina = trecho.get("pagina") or trecho.get("page")
             secao = trecho.get("secao") or trecho.get("section")
             localizador = f"p.{pagina}" if pagina else (str(secao) if secao else f"trecho {idx}")
-            _adicionar({
+            item = {
                 "evidence_id": eid,
                 "tipo": "documento",
                 "fonte": doc_nome,
@@ -75,7 +75,16 @@ def montar_catalogo(dados):
                 "localizador": localizador,
                 "trecho": _limpar_texto(trecho.get("texto")),
                 "coletado_em": str(trecho.get("coletado_em") or coletado_padrao),
-            })
+            }
+
+            # O SHA-256 identifica a versão do arquivo que gerou o trecho;
+            # sem ele a citação não é auditável contra o documento original.
+            hash_doc = str(trecho.get("sha256") or "").strip()
+
+            if hash_doc:
+                item["hash"] = hash_doc
+
+            _adicionar(item)
 
     # 2. Fontes externas e nacionais
     mapa_fontes = [

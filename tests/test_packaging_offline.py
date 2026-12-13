@@ -1076,7 +1076,13 @@ class TestResolucaoEmModoCongelado(unittest.TestCase):
             ausentes = launcher_desktop.recursos_ausentes()
             nomes = [caminho for caminho, _ in ausentes]
 
-            self.assertEqual(len(ausentes), 3)
+            # A lista cresce com RECURSOS_OBRIGATORIOS: o teste não pode
+            # fixar a contagem, só garantir que todos os recursos faltantes
+            # são reportados de uma vez.
+            self.assertEqual(
+                len(ausentes),
+                len(launcher_desktop.RECURSOS_OBRIGATORIOS),
+            )
             self.assertTrue(any(n.endswith("app.py") for n in nomes))
 
             with self.assertRaises(FileNotFoundError) as contexto:

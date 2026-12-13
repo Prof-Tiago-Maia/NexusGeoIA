@@ -144,6 +144,29 @@ def buscar_evidencia_no_catalogo(evidence_id, catalogo_evidencias):
     return None
 
 
+def limpar_selecao_evidencia(prefixo="f6_ev_pills_"):
+    """Remove as seleções de [E-...] para a gaveta não reabrir sozinha.
+
+    É chamada no ``on_dismiss`` do diálogo: sem isso o valor da pill
+    sobrevive ao fechamento e a gaveta volta no rerun seguinte.
+    Devolve quantas chaves foram removidas.
+    """
+
+    import streamlit as st
+
+    removidas = 0
+
+    for chave in [
+        item
+        for item in list(st.session_state.keys())
+        if isinstance(item, str) and item.startswith(prefixo)
+    ]:
+        st.session_state.pop(chave, None)
+        removidas += 1
+
+    return removidas
+
+
 def renderizar_painel_evidencia(evidence_id, catalogo_evidencias, mapa_oficial=None, idioma=None):
     """Renderiza o painel de evidência para um marcador ``[E-...]``."""
 

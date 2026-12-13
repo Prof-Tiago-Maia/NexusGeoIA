@@ -1289,9 +1289,20 @@ TEXTOS_I18N = {
         "f6_dossie_subtitulo": "Informe um ponto, folha CIM ou raio (teto: 1 folha 1:250.000) para gerar o relatório auditável em 6 seções.",
         "f6_orientacao_titulo": "Bem-vindo ao NexusGeo IA",
         "f6_orientacao_subtitulo": "Três passos para começar",
-        "f6_orientacao_pular": "Pular",
         "f6_orientacao_comecar": "Começar",
         "f6_orientacao_nao_mostrar": "Não mostrar de novo",
+        "f6_orientacao_passo_1": (
+            "**1. Fontes e perfil:** ajuste as fontes em *Presets*/*Ajustar* e o "
+            "modo de análise no rodapé."
+        ),
+        "f6_orientacao_passo_2": (
+            "**2. Pergunte ou gere um dossiê:** use o campo de pergunta ou o "
+            "cartão *Gerar dossiê* para um relatório auditável da área."
+        ),
+        "f6_orientacao_passo_3": (
+            "**3. Confira o lastro:** cada resposta traz veredito, selos "
+            "OBSERVED/DERIVED/INFERRED e marcadores [E-...] clicáveis com a fonte."
+        ),
         "f6_o_que_investigar": "O que você quer investigar?",
         "f6_evidencia_gaveta": "Evidência",
         "f6_nova_conversa": "Nova conversa",
@@ -1337,6 +1348,16 @@ TEXTOS_I18N = {
         "f6_dossie_baixar_geojson": "Baixar .geojson",
         "f6_dossie_baixar_jsonl": "Baixar registro.jsonl",
         "f6_dossie_teto_info": "Plano fixo · ≈ {area} km² · dentro do teto ({teto} km²)",
+        "f6_dossie_col_sigla": "Sigla",
+        "f6_dossie_col_nome": "Unidade",
+        "f6_dossie_col_hierarquia": "Hierarquia",
+        "f6_dossie_col_litotipos": "Litotipos",
+        "f6_dossie_col_legenda": "Legenda",
+        "f6_dossie_col_escala": "Escala",
+        "f6_dossie_col_era": "Era",
+        "f6_dossie_col_idade": "Idade (Ma)",
+        "f6_dossie_tabela_litologia": "Litologia das unidades no ponto",
+        "f6_dossie_tabela_idades": "Idades atribuídas às unidades",
         "dossie_erro_area_invalida": "Área inválida ou nula.",
         "dossie_erro_teto_area": (
             "Área solicitada ({area:,.1f} km²) excede o teto de uma folha "
@@ -2931,9 +2952,21 @@ TEXTOS_I18N = {
         "f6_dossie_subtitulo": "Provide a point, CIM sheet or radius (ceiling: one 1:250,000 sheet) to generate the auditable 6-section report.",
         "f6_orientacao_titulo": "Welcome to NexusGeo IA",
         "f6_orientacao_subtitulo": "Three steps to get started",
-        "f6_orientacao_pular": "Skip",
         "f6_orientacao_comecar": "Get started",
         "f6_orientacao_nao_mostrar": "Do not show again",
+        "f6_orientacao_passo_1": (
+            "**1. Sources and profile:** adjust the sources under "
+            "*Presets*/*Adjust* and the analysis mode in the footer."
+        ),
+        "f6_orientacao_passo_2": (
+            "**2. Ask or generate a dossier:** use the question field or the "
+            "*Generate dossier* card for an auditable area report."
+        ),
+        "f6_orientacao_passo_3": (
+            "**3. Check the evidence:** every answer carries a verdict, "
+            "OBSERVED/DERIVED/INFERRED badges and clickable [E-...] markers "
+            "with the source."
+        ),
         "f6_o_que_investigar": "What do you want to investigate?",
         "f6_evidencia_gaveta": "Evidence",
         "f6_nova_conversa": "New conversation",
@@ -2979,6 +3012,16 @@ TEXTOS_I18N = {
         "f6_dossie_baixar_geojson": "Download .geojson",
         "f6_dossie_baixar_jsonl": "Download record.jsonl",
         "f6_dossie_teto_info": "Fixed plan · ≈ {area} km² · within the ceiling ({teto} km²)",
+        "f6_dossie_col_sigla": "Code",
+        "f6_dossie_col_nome": "Unit",
+        "f6_dossie_col_hierarquia": "Rank",
+        "f6_dossie_col_litotipos": "Lithotypes",
+        "f6_dossie_col_legenda": "Legend",
+        "f6_dossie_col_escala": "Scale",
+        "f6_dossie_col_era": "Era",
+        "f6_dossie_col_idade": "Age (Ma)",
+        "f6_dossie_tabela_litologia": "Unit lithology at the point",
+        "f6_dossie_tabela_idades": "Ages assigned to the units",
         "dossie_erro_area_invalida": "Invalid or null area.",
         "dossie_erro_teto_area": (
             "Requested area ({area:,.1f} km²) exceeds the 1:250,000 sheet "

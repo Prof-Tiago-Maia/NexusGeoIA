@@ -31,6 +31,66 @@ def _area_efetiva(raio_km):
     return area, ok, mensagem
 
 
+def _curto(valor, limite=120):
+    """Texto de uma linha, truncado para caber na tabela."""
+
+    texto = " ".join(str(valor or "").split())
+
+    if len(texto) > limite:
+        return texto[:limite].rstrip() + "..."
+
+    return texto
+
+
+def _faixa_de_idade(unidade):
+    """Intervalo de idade em Ma no formato usado pela tabela."""
+
+    inicio = unidade.get("idade_min")
+    fim = unidade.get("idade_max")
+
+    if inicio is None and fim is None:
+        return "—"
+
+    return (
+        (str(inicio) if inicio is not None else "?")
+        + "–"
+        + (str(fim) if fim is not None else "?")
+    )
+
+
+def tabelas_do_dossie(dossie, idioma=None):
+    """Monta as tabelas de litologia e de idades a partir das unidades (F5).
+
+    Devolve duas listas de dicionários prontas para st.dataframe; vazias
+    quando o dossiê não trouxe unidade litoestratigráfica.
+    """
+
+    unidades = ((dossie or {}).get("mapa_oficial") or {}).get("unidades") or []
+    litologia = []
+    idades = []
+
+    for unidade in unidades:
+        if not isinstance(unidade, dict):
+            continue
+
+        litologia.append({
+            t("f6_dossie_col_sigla", idioma): unidade.get("sigla") or "—",
+            t("f6_dossie_col_nome", idioma): unidade.get("nome") or "—",
+            t("f6_dossie_col_hierarquia", idioma): unidade.get("hierarquia") or "—",
+            t("f6_dossie_col_litotipos", idioma): unidade.get("litologia") or "—",
+            t("f6_dossie_col_legenda", idioma): _curto(unidade.get("legenda")) or "—",
+            t("f6_dossie_col_escala", idioma): unidade.get("escala") or "—",
+        })
+        idades.append({
+            t("f6_dossie_col_sigla", idioma): unidade.get("sigla") or "—",
+            t("f6_dossie_col_nome", idioma): unidade.get("nome") or "—",
+            t("f6_dossie_col_era", idioma): unidade.get("era") or "—",
+            t("f6_dossie_col_idade", idioma): _faixa_de_idade(unidade),
+        })
+
+    return litologia, idades
+
+
 def renderizar_pagina_dossie(idioma=None):
     """Renderiza a página Dossiê de Área com plano fixo de 10 passos."""
 
@@ -217,6 +277,16 @@ def renderizar_pagina_dossie(idioma=None):
 
     if mapa_html:
         st.markdown(mapa_html, unsafe_allow_html=True)
+
+    litologia, idades = tabelas_do_dossie(dossie, idioma=idioma)
+
+    if litologia:
+        st.markdown(f"**{t('f6_dossie_tabela_litologia', idioma)}**")
+        st.dataframe(litologia, hide_index=True, width="stretch")
+
+    if idades:
+        st.markdown(f"**{t('f6_dossie_tabela_idades', idioma)}**")
+        st.dataframe(idades, hide_index=True, width="stretch")
 
     st.markdown(dossie["markdown"])
 

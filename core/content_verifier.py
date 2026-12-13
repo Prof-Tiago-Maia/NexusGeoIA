@@ -35,6 +35,34 @@ _RE_PROCESSO_OU_CODIGO = re.compile(
 _RE_MILHAR = re.compile(r"(?<=\d)\.(?=\d{3}(?=\D|$))")
 _RE_MARCADOR = re.compile(r"\[([Ee]-[A-Za-z0-9_-]+)\]")
 
+# Topônimos no formato que os conectores publicam: "Iranduba/AM" e
+# "município de Iranduba". A UF é sempre 2 letras ("SGB/RIGeo" não casa).
+_RE_LOCAL_UF = re.compile(
+    r"\b([A-ZÁÉÍÓÚÂÊÔÃÕÇ][\wÀ-ÿ'’.-]*"
+    r"(?:\s+[A-ZÁÉÍÓÚÂÊÔÃÕÇ][\wÀ-ÿ'’.-]*){0,3})\s*/\s*([A-Z]{2})\b"
+)
+_RE_MUNICIPIO = re.compile(
+    r"(?i:munic[ií]pio|cidade|distrito|localidade|vila)\s+de\s+"
+    r"([A-ZÁÉÍÓÚÂÊÔÃÕÇ][\wÀ-ÿ'’.-]*"
+    r"(?:\s+[A-ZÁÉÍÓÚÂÊÔÃÕÇ][\wÀ-ÿ'’.-]*){0,3})"
+)
+
+# Rótulos de tabela que parecem topônimo depois de "município de", mas não
+# são: sem esta lista, um cabeçalho "Município de Origem" viraria divergência.
+LOCALIDADES_IGNORADAS = frozenset({
+    "origem",
+    "interesse",
+    "referencia",
+    "apoio",
+    "pesquisa",
+    "estudo",
+    "analise",
+    "cadastro",
+    "controle",
+    "localizacao",
+    "sede",
+})
+
 
 def _normalizar(texto):
     """Minúsculas sem acento e espaços colapsados."""
@@ -86,6 +114,74 @@ def extrair_entidades_verificaveis(texto):
         "cims": sorted(cims),
         "codigos": sorted(codigos),
     }
+
+
+def extrair_toponimos(texto):
+    """Devolve pares (local, UF) e localidades citadas, normalizados.
+
+    Só reconhece as formas que os conectores publicam — "Cidade/UF" e
+    "município de Cidade" —, porque topônimo livre exigiria gazetteer e
+    produziria falso positivo em texto técnico.
+    """
+
+    bruto = str(texto or "")
+    pares = {}
+    localidades = set()
+
+    for achado in _RE_LOCAL_UF.finditer(bruto):
+        nome = _normalizar(achado.group(1)).strip(" .-'’")
+        uf = achado.group(2).upper()
+
+        if not nome or nome in LOCALIDADES_IGNORADAS:
+            continue
+
+        pares.setdefault(nome, set()).add(uf)
+
+    for achado in _RE_MUNICIPIO.finditer(bruto):
+        nome = _normalizar(achado.group(1)).strip(" .-'’")
+
+        if not nome or nome in LOCALIDADES_IGNORADAS:
+            continue
+
+        localidades.add(nome)
+
+    return {"pares": pares, "localidades": localidades}
+
+
+def _divergencias_toponimos(texto_afirmacao, texto_evidencia):
+    """Compara topônimos da afirmação com os da evidência.
+
+    Um par com a mesma cidade e UF diferente é divergência: é o erro mais
+    comum ("Iranduba/AM" virando "Iranduba/PA").
+    """
+
+    af = extrair_toponimos(texto_afirmacao)
+    ev = extrair_toponimos(texto_evidencia)
+    normalizado_ev = _normalizar(texto_evidencia)
+    divergencias = []
+
+    for nome, ufs in sorted(af["pares"].items()):
+        if nome in ev["pares"]:
+            if not (ufs & ev["pares"][nome]):
+                divergencias.append({
+                    "tipo": "toponimo",
+                    "valor": nome + "/" + sorted(ufs)[0],
+                })
+            continue
+
+        if nome not in normalizado_ev:
+            divergencias.append({
+                "tipo": "toponimo",
+                "valor": nome + "/" + sorted(ufs)[0],
+            })
+
+    for nome in sorted(af["localidades"]):
+        if nome in ev["localidades"] or nome in normalizado_ev:
+            continue
+
+        divergencias.append({"tipo": "toponimo", "valor": nome})
+
+    return divergencias
 
 
 def _texto_do_item_catalogo(item):
@@ -246,6 +342,14 @@ def verificar_afirmacao_contra_evidencia(
                 "tipo": "codigo",
                 "valor": cod,
             })
+
+    texto_ev_bruto = " ".join(
+        _texto_do_item_catalogo(item) for item in itens
+    )
+
+    for divergencia in _divergencias_toponimos(texto_af, texto_ev_bruto):
+        divergencia["evidence_id"] = eid
+        divergencias.append(divergencia)
 
     return divergencias
 
