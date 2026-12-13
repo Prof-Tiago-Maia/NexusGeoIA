@@ -88,7 +88,7 @@ def _selos(texto):
     mapa = {
         "\u2705": ("selo-ok", "OK"),
         "\U0001F7E2": ("selo-ok", "ATIVO"),
-        "\U0001F7E1": ("selo-parcial", "PARCIAL"),
+        "\U0001F7E1": ("selo-parcial", "ABERTA"),
         "\u2B1C": ("selo-pend", "PENDENTE"),
         "\u23F8": ("selo-pend", "PAUSADO"),
     }
