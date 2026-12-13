@@ -116,7 +116,7 @@ synthesis produced by the model.
 - **Source catalog by macro-domain** in the sidebar, covering Brazil,
   international geological surveys, literature, and the local document
   collection.
-- **Test suite with 836 tests on Windows and 821 on Linux** (measured in CI
+- **Test suite with 862+ tests collected on Windows** (836 on Windows and 821 on Linux measured in CI
   on 2026-12-09; the difference is tests that skip outside Windows), `pytest`
   or `unittest`, fully offline.
 
@@ -124,14 +124,18 @@ synthesis produced by the model.
 
 ## Local AI Engine and Fine-Tuning
 
-### Model `nexusgeo-qwen3-4b-v2-q4` — the single model of v1.0.0
+### Custom model `nexusgeo-qwen3-4b-v2-q4` and the default until v3
 
-The **default model of v1.0.0** is `nexusgeo-qwen3-4b-v2-q4`. It **replaces the
-old multi-model catalog of v0.9.0**: the release no longer maintains its own
-model catalog, and the sidebar selector only reflects what is already installed
-in Ollama. The only reserve model is `qwen3:4b`, used as an **automatic
-fallback** by `services/llm_service.py` (`PREFERRED_LOCAL_MODELS`,
-`modelo_padrao_do_sistema`, `resolve_default_ollama_model`).
+The **custom model of v1.0.0** is `nexusgeo-qwen3-4b-v2-q4`. Since the F1
+audit, however, the **app default is `qwen3:4b`** (base): the reproducible
+measurement gave 56.00% for the base and 52.00% for the fine-tuned model. The
+v2 stays installed and selectable in the sidebar and becomes the default again
+when v3 (RAFT, F8) passes the gate. The release keeps no model catalog of its
+own: the selector only reflects what is already installed in Ollama. The
+resolution order is `config_local.json` > `OLLAMA_MODEL` > `qwen3:4b` >
+`nexusgeo-qwen3-4b-v2-q4`, centralized in `services/llm_service.py`
+(`PREFERRED_LOCAL_MODELS`, `PRIORIDADE_MODELOS_PADRAO`,
+`modelo_padrao_do_sistema`).
 
 The SLM is specialized in the **behavior** of NexusGeo IA, not in factual
 memorization. It was built in two stages:
@@ -226,8 +230,9 @@ The effective order is:
 
 1. explicit choice in `config_local.json` (written by `setup_llm.py`);
 2. `OLLAMA_MODEL` environment variable;
-3. `nexusgeo-qwen3-4b-v2-q4`, if registered in Ollama;
-4. `qwen3:4b` as the factory **silent fallback**.
+3. `qwen3:4b` (base), the default until v3;
+4. `nexusgeo-qwen3-4b-v2-q4`, if registered in Ollama;
+5. with neither, `qwen3:4b` as the factory **silent fallback**.
 
 The fallback is implemented in `services/llm_service.py`
 (`PREFERRED_LOCAL_MODELS`, `modelo_padrao_do_sistema`,
@@ -252,7 +257,7 @@ Literature comes from OpenAlex, and optional web search uses DuckDuckGo
 
 | Model | Hardware profile | RAM usage (approx.) | Recommended use |
 | --- | --- | --- | --- |
-| `nexusgeo-qwen3-4b-v2-q4` | No dedicated GPU, 16 GB RAM | ~2.5 GB | **Official v1.0.0 model**: routing, extraction, and governance |
+| `nexusgeo-qwen3-4b-v2-q4` | No dedicated GPU, 16 GB RAM | ~2.5 GB | **Custom v1.0.0 model**: routing, extraction, and governance (selectable; `qwen3:4b` is the default until v3) |
 | `qwen3:4b` | No dedicated GPU, 16 GB RAM | ~2.6 GB | Single technical fallback when the official GGUF is unavailable |
 
 `setup_llm.py` automatically configures the single official model
@@ -470,7 +475,7 @@ ratio, and the objective reason — the rule remains in `core/governance.py`.
 | **1** | **Windows Portable Build (`.zip`)** | `NexusGeoIA_v1.0.0_Portatil.zip` → `iniciar.bat` (or `NexusGeoIA.exe`), with `encerrar.bat` to shut down | End users on Windows, without Python |
 | **2** | **Install/Run from Source Code** | `git clone` → `venv` → `pip install -r requirements.txt` → `python setup_llm.py` → `streamlit run app.py` | Developers, auditors, and other Python environments |
 
-Both routes use the same official model `nexusgeo-qwen3-4b-v2-q4`, the same
+Both routes use the same model (`qwen3:4b` by default until v3; the custom `nexusgeo-qwen3-4b-v2-q4` remains selectable), the same
 local SQLite WAL database, and the same `setup_llm.py`. The source-code route
 is detailed in [Official mode 2](#official-mode-2--running-from-source-developers).
 
@@ -661,10 +666,10 @@ The main database is created automatically on first run.
 | Variable | Default | Description |
 | --- | --- | --- |
 | `OLLAMA_HOST` | `http://localhost:11434` | Ollama server address |
-| `OLLAMA_MODEL` | `nexusgeo-qwen3-4b-v2-q4` if installed; otherwise `qwen3:4b` | Default model when there is no `config_local.json` |
+| `OLLAMA_MODEL` | `qwen3:4b` (default until v3; `nexusgeo-qwen3-4b-v2-q4` selectable) | Default model when there is no `config_local.json` |
 | `OLLAMA_NUM_CTX` | `32000` | Context window for the synthesis path |
 | `OLLAMA_NUM_CTX_CURTO` | `4096` | Short window for classification/extraction |
-| `OLLAMA_NUM_PREDICT` | `4096` | Maximum generated tokens |
+| `OLLAMA_NUM_PREDICT` | `2048` | Maximum generated tokens in synthesis |
 | `OLLAMA_KEEP_ALIVE` | `-1` | Keeps the main LLM loaded between questions |
 | `OLLAMA_KEEP_ALIVE_AUXILIAR` | `5m` | Releases embeddings/vision/verifier after 5 min |
 | `OLLAMA_MAX_LOADED_MODELS` | `2` | Loaded-model ceiling for the server started by the app |
@@ -680,7 +685,7 @@ variables or `config_local.json` (ignored by Git).
 ### Running the test suite
 
 The suite is offline, does not access the network, does not require Ollama, and
-does not open a browser. There are **836 tests on Windows and 821 on Linux**
+does not open a browser. There are **862+ tests collected on Windows** (836 on Windows and 821 on Linux
 (measured in CI on 2026-12-09; the difference is tests that skip outside
 Windows). The canonical path is `unittest`; `pytest` also discovers the suite
 when installed in the development environment:
@@ -1008,7 +1013,7 @@ powershell -ExecutionPolicy Bypass -File .\packaging\build_portatil.ps1 -Limpar
 ## Quality and Tests
 
 The suite is **offline**: it does not access the network, does not require
-Ollama, and does not open a browser. There are **836 tests on Windows and 821
+Ollama, and does not open a browser. There are **862+ tests collected on Windows** (836 on Windows and 821
 on Linux** (measured in CI on 2026-12-09), runnable with `unittest` or
 `pytest`.
 

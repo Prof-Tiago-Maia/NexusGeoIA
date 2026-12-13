@@ -23,7 +23,7 @@ Bem-vindo ao manual oficial do **NexusGeo IA v1.0.0**, a estação de trabalho i
 
 O **NexusGeo IA v1.0.0** foi projetado com arquitetura **Local-First**: toda a inferência de linguagem, o processamento documental (RAG/OCR), a validação epistêmica e a persistência de sessões acontecem localmente na sua máquina, sem envio de documentos confidenciais para nuvens externas.
 
-- **Motor de IA Local:** utiliza o modelo especializado `nexusgeo-qwen3-4b-v2-q4` (fine-tuned via QLoRA sobre `Qwen3-4B` e quantizado em GGUF `Q4_K_M`, ~2,5 GB) servido localmente pelo **Ollama**, com fallback automático para `qwen3:4b`.
+- **Motor de IA Local:** utiliza por padrão `qwen3:4b` (até a v3; com o modelo próprio `nexusgeo-qwen3-4b-v2-q4`, fine-tuned via QLoRA e quantizado em GGUF `Q4_K_M`, ~2,5 GB, também selecionável) servido localmente pelo **Ollama**.
 - **Persistência SQLite WAL:** conversas, linhagem de evidências (`evidence_id`), cache espacial e pacotes offline por folha CIM são armazenados em `data/nexusgeoia.db` utilizando modo transacional WAL (`journal_mode=WAL`, `foreign_keys=ON`).
 - **Workstation GIS Dark Mode:** a interface adapta-se automaticamente entre o estado inicial limpo e a grade de estação de trabalho com 3 indicadores horizontais no topo (*Fontes ativas*, *Alvos / Folhas CIM* e *Governança epistêmica*), quatro abas principais (*Síntese Técnica*, *Mapa Espacial*, *Dados & Exportação* e *Sondagem & Litologia*) e o painel lateral direito *Rastreabilidade & Governança*.
 
@@ -32,7 +32,7 @@ O **NexusGeo IA v1.0.0** foi projetado com arquitetura **Local-First**: toda a i
 ### Como iniciar uma consulta na tela inicial
 1. Confira no cabeçalho superior os badges de fontes ativas, perfil analítico e estado do Ollama (`Ollama online · localhost:11434`).
 2. Selecione o **Fluxo de trabalho** no topo da aba *Síntese Técnica* (`Consulta Direta`, triagem de área, hidrogeologia ou sondagem).
-3. Clique em um dos **chips de exemplo** do guia inicial (ex.: *Análise CIM & Mineral (Manaus)*, *Hidrogeologia SIAGAS / ANA* ou *Comparação Internacional (Macrostrat)*) ou digite sua pergunta no campo inferior.
+3. Digite sua pergunta no campo inferior de chat ou abra **Guia & Tutorial** na barra lateral (acima de *Motor & System Prompt*) para consultar exemplos e fluxos offline.
 4. Para limpar a conversa em tela e iniciar uma nova sessão sem apagar o histórico salvo, clique em **➕ Novo Chat** ao lado do campo de entrada.
 
 ---
@@ -58,7 +58,7 @@ No rodapé da barra lateral, o botão **Motor & System Prompt** abre uma janela 
 
 ![Modal Motor & System Prompt em PT-BR](images/pt-br/03_modal_motor_prompt.png)
 
-1. **Modelo Ollama:** lista os modelos localmente instalados no Ollama (padrão oficial `nexusgeo-qwen3-4b-v2-q4`).
+1. **Modelo Ollama:** lista os modelos localmente instalados no Ollama (padrão atual `qwen3:4b` até a v3; `nexusgeo-qwen3-4b-v2-q4` permanece selecionável).
 2. **Limite de artigos do RIGeo:** controle deslizante de **3 a 10** publicações recuperadas por consulta ao acervo SGB.
 3. **Comunidade do SGB:** filtra a busca no repositório RIGeo por comunidade temática ou mantém *Todas as comunidades*.
 4. **Refinar termos de busca com o Ollama:** quando ativado, usa o SLM local para expandir termos técnicos antes de consultar o RIGeo.

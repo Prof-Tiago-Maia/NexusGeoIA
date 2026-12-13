@@ -10,11 +10,12 @@ O módulo resolve três coisas:
    A variável de ambiente ``ASSISTENTE_DATA_DIR`` manda em ambos os
    casos e é o que o ``launcher_desktop.py`` define antes de importar
    este módulo.
-2. **Configuração local do modelo oficial.** O
-   ``config_local.json`` (gravado por ``setup_llm.py``) guarda
-   ``modelos_instalados`` e ``modelo_padrao``. O modelo padrão do
-   ``config_local.json`` tem prioridade sobre ``OLLAMA_MODEL`` do
-   ambiente; sem nenhum dos dois, vale ``qwen3:4b``.
+2. **Configuração local do modelo.** O ``config_local.json`` (gravado
+   por ``setup_llm.py``) guarda ``modelos_instalados``, ``modelo_ollama``
+   (o modelo registrado nesta execução) e ``modelo_padrao`` (a escolha
+   explícita do usuário). ``modelo_padrao`` tem prioridade sobre
+   ``OLLAMA_MODEL`` do ambiente e sobre a lista de prioridade; sem
+   nenhum dos dois, vale ``qwen3:4b`` (base até a v3).
 3. **Parâmetros do Ollama e dos conectores**, todos ajustáveis por
    variável de ambiente.
 
@@ -44,12 +45,19 @@ APP_DISPLAY_NAME = f"{APP_NAME} v{APP_VERSION}"
 # Mantido igual a ``APP_NAME`` sem espaços (validado em tests/).
 NOME_APLICATIVO = "NexusGeoIA"
 
-# Modelo padrão canônico do sistema (v1.0.0).
-MODELO_FALLBACK = "nexusgeo-qwen3-4b-v2-q4"
+# Modelo padrão canônico do sistema até a v3 (F8).
+#
+# A F1 mediu 56% para a base ``qwen3:4b`` e 52% para o fine-tuned
+# ``nexusgeo-qwen3-4b-v2-q4``; o v2 continua instalado e selecionável,
+# mas só volta a ser padrão quando a v3 (RAFT) for aprovada no portão.
+MODELO_FALLBACK = "qwen3:4b"
 
 # Ordem de prioridade do modelo padrão gravado em ``config_local.json``.
+# A base vem primeiro; o v2 fica como segunda opção para quem já o tem.
 PRIORIDADE_MODELOS_PADRAO = (
+    "qwen3:4b",
     "nexusgeo-qwen3-4b-v2-q4",
+    "nexusgeo-qwen3-4b-v2",
 )
 
 VERSAO_CONFIG_LOCAL = 1
@@ -270,9 +278,9 @@ def modelo_padrao_do_config(dados):
     """Escolhe o modelo padrão a partir do conteúdo do ``config_local.json``.
 
     Vale primeiro o campo ``modelo_padrao``; quando ele está ausente ou
-    vazio, usa ``modelo_ollama`` (gravado pelo ``setup_llm.py`` da
-    v1.0.0) e, por fim, aplica a prioridade do modelo oficial
-    ``nexusgeo-qwen3-4b-v2-q4`` > ``qwen3:4b`` sobre
+    vazio, usa ``modelo_ollama`` (gravado pelo ``setup_llm.py``) e, por
+    fim, aplica ``PRIORIDADE_MODELOS_PADRAO`` (``qwen3:4b`` >
+    ``nexusgeo-qwen3-4b-v2-q4`` > ``nexusgeo-qwen3-4b-v2``) sobre
     ``modelos_instalados``. Sem nenhum modelo conhecido, tenta o
     primeiro item da lista.
     """
@@ -297,7 +305,7 @@ def modelo_padrao_do_config(dados):
 
 
 def resolver_modelo_inicial(config_local=None, ambiente=None):
-    """Resolve o modelo padrão na ordem config local > ambiente > fallback.
+    """Resolve o modelo na ordem config local > ambiente > base.
 
     ``config_local`` e ``ambiente`` são injetáveis para testes; por
     padrão usam o arquivo em disco e ``os.environ``.
@@ -327,11 +335,12 @@ def resolver_modelo_inicial(config_local=None, ambiente=None):
 
 # Modelo padrão do Ollama.
 #
-# Precedência: ``config_local.json`` (modelo único oficial gravado por
-# ``setup_llm.py``) > variável de ambiente ``OLLAMA_MODEL`` >
-# ``nexusgeo-qwen3-4b-v2-q4`` quando registrado > ``qwen3:4b`` como
-# fallback técnico único. A interface continua permitindo trocar para
-# qualquer modelo instalado na barra lateral, sem reiniciar o app.
+# Precedência: ``config_local.json`` (escolha explícita, gravada por
+# ``setup_llm.py`` ou pelo usuário) > variável de ambiente
+# ``OLLAMA_MODEL`` > ``qwen3:4b`` (base até a v3) > modelo fine-tuned
+# ``nexusgeo-qwen3-4b-v2-q4`` quando instalado. A interface continua
+# permitindo trocar para qualquer modelo instalado na barra lateral,
+# sem reiniciar o app.
 _CONFIG_LOCAL_INICIAL = carregar_config_local()
 
 MODELOS_INSTALADOS = normalizar_lista_modelos(
@@ -369,10 +378,25 @@ OLLAMA_NUM_CTX_CURTO = int(
 
 # Orçamento de tokens para a geração completa do Ollama (num_predict).
 #
-# A partir da F1 o padrão é 4096: o thinking fica desligado na síntese e o
-# orçamento anterior (16384) só aumentava a latência e o risco de o modelo
-# divagar. Quem precisar de respostas longas sobe OLLAMA_NUM_PREDICT.
-OLLAMA_NUM_PREDICT_PADRAO = 4096
+# A partir da F1 o padrão era 4096: o thinking fica desligado na síntese e
+# o orçamento anterior (16384) só aumentava a latência e o risco de o
+# modelo divagar. A medição de 2026-12-13 mostrou que o qwen3:4b base
+# escreve respostas longas e chega ao teto em perguntas de síntese
+# (30 s de geração no p06/p07); 2048 cobre um parecer normal e corta a
+# cauda. Quem precisar de respostas longas sobe OLLAMA_NUM_PREDICT.
+OLLAMA_NUM_PREDICT_PADRAO = 2048
+
+# Orçamento de tokens para o contexto de evidências enviado ao modelo.
+#
+# O catálogo de evidências (core/evidence_catalog.py) não tinha teto e
+# crescia com o número de registros das fontes; em consultas com SGB +
+# Macrostrat o prefill passava de 10 mil tokens. O teto vale só para o
+# que é enviado ao LLM — o catálogo completo continua disponível para a
+# governança.
+LIMITE_TOKENS_CONTEXTO = max(
+    1000,
+    int(os.getenv("NEXUSGEO_LIMITE_TOKENS_CONTEXTO", "8000")),
+)
 
 
 def _ler_num_predict():

@@ -23,7 +23,7 @@ Welcome to the official user guide for **NexusGeo IA v1.0.0**, an integrated geo
 
 **NexusGeo IA v1.0.0** is built on a **Local-First** architecture: language inference, document parsing (RAG/OCR), epistemic validation, and session persistence all run locally on your machine without sending confidential files to third-party cloud APIs.
 
-- **Local AI Engine:** powered by `nexusgeo-qwen3-4b-v2-q4` (QLoRA fine-tuned over `Qwen3-4B` and quantized to GGUF `Q4_K_M`, ~2.5 GB) served locally through **Ollama**, with automatic fallback to `qwen3:4b`.
+- **Local AI Engine:** defaults to `qwen3:4b` (until v3; the custom `nexusgeo-qwen3-4b-v2-q4` model, QLoRA fine-tuned and quantized to GGUF `Q4_K_M`, ~2.5 GB, remains selectable) served locally through **Ollama**.
 - **SQLite WAL Persistence:** conversations, evidence lineage (`evidence_id`), spatial cache, and offline CIM sheet packages are stored in `data/nexusgeoia.db` using transactional WAL mode (`journal_mode=WAL`, `foreign_keys=ON`).
 - **Workstation GIS Dark Mode:** the workspace adapts dynamically between the clean initial view and the active workstation layout featuring 3 horizontal metric cards (*Active sources*, *CIM targets / sheets*, and *Epistemic governance*), four main tabs (*Technical Synthesis*, *Spatial Map*, *Data & Export*, and *Drilling & Lithology*), and the right-hand *Traceability & Governance* panel.
 
@@ -32,7 +32,7 @@ Welcome to the official user guide for **NexusGeo IA v1.0.0**, an integrated geo
 ### Starting a query from the home screen
 1. Check the top header badges showing active sources, analytical profile, and Ollama status (`Ollama online · localhost:11434`).
 2. Pick the desired **Workflow** at the top of *Technical Synthesis* (`Direct Query`, area screening, hydrogeology, or drilling).
-3. Click one of the starter **quick-action chips** (e.g., *CIM & Mineral Analysis (Manaus)*, *SIAGAS / ANA Hydrogeology*, or *International Comparison (Macrostrat)*) or type your question in the bottom chat input.
+3. Type your question in the bottom chat input or click **Guide & Tutorial** in the sidebar (above *Engine & System Prompt*) to inspect offline examples and workflows.
 4. Click **➕ New Chat** next to the chat input to start a fresh session without deleting saved history.
 
 ---
@@ -58,7 +58,7 @@ At the bottom of the sidebar, clicking **Engine & System Prompt** opens a dedica
 
 ![Engine & System Prompt modal in English](images/en/03_modal_motor_prompt.png)
 
-1. **Ollama model:** lists models installed locally in Ollama (official default: `nexusgeo-qwen3-4b-v2-q4`).
+1. **Ollama model:** lists models installed locally in Ollama (current default: `qwen3:4b` until v3; `nexusgeo-qwen3-4b-v2-q4` remains selectable).
 2. **RIGeo article limit:** slider from **3 to 10** records retrieved per query from the SGB repository.
 3. **SGB community:** filters RIGeo searches by thematic community or searches *All communities*.
 4. **Refine search terms with Ollama:** when enabled, uses the local SLM to expand technical search terms prior to querying RIGeo.

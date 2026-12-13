@@ -1502,9 +1502,9 @@ class TestConfigPrioridade(unittest.TestCase):
             config.resolver_modelo_inicial({}, {}),
             config.MODELO_FALLBACK,
         )
-        self.assertEqual(config.MODELO_FALLBACK, "nexusgeo-qwen3-4b-v2-q4")
+        self.assertEqual(config.MODELO_FALLBACK, "qwen3:4b")
 
-    def test_prioridade_do_modelo_oficial(self):
+    def test_prioridade_da_base_ate_a_v3(self):
         self.assertEqual(
             config.modelo_padrao_do_config(
                 {
@@ -1514,7 +1514,7 @@ class TestConfigPrioridade(unittest.TestCase):
                     ]
                 }
             ),
-            "nexusgeo-qwen3-4b-v2-q4",
+            "qwen3:4b",
         )
         self.assertEqual(
             config.modelo_padrao_do_config(
@@ -1523,8 +1523,18 @@ class TestConfigPrioridade(unittest.TestCase):
             "qwen3:4b",
         )
         self.assertEqual(
+            config.modelo_padrao_do_config(
+                {"modelos_instalados": ["nexusgeo-qwen3-4b-v2-q4"]}
+            ),
+            "nexusgeo-qwen3-4b-v2-q4",
+        )
+        self.assertEqual(
             config.PRIORIDADE_MODELOS_PADRAO,
-            ("nexusgeo-qwen3-4b-v2-q4",),
+            (
+                "qwen3:4b",
+                "nexusgeo-qwen3-4b-v2-q4",
+                "nexusgeo-qwen3-4b-v2",
+            ),
         )
 
     def test_normalizar_lista_modelos(self):

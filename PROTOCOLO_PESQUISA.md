@@ -141,9 +141,9 @@ Características que tornam essa camada adequada à auditoria:
 
 ### 2.2 Camada de síntese local
 
-A síntese roda no Ollama com o único modelo oficial da v1.0.0,
-`nexusgeo-qwen3-4b-v2-q4` (GGUF `Q4_K_M`), e fallback técnico automático
-para `qwen3:4b`. O texto base está em
+A síntese roda no Ollama com `qwen3:4b` como padrão até a v3 e o modelo
+próprio `nexusgeo-qwen3-4b-v2-q4` (GGUF `Q4_K_M`) também instalado e
+selecionável. O texto base está em
 `prompts/system_base.txt` e recebe o bloco do Perfil Analítico ativo
 (`core/analytical_profiles.py`). O orquestrador (`core/assistant.py`)
 injeta as tabelas de contexto e a instrução de idioma
@@ -179,7 +179,7 @@ auditor não recebe apenas a conclusão; recebe o lastro.
 
 | Papel | Família | Exemplos aceitos |
 |---|---|---|
-| **Família A** — geradora local | Qwen | `nexusgeo-qwen3-4b-v2-q4` (oficial), `qwen3:4b` (fallback técnico único) via Ollama |
+| **Família A** — geradora local | Qwen | `qwen3:4b` (padrão até a v3), `nexusgeo-qwen3-4b-v2-q4` (selecionável) via Ollama |
 | **Família B** — auditora | não-Qwen | Gemini, DeepSeek, Claude, GPT ou outro provedor de família distinta |
 
 Regras:
@@ -635,6 +635,8 @@ A ordem orienta a redação e **não** autoriza apagar a divergência.
 | **Inferido** | interpretação do modelo, sinalizada como interpretação |
 | **Ausente** | a fonte foi consultada e não retornou registro utilizável |
 
+> **Nota de implementação (F1/F2):** `core/governance.py` implementa atualmente `OBSERVED` e `INFERRED`; o estado `DERIVED` está aprovado para implementação na fase **F2** junto ao modelo de divisão de trabalho B (código classifica e calcula o veredito, modelo redige o texto).
+
 Regras: ausência não é negativa; cache não é dado novo; falha de serviço é
 registrada com o motivo; conflito é mostrado, não resolvido por média ou
 escolha silenciosa.
@@ -647,7 +649,7 @@ escolha silenciosa.
   exportada.
 - **Entradas aceitas** por `services/spatial_parser.py`: graus decimais,
   pares rotulados (`Lat: ... / Lon: ...`), graus-minutos-segundos (inclusive
-  longitude antes da latitude) e códigos CIM/IBGE até 1:50.000 (`SA.20`,
+  longitude antes da latitude) e códigos CIM/IBGE até 1:25.000 (`SA.20`,
   `SB.21-X-B`, `SC.22-Z-D-IV`), com centróide e limites pela articulação
   oficial.
 - **Deduplicação:** pontos iguais até 5 casas decimais, na mesma camada,
@@ -662,7 +664,7 @@ escolha silenciosa.
 |---|---|---|
 | Macrostrat | regional/continental | contexto, correlação ampla; **nunca** detalhe de alvo |
 | Articulação CIM 1:500.000 / 1:250.000 | regional | localizar folha e contexto; **nunca** limite de alvo |
-| CIM 1:100.000 / 1:50.000 | semi-detalhe | triagem; não substitui mapeamento de detalhe |
+| CIM 1:100.000 / 1:50.000 / 1:25.000 | semi-detalhe | triagem; não substitui mapeamento de detalhe |
 | Ponto de ocorrência/processo | local | localizar o objeto; não define geometria do depósito |
 | Dado de campo/sondagem | alvo | única base para geometria e teor local |
 
@@ -744,11 +746,11 @@ não elimina a amostragem do próprio modelo.
 - **Cache pode estar expirado**; a ANA informa idade e validade.
 - **OCR é aproximado**; o parecer cita a página e o original deve ser
   conferido.
-- **Articulação CIM até 1:50.000**; escalas mais detalhadas não são
+- **Articulação CIM até 1:25.000**; escalas mais detalhadas não são
   decompostas.
 - **Contexto do LLM é finito** (`OLLAMA_NUM_CTX`, padrão 32000 no caminho de
   síntese; `OLLAMA_NUM_CTX_CURTO`, padrão 4096 em classificação/extração;
-  `OLLAMA_NUM_PREDICT`, padrão 4096); conversas longas são truncadas.
+  `OLLAMA_NUM_PREDICT`, padrão 2048 na síntese); conversas longas são truncadas.
 - **A auditoria é qualitativa**: não há métrica estatística de concordância
   entre famílias neste protocolo. Quando o estudo exigir, aplicar
   delineamento próprio de avaliação interavaliadores.

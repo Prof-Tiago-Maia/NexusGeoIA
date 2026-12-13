@@ -1,0 +1,112 @@
+{
+  "gerado_em": "2026-12-13 10:18:18",
+  "fase": "f1-think-off-piloto",
+  "perfil": "cpu_gpu",
+  "modelo": "qwen3:4b",
+  "host": "http://localhost:11434",
+  "repetir": 1,
+  "banco": "C:\\Users\\tiago\\AppData\\Local\\Temp\\nexusgeo_auditoria_f9df096p\\nexusgeoia.db",
+  "perguntas": [
+    {
+      "id": "p01",
+      "pergunta": "Explique a diferença entre latossolo e argissolo.",
+      "idioma": "pt",
+      "fontes": {
+        "usar_documentos": true,
+        "usar_sgb": false
+      },
+      "medidas": [
+        {
+          "total_ms": 8976.4,
+          "primeiro_token_ms": 4275.9,
+          "etapas": [
+            {
+              "etapa": "progresso_etapa_preparando",
+              "ms": 0.0
+            },
+            {
+              "etapa": "progresso_etapa_roteamento",
+              "ms": 5.5
+            },
+            {
+              "etapa": "progresso_etapa_documentos",
+              "ms": 1.3
+            },
+            {
+              "etapa": "progresso_etapa_llm",
+              "ms": 6955.7
+            },
+            {
+              "etapa": "progresso_etapa_concluida",
+              "ms": 0.0
+            }
+          ],
+          "carregou_modelo": false,
+          "modelo_antes": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "qwen3:4b",
+                "size": 7447448125,
+                "size_vram": 7447448125,
+                "expires_at": "2319-03-25T10:04:49.676272007-04:00"
+              }
+            ]
+          },
+          "modelo_depois": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "qwen3:4b",
+                "size": 7447448125,
+                "size_vram": 7447448125,
+                "expires_at": "2319-03-25T10:05:33.609456607-04:00"
+              }
+            ]
+          },
+          "tamanho_resposta": 3244,
+          "fonte": "Documentos locais",
+          "erro": ""
+        }
+      ],
+      "resumo": {
+        "total": {
+          "n": 1,
+          "p50": 8976.4,
+          "p95": 8976.4,
+          "min": 8976.4,
+          "max": 8976.4
+        },
+        "primeiro_token": {
+          "n": 1,
+          "p50": 4275.9,
+          "p95": 4275.9,
+          "min": 4275.9,
+          "max": 4275.9
+        }
+      },
+      "carregamentos": 0,
+      "erros": []
+    }
+  ],
+  "resumo_geral": {
+    "execucoes": 1,
+    "total": {
+      "n": 1,
+      "p50": 8976.4,
+      "p95": 8976.4,
+      "min": 8976.4,
+      "max": 8976.4
+    },
+    "primeiro_token": {
+      "n": 1,
+      "p50": 4275.9,
+      "p95": 4275.9,
+      "min": 4275.9,
+      "max": 4275.9
+    },
+    "carregamentos": 0,
+    "erros": 0
+  },
+  "base_temporaria": "C:\\Users\\tiago\\AppData\\Local\\Temp\\nexusgeo_auditoria_f9df096p"
+}

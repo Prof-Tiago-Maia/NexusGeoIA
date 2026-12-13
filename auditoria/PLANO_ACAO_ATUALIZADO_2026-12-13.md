@@ -25,7 +25,7 @@
 | --- | --- | --- | --- |
 | **F0** credibilidade e linha de base | ✅ concluída | merge `358b146`, tag `v1.0.1`, CI success 49022116646 | — |
 | **F1** desempenho e números honestos | 🟡 código pronto, portão aberto | auditoria `2026-12-12-f1.md`, 4 sistemas, e2e offline | conjunto real, meta de latência, otimização de geração |
-| **F2** contrato de citação | ⬜ não iniciada | — | decisão A/B do escopo do modelo; IDs; `DERIVED` |
+| **F2** contrato de citação | ⬜ pronta para iniciar | decisão: **B + `DERIVED`** | IDs `[E-...]`; `DERIVED` em `core/governance.py`; código classifica tudo |
 | **F3** pipeline fora da interface | ⬜ não iniciada | — | `core/pipeline.py`, worker sem `st.session_state` |
 | **F4** verificação de conteúdo e busca híbrida | ⬜ não iniciada | — | verificador determinístico + MiniCheck; calibração |
 | **F5** mapa geológico oficial | ⬜ não iniciada | — | conectores ArcGIS, escala, CRS, cache |
@@ -189,8 +189,8 @@ Nenhuma dessas frentes foi iniciada; a decisão de qual atacar primeiro fica com
 
 1. **Latência:** aceitar a meta revisada ou priorizar a otimização de geração.
 2. **Conjunto real:** autorizar a cópia sanitizada do histórico (já autorizada em tese), indicar trechos públicos e o revisor geólogo.
-3. **Default do app:** confirmar `qwen3:4b` até a v3.
-4. **F2:** escolher A ou B para o escopo do modelo e decidir sobre `DERIVED`.
+3. **Default do app:** confirmado `qwen3:4b` até a v3 (com terceira via: manter `qwen3:4b` + concisão/orçamento de saída).
+4. **F2:** escolhida a opção **B** (código classifica tudo e calcula o veredito; modelo redige) com implementação de **`DERIVED`**.
 5. **F6:** apresentar as novas orientações de UI antes de qualquer implementação.
 
 ---

@@ -115,7 +115,7 @@ modelo.
   `services/sondagem.py`, com validação de intervalos, sobreposição e lacuna.
 - **Catálogo de fontes por macrodomínio** na barra lateral, cobrindo Brasil,
   serviços geológicos internacionais, literatura e acervo documental local.
-- **Suíte com 836 testes no Windows e 821 no Linux** (medido no CI em
+- **Suíte com 862+ testes coletados no Windows** (836 no Windows e 821 no Linux medidos no CI em
   2026-12-09; a diferença são os testes que pulam fora do Windows), `pytest`
   ou `unittest`, totalmente offline.
 
@@ -123,14 +123,17 @@ modelo.
 
 ## Motor de IA Local e Fine-Tuning
 
-### Modelo `nexusgeo-qwen3-4b-v2-q4` — modelo único da v1.0.0
+### Modelo próprio `nexusgeo-qwen3-4b-v2-q4` e o padrão até a v3
 
-O **modelo padrão da v1.0.0** é `nexusgeo-qwen3-4b-v2-q4`. Ele **substitui o
-catálogo antigo multi-modelo da v0.9.0**: a release não mantém mais um catálogo
-próprio de modelos, e o seletor da barra lateral apenas reflete o que já está
-instalado no Ollama. O único modelo de reserva é `qwen3:4b`, usado como
-**fallback automático** por `services/llm_service.py` (`PREFERRED_LOCAL_MODELS`,
-`modelo_padrao_do_sistema`, `resolve_default_ollama_model`).
+O **modelo próprio da v1.0.0** é `nexusgeo-qwen3-4b-v2-q4`. Desde a auditoria
+da F1, porém, o **padrão do app é `qwen3:4b`** (base): a medição reproduzível
+deu 56,00% para a base e 52,00% para o fine-tuned. O v2 continua instalado e
+selecionável na barra lateral e volta a ser padrão quando a v3 (RAFT, F8) for
+aprovada no portão. A release não mantém catálogo próprio de modelos: o seletor
+apenas reflete o que já está instalado no Ollama. A ordem de resolução é
+`config_local.json` > `OLLAMA_MODEL` > `qwen3:4b` > `nexusgeo-qwen3-4b-v2-q4`,
+centralizada em `services/llm_service.py` (`PREFERRED_LOCAL_MODELS`,
+`PRIORIDADE_MODELOS_PADRAO`, `modelo_padrao_do_sistema`).
 
 O SLM é especializado no **comportamento** do NexusGeo IA, não em memorização
 factual. Ele foi construído em duas etapas:
@@ -223,8 +226,9 @@ A ordem efetiva é:
 
 1. escolha explícita em `config_local.json` (gravada por `setup_llm.py`);
 2. variável de ambiente `OLLAMA_MODEL`;
-3. `nexusgeo-qwen3-4b-v2-q4`, se estiver registrado no Ollama;
-4. `qwen3:4b` como **fallback silencioso** de fábrica.
+3. `qwen3:4b` (base), padrão até a v3;
+4. `nexusgeo-qwen3-4b-v2-q4`, se estiver registrado no Ollama;
+5. sem nenhum dos dois, `qwen3:4b` como **fallback silencioso** de fábrica.
 
 O fallback está implementado em `services/llm_service.py`
 (`PREFERRED_LOCAL_MODELS`, `modelo_padrao_do_sistema`,
@@ -249,7 +253,7 @@ A literatura vem do OpenAlex e a pesquisa web opcional usa DuckDuckGo
 
 | Modelo | Perfil de hardware | RAM ocupada (aprox.) | Uso recomendado |
 | --- | --- | --- | --- |
-| `nexusgeo-qwen3-4b-v2-q4` | Sem GPU dedicada, 16 GB RAM | ~2,5 GB | **Modelo oficial da v1.0.0**: roteamento, extração e governança |
+| `nexusgeo-qwen3-4b-v2-q4` | Sem GPU dedicada, 16 GB RAM | ~2,5 GB | **Modelo próprio da v1.0.0**: roteamento, extração e governança (selecionável; o padrão é `qwen3:4b` até a v3) |
 | `qwen3:4b` | Sem GPU dedicada, 16 GB RAM | ~2,6 GB | Fallback técnico único quando o GGUF oficial não está disponível |
 
 O `setup_llm.py` configura automaticamente o único modelo oficial
@@ -294,7 +298,7 @@ persistida em `config_local.json`.
     primeiro);
   - códigos de **folha CIM** (`SA.20`, `SB-21`, `SB.21-X-B`,
     `SC.22-Z-D-IV`), com cálculo de centróide e limites pela articulação IBGE
-    até 1:50.000.
+    até 1:25.000.
 - Consolida pontos vindos das APIs, das tabelas extraídas e das citações no
   texto, deduplica por camada e atribui cores por fonte.
 - Mapa interativo (`st.map`), filtro por camada e download CSV (UTF-8 com BOM,
@@ -464,14 +468,15 @@ proporção e o motivo objetivo — a regra permanece em `core/governance.py`.
 
 ## Distribuição Oficial da v1.0.0
 
-A `v1.0.0` é distribuída oficialmente de **duas formas**, e apenas duas:
+A `v1.0.0` é distribuída oficialmente em **três rotas** (duas principais e o instalador Windows):
 
 | # | Modo oficial | Artefato / comando | Público-alvo |
 | --- | --- | --- | --- |
 | **1** | **Build Portátil Windows (`.zip`)** | `NexusGeoIA_v1.0.0_Portatil.zip` → `iniciar.bat` (ou `NexusGeoIA.exe`), com `encerrar.bat` para encerrar | Usuários finais no Windows, sem Python instalado |
-| **2** | **Instalação/Execução via Código-Fonte** | `git clone` → `venv` → `pip install -r requirements.txt` → `python setup_llm.py` → `streamlit run app.py` | Desenvolvedores, auditores e execução em outros ambientes Python |
+| **2** | **Instalador Windows (`.exe`)** | `NexusGeoIA_v1.0.0_Setup.exe` (via `packaging\build_installer.ps1` + Inno Setup 6) | Instalação assistida no Windows sem Python |
+| **3** | **Instalação/Execução via Código-Fonte** | `git clone` → `venv` → `pip install -r requirements.txt` → `python setup_llm.py` → `streamlit run app.py` | Desenvolvedores, auditores e execução em outros ambientes Python |
 
-As duas rotas usam o mesmo modelo oficial `nexusgeo-qwen3-4b-v2-q4`, o mesmo
+As duas rotas usam o mesmo modelo (por padrão `qwen3:4b` até a v3; o modelo próprio `nexusgeo-qwen3-4b-v2-q4` continua selecionável), o mesmo
 banco SQLite WAL local e o mesmo `setup_llm.py`. O detalhamento da rota por
 código-fonte está em [Modo oficial 2](#modo-oficial-2--execução-via-código-fonte-desenvolvedores).
 
@@ -663,10 +668,10 @@ O banco principal é criado automaticamente na primeira execução.
 | Variável | Padrão | Descrição |
 | --- | --- | --- |
 | `OLLAMA_HOST` | `http://localhost:11434` | Endereço do servidor Ollama |
-| `OLLAMA_MODEL` | `nexusgeo-qwen3-4b-v2-q4` se instalado; senão `qwen3:4b` | Modelo padrão quando não há `config_local.json` |
+| `OLLAMA_MODEL` | `qwen3:4b` (padrão até a v3; `nexusgeo-qwen3-4b-v2-q4` selecionável) | Modelo padrão quando não há `config_local.json` |
 | `OLLAMA_NUM_CTX` | `32000` | Janela de contexto do caminho de síntese |
 | `OLLAMA_NUM_CTX_CURTO` | `4096` | Janela curta para classificação/extração |
-| `OLLAMA_NUM_PREDICT` | `4096` | Máximo de tokens gerados |
+| `OLLAMA_NUM_PREDICT` | `2048` | Máximo de tokens gerados na síntese |
 | `OLLAMA_KEEP_ALIVE` | `-1` | Mantém o LLM principal carregado entre perguntas |
 | `OLLAMA_KEEP_ALIVE_AUXILIAR` | `5m` | Libera embeddings/visão/verificador depois de 5 min |
 | `OLLAMA_MAX_LOADED_MODELS` | `2` | Teto de modelos carregados no servidor iniciado pelo app |
@@ -682,7 +687,7 @@ de ambiente ou `config_local.json` (ignorado pelo Git).
 ### Execução da suíte de testes
 
 A suíte é offline, não acessa a rede, não exige Ollama e não abre navegador.
-São **836 testes no Windows e 821 no Linux** (medido no CI em 2026-12-09; a
+São **862+ testes coletados no Windows** (836 no Windows e 821 no Linux medidos no CI em 2026-12-09; a
 diferença são os testes que pulam fora do Windows). O caminho canônico é
 `unittest`; o `pytest` também descobre a suíte quando instalado no ambiente de
 desenvolvimento:
@@ -1007,7 +1012,7 @@ powershell -ExecutionPolicy Bypass -File .\packaging\build_portatil.ps1 -Limpar
 ## Qualidade e Testes
 
 A suíte é **offline**: não acessa a rede, não exige Ollama e não abre
-navegador. São **836 testes no Windows e 821 no Linux** (medido no CI em
+navegador. São **862+ testes coletados no Windows** (836 no Windows e 821 no Linux medidos no CI em
 2026-12-09), executáveis por `unittest` ou `pytest`.
 
 ```powershell
