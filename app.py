@@ -107,6 +107,7 @@ from core.analytical_profiles import (
     remover_blocos_de_perfil,
 )
 from core.assistant import responder
+from core.pipeline import iniciar_worker_pipeline
 from core.governance import (
     avaliar_governanca,
     extrair_afirmacoes_derivadas,
@@ -3956,46 +3957,23 @@ def _contexto_do_trabalho(trabalho):
 
 
 def _iniciar_trabalho_consulta(parametros, workflow, perfil, documentos):
-    """Cria o trabalho em background e guarda o contexto do turno."""
+    """Cria o trabalho em background sem acoplar o worker a st.session_state."""
 
-    def executar(controle):
-        res = responder(
-            **parametros,
-            progresso=controle.relatar,
-            cancelamento=controle.evento,
-            ao_token=controle.anexar_texto,
-        )
-        if isinstance(res, dict) and not controle.evento.is_set() and not os.environ.get("PYTEST_CURRENT_TEST"):
-            from core.evidence_catalog import montar_catalogo
-            from services.llm_service import eh_resposta_erro
-
-            resp_texto = str(res.get("resposta") or "")
-            if resp_texto.strip() and not eh_resposta_erro(res):
-                idioma_ctrl = st.session_state.get("idioma", IDIOMA_PADRAO)
-                controle.relatar(
-                    progress_service.ETAPA_GOVERNANCA,
-                    0.95,
-                    t("progresso_detalhe_governanca", idioma=idioma_ctrl),
-                )
-                catalogo = montar_catalogo(res.get("dados") or {})
-                res["catalogo_evidencias"] = catalogo
-                if not controle.evento.is_set():
-                    res["contrato_gov"] = extrair_contrato_por_marcadores(
-                        resp_texto,
-                        catalogo,
-                    )
-        return res
-
-    trabalho = progress_service.TrabalhoConsulta(executar)
+    idioma_atual = st.session_state.get("idioma", IDIOMA_PADRAO)
     st.session_state[_CHAVE_CONTEXTO_CONSULTA] = {
         "workflow": workflow,
         "perfil_analitico": perfil,
         "documentos": list(documentos or []),
-        "idioma": st.session_state.get("idioma", IDIOMA_PADRAO),
+        "idioma": idioma_atual,
         "modelo": parametros.get("modelo"),
     }
+    trabalho = iniciar_worker_pipeline(
+        parametros,
+        documentos=documentos,
+        idioma=idioma_atual,
+        responder_fn=responder,
+    )
     st.session_state[_CHAVE_TRABALHO_CONSULTA] = trabalho
-    trabalho.iniciar()
 
     return trabalho
 
@@ -4058,32 +4036,38 @@ def _aplicar_resultado_consulta(trabalho):
     from core.evidence_catalog import montar_catalogo
     from services.llm_service import eh_resposta_erro
 
-    feicoes_espaciais = _consolidar_feicoes_turno(
-        resposta,
-        dados,
-        contexto.get("documentos") or [],
+    feicoes_espaciais = (
+        resultado["feicoes_espaciais"]
+        if "feicoes_espaciais" in resultado
+        else _consolidar_feicoes_turno(
+            resposta,
+            dados,
+            contexto.get("documentos") or [],
+        )
     )
-    catalogo_evidencias = resultado.get("catalogo_evidencias") or montar_catalogo(dados)
-    ids_evidencias = {item["evidence_id"] for item in catalogo_evidencias}
-    derivadas = extrair_afirmacoes_derivadas(dados, feicoes_espaciais)
+    governanca = resultado.get("governanca")
+    if governanca is None:
+        catalogo_evidencias = resultado.get("catalogo_evidencias") or montar_catalogo(dados)
+        ids_evidencias = {item["evidence_id"] for item in catalogo_evidencias}
+        derivadas = extrair_afirmacoes_derivadas(dados, feicoes_espaciais)
 
-    if resposta.strip() and not eh_resposta_erro(resultado):
-        contrato_gov = extrair_contrato_por_marcadores(
-            resposta,
-            catalogo_evidencias,
-            afirmacoes_derivadas=derivadas,
-        )
-        governanca = avaliar_governanca(
-            contrato_gov,
-            evidencias_validas=ids_evidencias,
-            idioma=idioma,
-        )
-    else:
-        governanca = avaliar_governanca(
-            resposta,
-            evidencias_validas=ids_evidencias,
-            idioma=idioma,
-        )
+        if resposta.strip() and not eh_resposta_erro(resultado):
+            contrato_gov = extrair_contrato_por_marcadores(
+                resposta,
+                catalogo_evidencias,
+                afirmacoes_derivadas=derivadas,
+            )
+            governanca = avaliar_governanca(
+                contrato_gov,
+                evidencias_validas=ids_evidencias,
+                idioma=idioma,
+            )
+        else:
+            governanca = avaliar_governanca(
+                resposta,
+                evidencias_validas=ids_evidencias,
+                idioma=idioma,
+            )
     proveniencia = ui_tab_chat.montar_proveniencia(
         dados=dados,
         roteamento=roteamento,

@@ -890,9 +890,10 @@ def extrair_afirmacoes_derivadas(dados=None, feicoes_espaciais=None):
 
         camada = str(feicao.get("camada") or "").strip()
         fonte = str(feicao.get("fonte") or "").strip()
+        folha_cim = str(feicao.get("folha_cim") or "").strip()
 
-        if camada == "Folha CIM" or fonte == "CIM / IBGE":
-            nome = str(feicao.get("nome") or feicao.get("titulo") or "").strip()
+        if folha_cim or camada.startswith("Folha") or fonte == "CIM / IBGE":
+            nome = folha_cim or str(feicao.get("nome") or feicao.get("titulo") or "").strip()
             if nome and nome not in vistos:
                 vistos.add(nome)
                 derivadas.append({
