@@ -1,8 +1,8 @@
 # Plano de ação atualizado — NexusGeo IA
 
-**Data:** 2026-12-13 (atualizado após F2–F6 na branch `fase/f2-contrato-citacao`)  
-**Base:** plano original de 12 fases (F0–F11) + MVP D0–D4 + trilha de avaliação com especialistas, acrescido das revisões externas, dos resultados medidos na F1 e da nova especificação de interface F6.  
-**Estado:** F0 concluída; F1 congelada em `fase/f1-desempenho` (`21e219b`) aguardando **Passos 3 e 4** (conjunto real + gate + `dist/`); F2–F6 implementadas em `fase/f2-contrato-citacao` (`b50ee5d`) com **883 testes aprovados** (`DB_INTOCADO=True`).
+**Data:** 2026-12-13 (revisado após a auditoria independente e as correções de F4–F6)  
+**Base:** plano original de 12 fases (F0–F11) + MVP D0–D4 + trilha de avaliação com especialistas, acrescido das revisões externas, dos resultados medidos na F1, da especificação de interface F6 e do relatório de auditoria de 2026-12-13.  
+**Estado:** F0 concluída; F1 congelada em `fase/f1-desempenho` (`21e219b`, **publicada** em `origin`) aguardando **Passos 3 e 4** (conjunto real + gate + `dist/`); F2–F6 implementadas, auditadas e corrigidas em `fase/f2-contrato-citacao` (`a29abc9`) com **895 testes aprovados** (`DB_INTOCADO=True`) e `ruff check .` sem avisos.
 
 ---
 
@@ -15,14 +15,15 @@
 - A meta de latência de **−40% no p50** não foi atingida: 12,3 s contra 12,976 s da F0 (−5%). O gargalo é a geração/síntese, não as fontes. Reduzir o contexto para 8k também não ajudou.
 - O **conjunto real/humano** ainda não existe; sem ele o portão da F1 não fecha.
 - Recomendação mantida: **`qwen3:4b` como padrão do app até a v3 (F8)**; o v2 continua instalado e selecionável.
-- **Branches separadas (caminho limpo):** `fase/f1-desempenho` permanece congelada em `21e219b` (para os Passos 3 e 4 da F1 sem contaminação), enquanto F2–F6 avançaram em `fase/f2-contrato-citacao` (`80d1e39`..`b50ee5d`).
+- **Branches separadas (caminho limpo):** `fase/f1-desempenho` permanece congelada em `21e219b` e **já foi publicada** (`c88d7fa..21e219b`), para os Passos 3 e 4 da F1 sem contaminação; F2–F6 avançaram em `fase/f2-contrato-citacao` (`80d1e39`..`a29abc9`).
 - **F1 (ajustes finais de geração):** catálogo limitado a 8.000 tokens com rodízio por fonte (`core/evidence_catalog.py`), testes em `tests/test_evidence_catalog.py`, `OLLAMA_NUM_PREDICT_PADRAO = 4096` (após testar `2048` e observar truncamento em 5/10 perguntas), instrução de saída direta e reconciliação de toda a documentação.
-- **F2–F6 implementadas em código e validadas no terminal e no navegador (`http://localhost:8502`):**
+- **F2–F6 implementadas, auditadas e validadas no terminal e no navegador (`http://localhost:8511`):**
   - **F2 (`80d1e39`):** contrato determinístico por marcadores `[E-...]` (opção B), estado `DERIVED`, remoção de `<think>`/`</think>` solto (`services/llm_service.py`) e migração retrocompatível `v1 -> v2` (`services/history_db.py`).
   - **F3 (`48ca2ee`):** `core/pipeline.py` com registro `FONTES` (11 fontes) e worker assíncrono sem `streamlit`/`st.session_state`.
   - **F4 (`c5017f0`):** verificador determinístico de conteúdo (`core/content_verifier.py`) integrado ao pipeline (`divergencia_factual` → `HOLD`) e busca híbrida RRF + índice por SHA-256 (`services/rag_service.py`).
-  - **F5 (`7a31cb2`):** conector oficial ArcGIS REST SGB (`services/mapa_geologico_service.py`) com validação CRS, regra de escala, cache persistente e 20 pontos estratificados + negativos.
-  - **F6 + MVP Dossiê D4 (`aa3dc3b`, `b50ee5d`):** `ui/tema.py`, `.streamlit/config.toml`, `core/dossie_service.py`, `ui/pages/dossie.py`, barra lateral enxuta, 4 abas por tarefa (`Consulta · Dossiê · Mapa · Dados`), tela inicial limpa com 4 cartões + atalho Dossiê, e rodapé unificado (`Mineral`/`Hidro`/`Artigos`/`Completo` + `Ajustar` + Perfil + Fluxo + `st.chat_input`).
+  - **F5 (`7a31cb2`, corrigida em `b68fbf5`):** conector oficial de litoestratigrafia do SGB por **WFS 2.0** (`geoserver/ows`), com validação CRS, regra de escala, cache persistente, fixture de resposta real e ocorrências minerais (`geosgb:ocorrencias_recursos_minerais`).
+  - **F6 + MVP Dossiê D4 (`aa3dc3b`, `b50ee5d`, corrigidos em `0dcbee3`):** `ui/tema.py`, `.streamlit/config.toml`, `core/dossie_service.py`, `ui/pages/dossie.py`, barra lateral enxuta, 4 abas por tarefa (`Consulta · Dossiê · Mapa · Dados`), tela inicial limpa com 4 cartões + atalho Dossiê, e rodapé unificado (`Mineral`/`Hidro`/`Artigos`/`Completo` + `Ajustar` + Perfil + Fluxo + `st.chat_input`), agora **traduzido** e sem duplicar widgets.
+- **Auditoria independente de 2026-12-13:** oito achados reproduzidos (crash do atalho, URLs 404 da F5, dossiê mockado, falso `HOLD`, faixa de status morta, i18n fixo, lint e desync de estado) e corrigidos em `b68fbf5`, `184f2e2`, `0dcbee3` e `a29abc9` — ver §6.
 - **O que ainda falta (portões e próximas fases):** Passos **3 e 4** da F1 (conjunto real/humano, benchmark final, auditoria `gate` e rebuild `dist/`); na F4, MiniCheck/NLI, `bge-m3` e calibração 60/40 no conjunto real; na F5, polígonos reais (o conector já devolve a unidade no ponto) e tabelas Litologia/Datações; na F6, `st.navigation` (`app_pages/`), fonte `Inter.woff2`, modal de 1ª abertura e audit `1366×768` + `axe-core`. O **Dossiê** agora é honesto (passos não implementados aparecem como `nao_executado`), com ocorrências minerais reais no passo 3; restam os passos 4–8 (ANM, ANA, SIAGAS, documentos, RIGeo). E as fases **F7**, **F8 (v3 RAFT)** e **F9–F11**.
 
 ---
@@ -32,13 +33,13 @@
 | Fase | Status | Evidência | O que falta |
 | --- | --- | --- | --- |
 | **F0** credibilidade e linha de base | ✅ concluída | merge `358b146`, tag `v1.0.1`, CI success 49022116646 | — |
-| **F1** desempenho e números honestos | 🟡 código pronto (`21e219b`), portão aberto | `2026-12-12-f1.md`, catálogo 8k, `num_predict=4096` | **Passo 3** (conjunto real 150–250 pares) e **Passo 4** (benchmark final, `gate`, `dist/`) |
+| **F1** desempenho e números honestos | 🟡 código pronto (`21e219b`, publicado), portão aberto | `2026-12-12-f1.md`, catálogo 8k, `num_predict=4096` | **Passo 3** (conjunto real 150–250 pares) e **Passo 4** (benchmark final, `gate`, `dist/`) |
 | **F2** contrato de citação | ✅ implementada (`80d1e39`) | `core/governance.py`, `test_f2_contrato_citacao.py`, navegador | — |
 | **F3** pipeline fora da interface | ✅ implementada (`48ca2ee`) | `core/pipeline.py`, `FONTES`, `test_f3_pipeline.py`, navegador | opcional: migrar mais helpers de `app.py` |
-| **F4** verificação de conteúdo e busca híbrida | 🟡 núcleo pronto e corrigido | `core/content_verifier.py` (milhar PT e múltiplos marcadores), RRF/SHA em `rag_service.py` | MiniCheck/NLI, `bge-m3`, calibração 60/40 no conjunto real |
-| **F5** mapa geológico oficial | 🟢 conector operante (WFS) | `services/mapa_geologico_service.py` sobre `geoserver/ows` + fixture real; ocorrências minerais também reais | polígonos reais no mapa, tabelas Litologia/Datações |
-| **MVP** dossiê de área (D0–D4) | 🟡 núcleo pronto (`aa3dc3b`) | `core/dossie_service.py`, `ui/pages/dossie.py` (10 passos, 6 seções) | ligar conectores reais nos passos 3–8 (GeoSGB, ANM, ANA, SIAGAS, RIGeo, Docs) |
-| **F6** dashboard novo | 🟡 núcleo pronto e corrigido | `ui/tema.py`, sidebar enxuta, 4 abas, rodapé unificado e traduzido, atalho do Dossiê sem duplicar widgets | `st.navigation` (`app_pages/`), fonte `Inter.woff2`, modal de 1ª abertura, audit `1366×768` + `axe-core` |
+| **F4** verificação de conteúdo e busca híbrida | 🟡 núcleo pronto e corrigido (`184f2e2`) | `core/content_verifier.py` (milhar PT e múltiplos marcadores), RRF/SHA em `rag_service.py` | MiniCheck/NLI, `bge-m3`, calibração 60/40 no conjunto real |
+| **F5** mapa geológico oficial | 🟢 conector operante (`b68fbf5`) | `services/mapa_geologico_service.py` sobre `geoserver/ows` + fixture real; ocorrências minerais também reais | polígonos reais no mapa, tabelas Litologia/Datações |
+| **MVP** dossiê de área (D0–D4) | 🟡 núcleo honesto (`0dcbee3`) | `core/dossie_service.py`, `ui/pages/dossie.py` (10 passos, 6 seções, passo 3 real, lacunas por código) | ligar conectores reais nos passos 4–8 (ANM, ANA, SIAGAS, RIGeo, Docs) |
+| **F6** dashboard novo | 🟡 núcleo pronto e corrigido (`0dcbee3`) | `ui/tema.py`, sidebar enxuta, 4 abas, rodapé unificado e traduzido, atalho do Dossiê sem duplicar widgets, faixa de telemetria ativa | `st.navigation` (`app_pages/`), fonte `Inter.woff2`, modal de 1ª abertura, audit `1366×768` + `axe-core` |
 | **F7** figuras e tabelas | ⬜ não iniciada | — | `qwen3-vl`, leitura profunda por documento, OCR cruzado, marca `"revisar"` |
 | **F8** modelo v3 com RAFT | ⬜ não iniciada | — | depende do **Passo 3** (conjunto real congelado) e **Passo 4** (F1 fechada) |
 | **F9–F11** v1.1–v1.3 | ⬜ não iniciada | — | petrologia, SIG, plataforma |
@@ -128,7 +129,7 @@ O prazo global cortou o pior caso do p09 de 63,2 s para 42,3 s, mas **não** ent
 | **Conjunto real/humano** | 150–250 pares; 30–50% real/humano; zero PII; dupla anotação em 10–20% com kappa ≥ 0,6; manifesto com hashes e licenças |
 | **Desafio de falhas reais** | 50–100 casos, nunca usados em treino |
 | **Meta de latência** | Aceitar a meta revisada (p50 ≈12,3 s / p95 ≈42,3 s no GPU) **ou** concluir a otimização de geração |
-| **Otimização de geração** | Autorizada, mas pausada; precisa de uma frente concreta (ver §7) |
+| **Otimização de geração** | Autorizada, mas pausada; precisa de uma frente concreta (ver §8) |
 | **Auditoria `gate`** | Pergunta real com Ollama/APIs, sem regressão visual |
 | **Relatório final** | IC por bootstrap, McNemar por par, por tarefa/idioma/família |
 
@@ -136,12 +137,38 @@ O prazo global cortou o pior caso do p09 de 63,2 s para 42,3 s, mas **não** ent
 
 ---
 
-## 6. Sequência revisada (o que já foi feito e o que falta)
+## 6. Auditoria independente de 2026-12-13 (F2–F6)
+
+Auditoria cética sobre o intervalo `c88d7fa..b50ee5d`: código, diffs, documentação,
+testes e execução real (terminal e navegador). Oito achados foram reproduzidos e
+corrigidos; a suíte passou de **884 para 895 testes** e o `ruff` de 5 avisos para
+**zero**. Commits: `b68fbf5` (F5), `184f2e2` (F4), `0dcbee3` (F6/D4), `a29abc9` (docs).
+
+| # | Achado (antes) | Correção aplicada | Evidência |
+| --- | --- | --- | --- |
+| 1 | O atalho “Gerar dossiê” derrubava o app: modal e aba criavam `f6_dossie_modo` no mesmo run (`StreamlitDuplicateElementKey`) | Modal removido; o atalho troca de aba por flag consumida antes de `st.tabs` | `TestAtalhoDoDossie` e `capturas/f6/01_home.png` |
+| 2 | A F5 apontava para ArcGIS REST inexistente: `/arcgis/rest/*` respondia **HTTP 404** em todas as rotas testadas | Conector reescrito sobre **WFS 2.0** (`geoserver/ows`), camadas `geosgb:litoestratigrafia_*` e ocorrências minerais | `fixtures/sgb_litoestratigrafia_1m_manaus.json`; teste F5 com resposta real |
+| 3 | O Dossiê registrava 6 passos como “vazio” sem consultar, escrevia 3 seções fixas e a seção Lacunas afirmava ausência falsa | Passos 4–8 → `nao_executado`; seções 4–5 “não avaliado”; passo 3 e seção 3 com dados reais do GeoSGB | `core/dossie_service.py`; `test_f6_ui_dossie.py` |
+| 4 | O verificador rebaixava `PASS`→`HOLD` em PT-BR (`1.250 m` ≠ `1250 m`) e só checava o primeiro `[E-...]` da frase | Variantes de milhar nos dois sentidos + verificação contra todos os ids citados | `core/content_verifier.py`; 3 testes de regressão |
+| 5 | A faixa de status por fonte nunca renderizava: lia `roteamento["telemetria_fontes"]`, mas o produtor gravava `dados["_telemetria_fontes"]` | `anexar_telemetria_fontes` converte dict→lista no pipeline | `core/pipeline.py`; `capturas/f6/11_consulta.png` |
+| 6 | Rodapé e página do Dossiê com texto fixo em PT (violação da regra de i18n); 20 chaves `fonte_*` viraram código morto | 60+ chaves `f6_*`/`dossie_*` em PT/EN; checkbox do popover usa a chave canônica | `utils/i18n.py`; `test_idioma_apptest.py`; `capturas/f6/10_en.png` |
+| 7 | 5 avisos novos de lint (3×F401, 2×B905), quebrando a linha de base zero da F0 | Imports removidos, `zip(strict=True)` e remoção do `html_cabecalho_veredito` (redundante com `renderizar_badges`) | `ruff check .` limpo |
+| 8 | Presets e popover divergiam: o checkbox `f6_pop_*` ficava preso no valor da primeira renderização | `key` canônica no checkbox; preset e popover compartilham o estado | `app.py`; testes de idioma |
+
+**Continua em aberto (backlog declarado):** MiniCheck/NLI, `bge-m3` e calibração 60/40
+(F4); `ranking_semantico` ainda sem produtor; `_sha256` por trecho não utilizado;
+migração `v1→v2` nominal; `</think>` solto pode cortar texto legítimo e o `ao_token`
+transmite token cru; a gaveta `[E-...]` reabre após dismiss; `st.navigation`, `Inter.woff2`,
+modal de 1ª abertura e `st.status(type="step")` no fluxo de consulta.
+
+---
+
+## 7. Sequência revisada (o que já foi feito e o que falta)
 
 ### Etapa 1 — fechar a F1 (`fase/f1-desempenho`, congelada em `21e219b`)
 - ✅ **Passo 1:** repositório higienizado, padrão `qwen3:4b`, catálogo 8k e docs reconciliados (`fe0da6f`).
 - ✅ **Passo 2:** `num_predict=4096` restaurado após checagem real (5/10 truncamentos com `2048`) + instrução de saída direta (`21e219b`).
-- ⬜ **Passo 3 (pendente — teste cego humano):** produzir o conjunto real/humano (150–250 pares, 30–50% reais + 50–100 casos de desafio, dupla anotação com $\kappa \ge 0,6$) conforme [F1_CONJUNTO_REAL.md](F1_CONJUNTO_REAL.md) e matriz de cobertura por perfis, fontes e regiões.
+- ⬜ **Passo 3 (pendente — teste cego humano):** produzir o conjunto real/humano (150–250 pares, 30–50% reais + 50–100 casos de desafio, dupla anotação com κ ≥ 0,6) conforme [F1_CONJUNTO_REAL.md](F1_CONJUNTO_REAL.md) e matriz de cobertura por perfis, fontes e regiões.
 - ⬜ **Passo 4 (pendente — fechamento F1):** rodar benchmark final no conjunto real e desafio, auditoria `gate` com Ollama/APIs, relatório final (bootstrap + McNemar) e rebuild dos artefatos em `dist/` (`packaging\build_installer.ps1`).
 
 ### Etapa 2 — F2 contrato de citação (`fase/f2-contrato-citacao`, `80d1e39`)
@@ -152,14 +179,15 @@ O prazo global cortou o pior caso do p09 de 63,2 s para 42,3 s, mas **não** ent
 ### Etapa 3 — F3 pipeline (`48ca2ee`)
 - ✅ `core/pipeline.py`, registro `FONTES` (11 fontes) e worker assíncrono sem `st.session_state`, integrado ao `app.py`.
 
-### Etapa 4 — F4 verificação e busca híbrida (`c5017f0`)
+### Etapa 4 — F4 verificação e busca híbrida (`c5017f0`, `184f2e2`)
 - ✅ Verificador determinístico (`core/content_verifier.py`: medidas, escalas, CIM, processos) + busca híbrida `fusao_rrf` e índice SHA-256 (`services/rag_service.py`).
-- ⬜ Falta: MiniCheck/NLI (fora da família Qwen), `bge-m3` para recuperação e calibração 60/40 sobre o conjunto real.
+- ✅ Correção de falso positivo: milhar PT/EN normalizado e frase verificada contra todos os `[E-...]` citados.
+- ⬜ Falta: MiniCheck/NLI (fora da família Qwen), `bge-m3` para recuperação (o RRF hoje funde apenas sinais lexicais) e calibração 60/40 sobre o conjunto real.
 
-### Etapa 5 — F5, MVP Dossiê (D4) e F6 (`7a31cb2`, `aa3dc3b`, `b50ee5d`)
-- ✅ **F5 núcleo:** `services/mapa_geologico_service.py` (ArcGIS SGB, CRS, escala, cache e 20 pontos estratificados + negativos). ⬜ Falta: polígonos reais no mapa e tabelas Litologia/Datações.
-- ✅ **MVP Dossiê (D4) núcleo:** `core/dossie_service.py` e `ui/pages/dossie.py` (plano fixo 10 passos, teto 1:250.000, 6 seções fixas, `.md`/`.geojson`/`.jsonl`). ⬜ Falta: ligar conectores reais nos passos 3–8.
-- ✅ **F6 núcleo:** `ui/tema.py`, `.streamlit/config.toml`, sidebar enxuta, 4 abas por tarefa (`Consulta · Dossiê · Mapa · Dados`), tela inicial limpa, rodapé unificado (`Presets` + `Ajustar` + Perfil + Fluxo) e gaveta `[E-...]`. ⬜ Falta: `st.navigation(position="top")` (`app_pages/`), fonte `Inter.woff2`, modal de 1ª abertura, `st.status(type="step")` e auditoria `1366×768` + `axe-core`.
+### Etapa 5 — F5, MVP Dossiê (D4) e F6 (`7a31cb2`, `aa3dc3b`, `b50ee5d`; correções `b68fbf5`, `0dcbee3`)
+- ✅ **F5 operante:** `services/mapa_geologico_service.py` consulta a litoestratigrafia oficial por WFS 2.0 (CRS, escala, cache, fixture real) e as ocorrências minerais por `geosgb:ocorrencias_recursos_minerais`. ⬜ Falta: polígonos reais no mapa e tabelas Litologia/Datações.
+- ✅ **MVP Dossiê (D4) honesto:** `core/dossie_service.py` e `ui/pages/dossie.py` (plano fixo 10 passos, teto por escala 1:250.000, 6 seções, `.md`/`.geojson`/`.jsonl`). Passo 3 (GeoSGB) real; passos 4–8 declarados `nao_executado` e a seção Lacunas nunca afirma ausência sem consulta. ⬜ Falta: ligar ANM, ANA, SIAGAS, RIGeo e documentos.
+- ✅ **F6 núcleo:** `ui/tema.py`, `.streamlit/config.toml`, sidebar enxuta, 4 abas por tarefa (`Consulta · Dossiê · Mapa · Dados`), tela inicial limpa, rodapé unificado e traduzido (`Presets` + `Ajustar` + Perfil + Fluxo), gaveta `[E-...]` e faixa de telemetria por fonte. ⬜ Falta: `st.navigation(position="top")` (`app_pages/`), fonte `Inter.woff2`, modal de 1ª abertura, `st.status(type="step")` e auditoria `1366×768` + `axe-core`.
 
 ### Etapa 6 — F7 e F8
 - ⬜ **F7:** `qwen3-vl` 2B/4B, leitura profunda por documento, triagem de páginas, OCR cruzado e marca `"revisar"`.
@@ -170,7 +198,7 @@ O prazo global cortou o pior caso do p09 de 63,2 s para 42,3 s, mas **não** ent
 
 ---
 
-## 7. Otimização de geração (autorizada, pausada)
+## 8. Otimização de geração (autorizada, pausada)
 
 O que os dados mostram: o p50 é dominado pelo LLM, não pelas fontes. Candidatos, em ordem de custo/benefício:
 
@@ -184,7 +212,7 @@ Nenhuma dessas frentes foi iniciada; a decisão de qual atacar primeiro fica com
 
 ---
 
-## 8. Decisões pendentes
+## 9. Decisões pendentes
 
 1. **Latência:** aceitar a meta revisada ou priorizar a otimização de geração.
 2. **Conjunto real:** autorizar a cópia sanitizada do histórico (já autorizada em tese), indicar trechos públicos e o revisor geólogo.
@@ -194,7 +222,7 @@ Nenhuma dessas frentes foi iniciada; a decisão de qual atacar primeiro fica com
 
 ---
 
-## 9. Riscos e mitigação
+## 10. Riscos e mitigação
 
 | Risco | Mitigação |
 | --- | --- |
@@ -208,7 +236,7 @@ Nenhuma dessas frentes foi iniciada; a decisão de qual atacar primeiro fica com
 
 ---
 
-## 10. Índice de evidências
+## 11. Índice de evidências
 
 - [auditoria/2026-12-12-f1.md](2026-12-12-f1.md) — auditoria da F1.
 - [auditoria/F1_CONJUNTO_REAL.md](F1_CONJUNTO_REAL.md) — protocolo do conjunto real.
@@ -221,4 +249,7 @@ Nenhuma dessas frentes foi iniciada; a decisão de qual atacar primeiro fica com
 - `finetuning/relatorios/benchmark_nexusgeo_v2_teste_2026-11-25.json` (histórico 62%)
 - `auditoria/relatorios/2026-12-12-f1-latencia-*.json`
 - `auditoria/capturas/f1/`
-- Commits principais: `06ba5d2`, `388cd01`, `d9dacf9`, `ed55a47`, `b5cd5fd`, `86b87db`, `532b6f7`, `76cea36`, `3ed3091`, `213130e`, `358b146`.
+- `auditoria/capturas/f6/` — home, dossiê, seções, EN e resposta com faixa de telemetria (auditoria de 2026-12-13).
+- `auditoria/PLANO_ACAO_ATUALIZADO_2026-12-13.pdf` — versão para leitura, gerada por `auditoria/render_plano_pdf.py` (Markdown → HTML → Chrome headless).
+- `tests/fixtures/sgb_litoestratigrafia_1m_manaus.json` — resposta real do WFS do SGB usada no teste offline da F5.
+- Commits principais: `06ba5d2`, `388cd01`, `d9dacf9`, `ed55a47`, `b5cd5fd`, `86b87db`, `532b6f7`, `76cea36`, `3ed3091`, `213130e`, `358b146`, `80d1e39`, `48ca2ee`, `c5017f0`, `7a31cb2`, `aa3dc3b`, `b50ee5d`, `b68fbf5`, `184f2e2`, `0dcbee3`, `a29abc9`.
