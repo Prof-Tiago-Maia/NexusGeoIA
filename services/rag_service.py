@@ -46,7 +46,7 @@ from collections import Counter, OrderedDict
 from dataclasses import dataclass
 from pathlib import Path
 
-from config import DATA_DIR
+from config import DATA_DIR, OLLAMA_HOST, OLLAMA_KEEP_ALIVE_AUXILIAR
 from services import document_parser
 from services.glossario_bilingue import (
     IDIOMA_EN,
@@ -1203,6 +1203,206 @@ def _pontuar_bigramas_frase(indice, queries):
     return pontuacoes
 
 
+# --- Busca semântica (F4) -------------------------------------------------
+#
+# bge-m3 via Ollama: um terceiro ranking entra no RRF ao lado do lexical e
+# dos bigramas. O modelo é opcional — sem ele (ou sem Ollama) a busca cai no
+# comportamento anterior, sem erro e sem ruído na interface.
+
+MODELO_EMBEDDINGS_PADRAO = "bge-m3"
+LIMITE_CARACTERES_EMBEDDING = 2000
+MAXIMO_CACHE_EMBEDDINGS = 4096
+MAXIMO_CACHE_MATRIZ = 2
+
+_CACHE_EMBEDDINGS = OrderedDict()
+_LOCK_EMBEDDINGS = threading.Lock()
+_CACHE_MATRIZ = OrderedDict()
+_LOCK_MATRIZ = threading.Lock()
+
+
+def modelo_embeddings():
+    """Modelo de embeddings configurado (string vazia desliga a busca)."""
+
+    return os.getenv("NEXUSGEO_EMBEDDINGS_MODELO", MODELO_EMBEDDINGS_PADRAO).strip()
+
+
+def _cliente_embeddings():
+    """Cliente Ollama dedicado a embeddings (ponto de injeção em teste)."""
+
+    from ollama import Client
+
+    return Client(host=OLLAMA_HOST)
+
+
+def _embedar(textos, modelo):
+    """Vetores de uma lista de textos; None quando indisponível."""
+
+    if not textos:
+        return []
+
+    try:
+        cliente = _cliente_embeddings()
+
+        try:
+            resposta = cliente.embed(
+                model=modelo,
+                input=list(textos),
+                keep_alive=OLLAMA_KEEP_ALIVE_AUXILIAR,
+            )
+        except TypeError:
+            # Clientes antigos não aceitam keep_alive em embed.
+            resposta = cliente.embed(model=modelo, input=list(textos))
+    except Exception:  # noqa: BLE001 - sem embeddings a busca segue lexical
+        return None
+
+    vetores = (
+        resposta.get("embeddings")
+        if isinstance(resposta, dict)
+        else getattr(resposta, "embeddings", None)
+    )
+
+    if not isinstance(vetores, list) or len(vetores) != len(textos):
+        return None
+
+    try:
+        return [[float(valor) for valor in vetor] for vetor in vetores]
+    except (TypeError, ValueError):
+        return None
+
+
+def _embeddings_textos(textos, modelo):
+    """Embeddings com cache por (modelo, sha256 do texto)."""
+
+    resultados = {}
+    faltantes = []
+
+    for indice_texto, texto in enumerate(textos):
+        chave = (
+            modelo,
+            hashlib.sha256(texto.encode("utf-8", errors="ignore")).hexdigest(),
+        )
+
+        with _LOCK_EMBEDDINGS:
+            guardado = _CACHE_EMBEDDINGS.get(chave)
+
+        if guardado is not None:
+            resultados[indice_texto] = guardado
+        else:
+            faltantes.append((indice_texto, chave, texto))
+
+    if faltantes:
+        novos = _embedar([item[2] for item in faltantes], modelo)
+
+        if novos is None:
+            return None
+
+        with _LOCK_EMBEDDINGS:
+            for (indice_texto, chave, _texto), vetor in zip(
+                faltantes, novos, strict=True
+            ):
+                if len(_CACHE_EMBEDDINGS) >= MAXIMO_CACHE_EMBEDDINGS:
+                    _CACHE_EMBEDDINGS.popitem(last=False)
+
+                _CACHE_EMBEDDINGS[chave] = vetor
+                _CACHE_EMBEDDINGS.move_to_end(chave)
+                resultados[indice_texto] = vetor
+
+    return [resultados[ordem] for ordem in sorted(resultados)]
+
+
+def _cosseno(a, b):
+    """Similaridade de cosseno entre dois vetores (0.0 quando degenerado)."""
+
+    if not a or not b or len(a) != len(b):
+        return 0.0
+
+    numerador = 0.0
+    norma_a = 0.0
+    norma_b = 0.0
+
+    for valor_a, valor_b in zip(a, b, strict=True):
+        numerador += valor_a * valor_b
+        norma_a += valor_a * valor_a
+        norma_b += valor_b * valor_b
+
+    if norma_a <= 0.0 or norma_b <= 0.0:
+        return 0.0
+
+    return numerador / (math.sqrt(norma_a) * math.sqrt(norma_b))
+
+
+def _matriz_semantica(indice, assinatura, modelo):
+    """Vetores dos trechos, cacheados pela assinatura dos arquivos."""
+
+    chave = (assinatura, modelo)
+
+    with _LOCK_MATRIZ:
+        guardado = _CACHE_MATRIZ.get(chave)
+
+    if guardado is not None:
+        _CACHE_MATRIZ.move_to_end(chave)
+        return guardado
+
+    textos = [
+        str(item.get("_texto_normalizado") or "")[:LIMITE_CARACTERES_EMBEDDING]
+        for item in indice
+    ]
+    vetores = _embeddings_textos(textos, modelo)
+
+    if vetores is None:
+        return None
+
+    with _LOCK_MATRIZ:
+        if len(_CACHE_MATRIZ) >= MAXIMO_CACHE_MATRIZ:
+            _CACHE_MATRIZ.popitem(last=False)
+
+        _CACHE_MATRIZ[chave] = vetores
+
+    return vetores
+
+
+def _ranking_semantico(indice, queries, assinatura, modelo=None):
+    """Ranking {posicao: cosseno} dos trechos contra a query bilíngue."""
+
+    modelo = modelo if modelo is not None else modelo_embeddings()
+
+    if not modelo or not indice:
+        return {}
+
+    partes = [
+        str((queries or {}).get(idioma) or "").strip()
+        for idioma in (IDIOMA_PT, IDIOMA_EN)
+    ]
+    texto_query = " ".join(parte for parte in partes if parte).strip()
+
+    if not texto_query:
+        return {}
+
+    matriz = _matriz_semantica(indice, assinatura, modelo)
+
+    if not matriz:
+        return {}
+
+    vetores_query = _embeddings_textos(
+        [texto_query[:LIMITE_CARACTERES_EMBEDDING]],
+        modelo,
+    )
+
+    if not vetores_query:
+        return {}
+
+    vetor_query = vetores_query[0]
+    ranking = {}
+
+    for posicao, vetor in enumerate(matriz):
+        similaridade = _cosseno(vetor_query, vetor)
+
+        if similaridade > 0.0:
+            ranking[posicao] = similaridade
+
+    return ranking
+
+
 def _buscar_hibrido(
     indice,
     frequencia,
@@ -2136,12 +2336,19 @@ def consultar_documentos(
         queries,
         cancelamento=cancelamento,
     )
+    assinatura = _assinatura_arquivos(arquivos)
+    ranking_semantico = (
+        _ranking_semantico(indice, queries, assinatura)
+        if pontuacoes_lexicais
+        else {}
+    )
     pontuacoes = (
         _buscar_hibrido(
             indice,
             frequencia,
             queries,
             pontuacoes_lexicais=pontuacoes_lexicais,
+            ranking_semantico=ranking_semantico,
             cancelamento=cancelamento,
         )
         if pontuacoes_lexicais
@@ -2208,17 +2415,21 @@ def consultar_documentos(
         "amostragem": amostragem,
         "idioma_pergunta": queries.get("idioma_pergunta", IDIOMA_INDEFINIDO),
         "cobertura": cobertura,
+        # True quando o ranking semântico (bge-m3) entrou no RRF; a UI e a
+        # telemetria usam o campo para explicar a ausência em modo degradado.
+        "busca_semantica": bool(ranking_semantico),
     }
 
     # Telemetria leve: aparece no console do Streamlit e ajuda a
     # diagnosticar por que um trecho (ou arquivo) não foi recuperado.
     print(
         "RAG: idioma={idioma} queries={origem} busca={busca} "
-        "amostragem={amostragem} trechos={trechos} "
+        "semantica={semantica} amostragem={amostragem} trechos={trechos} "
         "arquivos={arquivos} tempo={tempo:.2f}s".format(
             idioma=rotulo_idioma(queries.get("idioma_pergunta")),
             origem=queries.get("origem"),
             busca=len(pontuacoes),
+            semantica=bool(ranking_semantico),
             amostragem=amostragem,
             trechos=len(trechos),
             arquivos=len(cobertura),

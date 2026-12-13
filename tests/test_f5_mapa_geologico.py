@@ -16,12 +16,14 @@ import pathlib
 import tempfile
 import time
 import unittest
+from unittest.mock import patch
 
 import requests
 
 from services.mapa_geologico_service import (
-    CRS_OFICIAL,
+     CRS_OFICIAL,
     ESCALAS_OFICIAIS,
+    MAX_VERTICES_POLIGONO,
     VERSAO_CACHE_MAPA,
     WFS_URL,
     _gravar_cache_mapa,
@@ -372,6 +374,101 @@ class TestF5MapaGeologico(unittest.TestCase):
             payload, expirado = _ler_cache_mapa(caminho)
             self.assertEqual(payload["unidades"][0]["sigla"], "E1N1ac")
             self.assertFalse(expirado)
+
+
+    def test_geometria_entra_no_pedido_e_na_unidade(self):
+        capturado = {}
+        geometria = {
+            "type": "Polygon",
+            "coordinates": [
+                [[-60.05, -3.15], [-60.05, -3.08], [-59.98, -3.08], [-60.05, -3.15]]
+            ],
+        }
+
+        def fake_get(url, params=None, timeout=None):
+            capturado["params"] = dict(params or {})
+            return _RespMock({
+                "features": [
+                    {
+                        "properties": {"sigla": "E1N1ac", "nome": "Alter do Chão"},
+                        "geometry": geometria,
+                    }
+                ]
+            })
+
+        with tempfile.TemporaryDirectory() as tmp:
+            res = consultar_mapa_geologico_oficial(
+                -3.119,
+                -60.0217,
+                escala="1:250.000",
+                com_geometria=True,
+                delta_graus=0.05,
+                cache_dir=tmp,
+                requester=fake_get,
+            )
+
+        # Com geometria o pedido NÃO usa propertyName (que a descartaria).
+        self.assertNotIn("propertyName", capturado["params"])
+        unidade = res["unidades"][0]
+        self.assertEqual(unidade["geometria"], geometria)
+        self.assertEqual(unidade["vertices"], 4)
+
+    def test_geometria_acima_do_teto_e_descartada(self):
+        geometria = {
+            "type": "Polygon",
+            "coordinates": [
+                [[-60.05, -3.15], [-60.05, -3.08], [-59.98, -3.08], [-60.05, -3.15]]
+            ],
+        }
+
+        def fake_get(url, params=None, timeout=None):
+            return _RespMock({
+                "features": [
+                    {
+                        "properties": {"sigla": "X", "nome": "Unidade"},
+                        "geometry": geometria,
+                    }
+                ]
+            })
+
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch("services.mapa_geologico_service.MAX_VERTICES_POLIGONO", 3):
+                res = consultar_mapa_geologico_oficial(
+                    -3.119,
+                    -60.0217,
+                    escala="1:250.000",
+                    com_geometria=True,
+                    cache_dir=tmp,
+                    requester=fake_get,
+                )
+
+        self.assertNotIn("geometria", res["unidades"][0])
+        self.assertGreater(MAX_VERTICES_POLIGONO, 3)
+
+    def test_cache_de_geometria_nao_se_mistura_com_o_de_unidade(self):
+        chamadas = []
+
+        def fake_get(url, params=None, timeout=None):
+            chamadas.append("propertyName" in (params or {}))
+            return _RespMock(_payload_do_fixture())
+
+        with tempfile.TemporaryDirectory() as tmp:
+            consultar_mapa_geologico_oficial(
+                -3.119,
+                -60.0217,
+                cache_dir=tmp,
+                requester=fake_get,
+            )
+            consultar_mapa_geologico_oficial(
+                -3.119,
+                -60.0217,
+                com_geometria=True,
+                cache_dir=tmp,
+                requester=fake_get,
+            )
+
+        # Duas entradas de cache distintas: a segunda não lê a primeira.
+        self.assertEqual(chamadas, [True, False])
 
 
 if __name__ == "__main__":

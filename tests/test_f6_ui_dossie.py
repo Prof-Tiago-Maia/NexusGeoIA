@@ -17,7 +17,7 @@ from core.dossie_service import (
     validar_teto_escala,
 )
 from tests._apptest_isolation import isolar_ambiente_apptest
-from ui.pages.dossie import tabelas_do_dossie
+from ui.pages.dossie import _zoom_do_raio, camadas_do_dossie, tabelas_do_dossie
 from ui.tema import (
     buscar_evidencia_no_catalogo,
     extrair_marcadores_citados,
@@ -37,7 +37,7 @@ class _RespOllama:
         return {"version": "teste"}
 
 
-def _fake_mapa(_lat, _lon, escala="1:250.000"):
+def _fake_mapa(_lat, _lon, escala="1:250.000", **_kwargs):
     return {
         "fonte": "SGB / GeoSGB · litoestratigrafia (WFS)",
         "escala": escala,
@@ -50,8 +50,23 @@ def _fake_mapa(_lat, _lon, escala="1:250.000"):
                 "nome": "Formação Alter do Chão",
                 "era": "Cenozóico",
                 "idade": "5-66 Ma",
+                "idade_min": 5,
+                "idade_max": 66,
+                "litologia": "Arenito",
                 "escala": escala,
                 "crs": "EPSG:4326",
+                # Geometria mínima: o mapa do dossiê precisa de polígono.
+                "geometria": {
+                    "type": "Polygon",
+                    "coordinates": [
+                        [
+                            [-60.05, -3.15],
+                            [-60.05, -3.08],
+                            [-59.98, -3.08],
+                            [-60.05, -3.15],
+                        ]
+                    ],
+                },
             }
         ],
     }
@@ -334,6 +349,72 @@ class TestTabelasDoDossie(unittest.TestCase):
             tabelas_do_dossie({"mapa_oficial": {"unidades": []}}, idioma="pt"),
             ([], []),
         )
+
+
+class TestCamadasDoDossie(unittest.TestCase):
+    """O mapa do dossiê usa a geometria real e os pontos do turno."""
+
+    DOSSIE = {
+        "lat": -3.119,
+        "lon": -60.0217,
+        "raio_km": 5.0,
+        "mapa_oficial": {
+            "unidades": [
+                {
+                    "sigla": "E1N1ac",
+                    "nome": "Formação Alter do Chão",
+                    "geometria": {
+                        "type": "Polygon",
+                        "coordinates": [
+                            [
+                                [-60.05, -3.15],
+                                [-60.05, -3.08],
+                                [-59.98, -3.08],
+                                [-60.05, -3.15],
+                            ]
+                        ],
+                    },
+                },
+                {"sigla": "SEMGEO", "nome": "Sem geometria"},
+            ]
+        },
+        "ocorrencias": {
+            "registros": [
+                {
+                    "lat": -3.18,
+                    "lon": -60.10,
+                    "substancia": "Argila",
+                    "toponimia": "Olaria Micheli",
+                },
+                {"lat": None, "lon": None, "substancia": "Sem coordenada"},
+            ]
+        },
+    }
+
+    def test_features_e_pontos_do_dossie(self):
+        camadas = camadas_do_dossie(self.DOSSIE)
+
+        # Unidade sem geometria não vira feature.
+        self.assertEqual(len(camadas["features"]), 1)
+        self.assertEqual(camadas["features"][0]["properties"]["sigla"], "E1N1ac")
+        self.assertEqual(camadas["features"][0]["geometry"]["type"], "Polygon")
+
+        # Centro + ocorrência com coordenada (a sem coordenada é ignorada).
+        self.assertEqual(len(camadas["pontos"]), 2)
+        tipos = {ponto["tipo"] for ponto in camadas["pontos"]}
+        self.assertEqual(tipos, {"centro", "ocorrencia"})
+
+    def test_dossie_vazio_nao_quebra(self):
+        vazio = camadas_do_dossie({})
+        self.assertEqual(vazio["features"], [])
+        self.assertEqual(vazio["pontos"], [])
+        self.assertEqual(camadas_do_dossie(None)["features"], [])
+
+    def test_zoom_por_raio(self):
+        self.assertEqual(_zoom_do_raio(5), 12)
+        self.assertEqual(_zoom_do_raio(12), 11)
+        self.assertEqual(_zoom_do_raio(30), 10)
+        self.assertEqual(_zoom_do_raio(80), 9)
 
 
 if __name__ == "__main__":

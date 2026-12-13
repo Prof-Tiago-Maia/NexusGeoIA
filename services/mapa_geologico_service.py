@@ -108,6 +108,11 @@ CAMPOS_OCORRENCIAS = (
 # exato pode cair na borda de um polígono; a janela evita falso "vazio".
 DELTA_BBOX_GRAUS = 0.01
 
+# Teto de vértices por geometria devolvida ao mapa. As feições medidas no
+# WFS ficam abaixo de 7 mil vértices para 5 polígonos; acima do teto a
+# geometria é descartada (a unidade continua na tabela).
+MAX_VERTICES_POLIGONO = 20000
+
 
 def validar_coordenadas_crs(lat, lon, crs=CRS_OFICIAL):
     """Valida coordenadas geográficas e devolve o CRS normalizado."""
@@ -232,6 +237,7 @@ def _consultar_wfs(
     crs=CRS_OFICIAL,
     timeout=8,
     delta_graus=None,
+    com_geometria=False,
     requester=None,
 ):
     """Executa um GetFeature por janela ao redor do ponto e devolve features."""
@@ -251,7 +257,9 @@ def _consultar_wfs(
         "srsName": crs,
     }
 
-    if campos:
+    # propertyName reduz o payload, mas também descarta a geometria; quando
+    # o mapa precisa do polígono, o pedido vai completo.
+    if campos and not com_geometria:
         params["propertyName"] = ",".join(campos)
 
     http_get = requester or requests.get
@@ -274,7 +282,19 @@ def _consultar_wfs(
     return feicoes if isinstance(feicoes, list) else []
 
 
-def _normalizar_unidades(feicoes, escala, crs):
+def _contar_vertices(coordenadas):
+    """Conta pontos de uma geometria GeoJSON (Polygon/MultiPolygon)."""
+
+    if isinstance(coordenadas, (list, tuple)) and coordenadas:
+        if isinstance(coordenadas[0], (int, float)):
+            return 1
+
+        return sum(_contar_vertices(item) for item in coordenadas)
+
+    return 0
+
+
+def _normalizar_unidades(feicoes, escala, crs, com_geometria=False):
     """Normaliza as features reais de litoestratigrafia do GeoSGB."""
 
     unidades = []
@@ -314,7 +334,7 @@ def _normalizar_unidades(feicoes, escala, crs):
             fim = idade_max if idade_max is not None else "?"
             idade = f"{inicio}-{fim} Ma"
 
-        unidades.append({
+        unidade = {
             "sigla": sigla,
             "nome": nome,
             "hierarquia": _texto(props.get("hierarquia"), 60),
@@ -332,7 +352,19 @@ def _normalizar_unidades(feicoes, escala, crs):
             "escala": _texto(props.get("escala") or escala, 40),
             "mapa": _texto(props.get("mapa"), 120),
             "crs": crs,
-        })
+        }
+
+        if com_geometria:
+            geometria = feat.get("geometry")
+
+            if isinstance(geometria, dict):
+                vertices = _contar_vertices(geometria.get("coordinates") or [])
+
+                if vertices and vertices <= MAX_VERTICES_POLIGONO:
+                    unidade["geometria"] = geometria
+                    unidade["vertices"] = vertices
+
+        unidades.append(unidade)
 
     return unidades
 
@@ -348,6 +380,8 @@ def consultar_mapa_geologico_oficial(
     usar_cache=True,
     cache_dir=None,
     validade_horas=None,
+    com_geometria=False,
+    delta_graus=None,
     requester=None,
 ):
     """Consulta a litoestratigrafia oficial do SGB (WFS) com CRS, escala e cache."""
@@ -379,7 +413,7 @@ def consultar_mapa_geologico_oficial(
         }
 
     caminho_cache = _caminho_cache_mapa(
-        "lito",
+        "lito_geo" if com_geometria else "lito",
         lat_ok,
         lon_ok,
         escala,
@@ -414,6 +448,8 @@ def consultar_mapa_geologico_oficial(
             campos=CAMPOS_LITOESTRATIGRAFIA,
             crs=crs_ok,
             timeout=timeout,
+            delta_graus=delta_graus,
+            com_geometria=com_geometria,
             requester=requester,
         )
     except Exception as erro:  # noqa: BLE001 - fallback silencioso/cache expirado
@@ -439,7 +475,12 @@ def consultar_mapa_geologico_oficial(
             "aviso": motivo,
         }
 
-    unidades = _normalizar_unidades(feicoes, escala, crs_ok)
+    unidades = _normalizar_unidades(
+        feicoes,
+        escala,
+        crs_ok,
+        com_geometria=com_geometria,
+    )
     resultado = {
         "fonte": FONTE_MAPA_OFICIAL,
         "crs": crs_ok,

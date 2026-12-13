@@ -603,6 +603,9 @@ TEXTOS_I18N = {
             "amostragem representativa (início, seções centrais e "
             "conclusões) para cobrir os arquivos por inteiro."
         ),
+        "status_busca_semantica": (
+            "Busca híbrida: lexical + bigramas + sinal semântico (bge-m3)."
+        ),
         "status_trechos": (
             "{recuperados} trecho(s) por palavra-chave · {amostrados} "
             "por amostragem representativa."
@@ -2285,6 +2288,9 @@ TEXTOS_I18N = {
             "Overview question or weak search: representative sampling "
             "was used (beginning, central sections and conclusions) to "
             "cover the files in full."
+        ),
+        "status_busca_semantica": (
+            "Hybrid search: lexical + bigrams + semantic signal (bge-m3)."
         ),
         "status_trechos": (
             "{recuperados} excerpt(s) by keyword · {amostrados} by "

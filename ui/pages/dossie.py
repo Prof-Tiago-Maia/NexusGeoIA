@@ -58,6 +58,152 @@ def _faixa_de_idade(unidade):
     )
 
 
+
+CORES_UNIDADES = (
+    (0, 180, 216),
+    (63, 185, 80),
+    (227, 179, 65),
+    (88, 166, 255),
+    (163, 113, 247),
+)
+
+
+def camadas_do_dossie(dossie):
+    """Monta as camadas do mapa do dossiê (polígonos e pontos).
+
+    ``features`` traz as geometrias devolvidas pelo WFS, ``pontos`` o
+    centro e as ocorrências; listas vazias quando não há geometria.
+    """
+
+    dossie = dossie or {}
+    unidades = (dossie.get("mapa_oficial") or {}).get("unidades") or []
+    ocorrencias = (dossie.get("ocorrencias") or {}).get("registros") or []
+    features = []
+
+    for indice, unidade in enumerate(unidades):
+        if not isinstance(unidade, dict):
+            continue
+
+        geometria = unidade.get("geometria")
+
+        if not isinstance(geometria, dict) or not geometria.get("coordinates"):
+            continue
+
+        cor = list(CORES_UNIDADES[indice % len(CORES_UNIDADES)])
+        features.append({
+            "type": "Feature",
+            "geometry": geometria,
+            "properties": {
+                "sigla": unidade.get("sigla") or "—",
+                "nome": unidade.get("nome") or "—",
+                "cor": cor,
+            },
+        })
+
+    pontos = []
+
+    if dossie.get("lat") is not None and dossie.get("lon") is not None:
+        pontos.append({
+            "nome": "Centro do dossiê",
+            "lat": dossie["lat"],
+            "lon": dossie["lon"],
+            "tipo": "centro",
+            "cor": [230, 237, 243],
+        })
+
+    for registro in ocorrencias:
+        if registro.get("lat") is None or registro.get("lon") is None:
+            continue
+
+        pontos.append({
+            "nome": registro.get("toponimia")
+            or registro.get("substancia")
+            or "Ocorrência",
+            "lat": registro["lat"],
+            "lon": registro["lon"],
+            "tipo": "ocorrencia",
+            "cor": [248, 81, 73],
+        })
+
+    return {
+        "features": features,
+        "pontos": pontos,
+        "centro": (dossie.get("lat"), dossie.get("lon")),
+        "raio_km": float(dossie.get("raio_km") or 5.0),
+    }
+
+
+def _zoom_do_raio(raio_km):
+    """Zoom inicial grosseiro a partir do raio do dossiê."""
+
+    if raio_km <= 5:
+        return 12
+
+    if raio_km <= 15:
+        return 11
+
+    if raio_km <= 40:
+        return 10
+
+    return 9
+
+
+def _renderizar_mapa_dossie(dossie, idioma=None):
+    """Desenha polígonos das unidades e pontos do dossiê com pydeck."""
+
+    camadas = camadas_do_dossie(dossie)
+
+    if not camadas["features"] and not camadas["pontos"]:
+        return
+
+    import pydeck as pdk
+
+    lat, lon = camadas["centro"]
+    layers = []
+
+    if camadas["features"]:
+        layers.append(
+            pdk.Layer(
+                "GeoJsonLayer",
+                data={"type": "FeatureCollection", "features": camadas["features"]},
+                stroked=True,
+                filled=True,
+                get_fill_color="properties.cor",
+                get_line_color="properties.cor",
+                get_line_width=2,
+                opacity=0.35,
+                pickable=True,
+            )
+        )
+
+    if camadas["pontos"]:
+        layers.append(
+            pdk.Layer(
+                "ScatterplotLayer",
+                data=camadas["pontos"],
+                get_position="[lon, lat]",
+                get_fill_color="cor",
+                get_radius=250,
+                pickable=True,
+            )
+        )
+
+    st.pydeck_chart(
+        pdk.Deck(
+            layers=layers,
+            initial_view_state=pdk.ViewState(
+                latitude=lat,
+                longitude=lon,
+                zoom=_zoom_do_raio(camadas["raio_km"]),
+                pitch=0,
+            ),
+            tooltip={"text": "{sigla} {nome}"},
+        ),
+        width="stretch",
+        height=420,
+    )
+
+
 def tabelas_do_dossie(dossie, idioma=None):
     """Monta as tabelas de litologia e de idades a partir das unidades (F5).
 
@@ -277,6 +423,8 @@ def renderizar_pagina_dossie(idioma=None):
 
     if mapa_html:
         st.markdown(mapa_html, unsafe_allow_html=True)
+
+    _renderizar_mapa_dossie(dossie, idioma=idioma)
 
     litologia, idades = tabelas_do_dossie(dossie, idioma=idioma)
 

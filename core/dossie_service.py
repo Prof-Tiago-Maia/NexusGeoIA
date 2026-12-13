@@ -373,7 +373,16 @@ def executar_dossie_area(
     # 2. unidade_geologica (F5, WFS oficial do SGB)
     t0 = time.perf_counter()
     fn_mapa = consultor_mapa or consultar_mapa_geologico_oficial
-    mapa_res = fn_mapa(lat_res, lon_res, escala=escala_mapa)
+    # Janela do mapa acompanha o raio: os polígonos precisam cobrir a área
+    # do dossiê, não só o ponto.
+    delta_mapa = max(0.02, raio_km / 111.0)
+    mapa_res = fn_mapa(
+        lat_res,
+        lon_res,
+        escala=escala_mapa,
+        com_geometria=True,
+        delta_graus=delta_mapa,
+    )
     unidades = mapa_res.get("unidades") or []
 
     if mapa_res.get("cache"):

@@ -3104,6 +3104,14 @@ def _renderizar_fontes(
                 )
             )
 
+            busca_documentos = roteamento.get("busca_documentos") or {}
+
+            if busca_documentos.get("semantica"):
+                st.caption(t("status_busca_semantica"))
+
+            if busca_documentos.get("amostragem"):
+                st.caption(t("status_amostragem"))
+
 
 def _renderizar_mapa_espacial(feicoes, chave):
     """Expander com filtro por camada, mapa nativo, tabela e CSV.
@@ -3370,6 +3378,7 @@ def _detalhar_recuperacao(dados):
 
     if amostragem:
         st.caption(t("status_amostragem"))
+
 
     recuperados = sum(
         1
@@ -4171,6 +4180,18 @@ def _aplicar_resultado_consulta(trabalho):
         roteamento=roteamento,
         criado_em=agora_iso(),
     )
+
+    # Resumo da busca documental: viaja no roteamento (histórico) e explica
+    # na aba de fontes por que vieram estes trechos — inclusive se o sinal
+    # semântico (bge-m3) entrou no RRF.
+    documentos_dados = dados.get("documentos") or {}
+
+    if isinstance(documentos_dados, dict) and documentos_dados.get("trechos"):
+        roteamento["busca_documentos"] = {
+            "semantica": bool(documentos_dados.get("busca_semantica")),
+            "amostragem": bool(documentos_dados.get("amostragem")),
+            "trechos": len(documentos_dados.get("trechos") or []),
+        }
 
     nova_msg = _nova_mensagem(
         "assistant",
