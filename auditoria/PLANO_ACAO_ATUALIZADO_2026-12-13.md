@@ -2,7 +2,7 @@
 
 **Data:** 2026-12-13 (revisado após a auditoria independente, as correções de F4–F6 e a Onda 0)  
 **Base:** plano original de 12 fases (F0–F11) + MVP D0–D4 + trilha de avaliação com especialistas, acrescido das revisões externas, dos resultados medidos na F1, da especificação de interface F6 e do relatório de auditoria de 2026-12-13.  
-**Estado:** F0 concluída; F1 congelada em `fase/f1-desempenho` (`21e219b`, **publicada** em `origin`) aguardando **Passos 3 e 4** (conjunto real + gate + `dist/`); F2–F6 implementadas, auditadas e corrigidas em `fase/f2-contrato-citacao` (`a29abc9`) com **940 testes aprovados** (`DB_INTOCADO=True`) e `ruff check .` sem avisos; as **Ondas 0 e 1** (F4–F6) estão concluídas e a **F5 fechou**.
+**Estado:** F0 concluída; F1 congelada em `fase/f1-desempenho` (`21e219b`, **publicada** em `origin`) aguardando **Passos 3 e 4** (conjunto real + gate + `dist/`); F2–F6 implementadas, auditadas e corrigidas em `fase/f2-contrato-citacao` (`a29abc9`) com **955 testes aprovados** (`DB_INTOCADO=True`) e `ruff check .` sem avisos; as **Ondas 0, 1 e 2** estão concluídas — **F4 e F5 fecharam**.
 
 ---
 
@@ -24,7 +24,7 @@
   - **F5 (`7a31cb2`, corrigida em `b68fbf5`):** conector oficial de litoestratigrafia do SGB por **WFS 2.0** (`geoserver/ows`), com validação CRS, regra de escala, cache persistente, fixture de resposta real e ocorrências minerais (`geosgb:ocorrencias_recursos_minerais`).
   - **F6 + MVP Dossiê D4 (`aa3dc3b`, `b50ee5d`, corrigidos em `0dcbee3`):** `ui/tema.py`, `.streamlit/config.toml`, `core/dossie_service.py`, `ui/pages/dossie.py`, barra lateral enxuta, 4 abas por tarefa (`Consulta · Dossiê · Mapa · Dados`), tela inicial limpa com 4 cartões + atalho Dossiê, e rodapé unificado (`Mineral`/`Hidro`/`Artigos`/`Completo` + `Ajustar` + Perfil + Fluxo + `st.chat_input`), agora **traduzido** e sem duplicar widgets.
 - **Auditoria independente de 2026-12-13:** oito achados reproduzidos (crash do atalho, URLs 404 da F5, dossiê mockado, falso `HOLD`, faixa de status morta, i18n fixo, lint e desync de estado) e corrigidos em `b68fbf5`, `184f2e2`, `0dcbee3` e `a29abc9` — ver §6.
-- **O que ainda falta (portões e próximas fases):** Passos **3 e 4** da F1 (conjunto real/humano, benchmark final, auditoria `gate` e rebuild `dist/`); na F4, MiniCheck/NLI e calibração 60/40 no conjunto real; na F5, nada (fechada na Onda 1); na F6, `st.navigation` (`app_pages/`) e audit `1366×768` + `axe-core`. O **Dossiê** agora é honesto (passos não implementados aparecem como `nao_executado`), com ocorrências minerais reais no passo 3; restam os passos 4–8 (ANM, ANA, SIAGAS, documentos, RIGeo). E as fases **F7**, **F8 (v3 RAFT)** e **F9–F11**.
+- **O que ainda falta (portões e próximas fases):** Passos **3 e 4** da F1 (conjunto real/humano, benchmark final, auditoria `gate` e rebuild `dist/`); na F4, apenas a calibração 60/40, que acompanha o Passo 3 da F1; na F5, nada (fechada na Onda 1); na F6, `st.navigation` (`app_pages/`) e audit `1366×768` + `axe-core`. O **Dossiê** agora é honesto (passos não implementados aparecem como `nao_executado`), com ocorrências minerais reais no passo 3; restam os passos 4–8 (ANM, ANA, SIAGAS, documentos, RIGeo). E as fases **F7**, **F8 (v3 RAFT)** e **F9–F11**.
 
 ---
 
@@ -38,7 +38,7 @@
 | **F1** desempenho e números honestos | 🟡 núcleo operante | `2026-12-12-f1.md`, catálogo 8k, `num_predict=4096`; commit `21e219b` (publicado) | **Passo 3** (conjunto real 150–250 pares) e **Passo 4** (benchmark final, `gate`, `dist/`) |
 | **F2** contrato de citação | ✅ | `core/governance.py`, `test_f2_contrato_citacao.py`, navegador; commit `80d1e39` | — |
 | **F3** pipeline fora da interface | ✅ | `core/pipeline.py`, `FONTES`, `test_f3_pipeline.py`, navegador; commit `48ca2ee` | opcional: migrar mais helpers de `app.py` |
-| **F4** verificação de conteúdo e busca híbrida | 🟡 núcleo parcial | `core/content_verifier.py` (milhar PT, múltiplos marcadores e topônimos), RRF com **três sinais** (lexical + bigramas + `bge-m3`), SHA-256 memoizado e exposto no catálogo; commits `184f2e2`, Onda 0 e Onda 1 | MiniCheck/NLI e calibração 60/40 no conjunto real (dependente do Passo 3 da F1) |
+| **F4** verificação de conteúdo e busca híbrida | ✅ | `core/content_verifier.py` (milhar PT, marcadores e topônimos), RRF com **três sinais** (lexical + bigramas + `bge-m3`) e **verificação de implicação** (`core/nli_verifier.py`: SIM/NAO/INCERTO no LLM local, cache, degradação honesta, HOLD `contradicao_semantica`); commits `184f2e2`, Ondas 0–2 | — (a calibração 60/40 acompanha o **Passo 3** da F1: depende do conjunto real) |
 | **F5** mapa geológico oficial | ✅ | `services/mapa_geologico_service.py` sobre `geoserver/ows` + fixture real, ocorrências minerais, cache versionado, tabelas de litologia/idades e **polígonos no mapa do Dossiê** (`pydeck`); commits `b68fbf5`, Onda 0 e Onda 1 | — |
 | **MVP** dossiê de área (D0–D4) | 🟡 núcleo parcial | `core/dossie_service.py`, `ui/pages/dossie.py` (10 passos, 6 seções, passo 3 real, lacunas por código); commit `0dcbee3` | ligar conectores reais nos passos 4–8 (ANM, ANA, SIAGAS, RIGeo, Docs) |
 | **F6** dashboard novo | 🟡 núcleo operante | `ui/tema.py`, sidebar enxuta, 4 abas, rodapé traduzido, atalho do Dossiê, faixa de telemetria; `Inter.woff2` embutida (`ui/fontes.py`), modal de 1ª abertura (`ui/onboarding.py`), `st.status(type="step")` e gaveta que fecha; commits `0dcbee3` e Onda 0 | `st.navigation` (`app_pages/`), audit `1366×768` + `axe-core` |
@@ -163,14 +163,19 @@ topônimos no verificador, SHA-256 efetivo e tabelas de litologia/idades no Doss
 
 **Onda 1 concluída (2026-12-13):** `bge-m3` como terceiro sinal do RRF (com cache de
 embeddings e degradação para o lexical), geometria `MultiPolygon` do WFS renderizada no
-mapa do Dossiê e legenda da busca semântica no painel de fontes — **940 testes** e
-`ruff` limpo.
+mapa do Dossiê e legenda da busca semântica no painel de fontes.
 
-**Continua em aberto (backlog declarado):** MiniCheck/NLI e calibração 60/40 (F4,
-dependente do Passo 3 da F1); migração `v1→v2` nominal; `</think>` solto pode cortar
-texto legítimo e o `ao_token` transmite token cru; `st.navigation` e audit `1366×768` +
-`axe-core` (F6); passos 4–8 do Dossiê; `_detalhar_consulta`/`_detalhar_recuperacao`
-seguem sem chamada (código morto da UI antiga).
+**Onda 2 concluída (2026-12-13):** verificação de implicação (NLI) no LLM local —
+SIM/NAO/INCERTO com `think=False`, cache por (modelo, afirmação, evidência), limite de
+3 afirmações por resposta e rebaixamento para HOLD com `contradicao_semantica`;
+qualquer falha vira INDISPONIVEL e não muda o veredito. Medido: 5/5 casos corretos,
+~0,6 s por afirmação com o modelo quente — **955 testes** e `ruff` limpo.
+
+**Continua em aberto (backlog declarado):** calibração 60/40 (acompanha o Passo 3 da
+F1); migração `v1→v2` nominal; `</think>` solto pode cortar texto legítimo e o
+`ao_token` transmite token cru; `st.navigation` e audit `1366×768` + `axe-core` (F6);
+passos 4–8 do Dossiê; `_detalhar_consulta`/`_detalhar_recuperacao` seguem sem chamada
+(código morto da UI antiga).
 
 ---
 

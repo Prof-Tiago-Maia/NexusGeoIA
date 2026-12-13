@@ -88,7 +88,7 @@ Regras:
   Abre por padrão em `http://localhost:8501` com tema escuro fixado em `.streamlit/config.toml`.
 - **Executar testes offline com `pytest` (sem rede, sem Ollama, com guarda `DB_INTOCADO=True`):**
   ```powershell
-  # Suíte completa (940 no Windows; 836/821 no CI de 2026-12-09)
+  # Suíte completa (955 no Windows; 836/821 no CI de 2026-12-09)
   .\.venv\Scripts\python.exe -m pytest -q
   .\.venv\Scripts\python.exe -m pytest -v
 
