@@ -48,7 +48,7 @@ class TestF3Pipeline(unittest.TestCase):
                 "dados": {
                     "sgb": {
                         "registros": [
-                            {"titulo": "Mapa SA.20", "ano": "2024", "link": "https://rigeo.sgb.gov.br/1"}
+                            {"titulo": "Mapa SA.20-Z-D-III", "ano": "2024", "link": "https://rigeo.sgb.gov.br/1"}
                         ]
                     }
                 },

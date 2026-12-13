@@ -1,0 +1,99 @@
+"""Testes da F4: verificador determinístico de conteúdo e busca híbrida RRF/SHA."""
+
+import pathlib
+import tempfile
+import unittest
+
+from core.content_verifier import (
+    extrair_entidades_verificaveis,
+    verificar_conteudo_deterministico,
+)
+from core.pipeline import executar_consulta_pipeline
+from services.rag_service import (
+    _assinatura_arquivos,
+    _sha256_arquivo,
+    fusao_rrf,
+)
+
+
+class TestF4VerificacaoEHibrida(unittest.TestCase):
+    """Cobre verificador determinístico (números/unidades/códigos) e RRF/SHA."""
+
+    def test_extrair_entidades_e_conferencia_sem_divergencia(self):
+        ent = extrair_entidades_verificaveis(
+            "Teor de 12,5 ppm na folha SA.20-Z-D-III (escala 1:25.000), processo 48001.001234/2020-11."
+        )
+        self.assertIn("12.5 ppm", ent["medidas"])
+        self.assertIn("1:25.000", ent["escalas"])
+        self.assertIn("SA.20-Z-D-III", ent["cims"])
+        self.assertIn("48001.001234/2020-11", ent["codigos"])
+
+        catalogo = [
+            {
+                "evidence_id": "E-ANM-1",
+                "titulo": "Processo 48001.001234/2020-11",
+                "resumo": "Teor médio 12.5 ppm na folha SA.20-Z-D-III em 1:25.000.",
+            }
+        ]
+        res = verificar_conteudo_deterministico(
+            [
+                {
+                    "texto": "Teor de 12,5 ppm na folha SA.20-Z-D-III.",
+                    "classificacao": "OBSERVED",
+                    "evidence_id": "E-ANM-1",
+                }
+            ],
+            catalogo,
+        )
+        self.assertTrue(res["conforme"])
+        self.assertEqual(res["verificados"], 1)
+        self.assertEqual(res["divergencias"], [])
+
+    def test_divergencia_factual_rebaixa_veredito_no_pipeline(self):
+        def duble_responder(**_kwargs):
+            return {
+                "resposta": "O teor medido foi de 500 ppm na amostra [E-SGB-1].",
+                "dados": {
+                    "sgb": {
+                        "registros": [
+                            {
+                                "titulo": "Boletim Geoquímico",
+                                "resumo": "O teor medido na amostra foi de 50 ppm.",
+                                "ano": "2024",
+                                "link": "https://rigeo.sgb.gov.br/2",
+                            }
+                        ]
+                    }
+                },
+                "roteamento": {"workflow": "consulta_direta"},
+            }
+
+        res = executar_consulta_pipeline(
+            {"pergunta": "Qual o teor?", "usar_sgb": True},
+            idioma="pt",
+            responder_fn=duble_responder,
+        )
+        self.assertFalse(res["verificacao_conteudo"]["conforme"])
+        self.assertEqual(res["governanca"].veredito, "HOLD")
+        self.assertEqual(res["governanca"].motivo_codigo, "divergencia_factual")
+
+    def test_fusao_rrf_prioriza_itens_consistentes_em_multiplos_rankings(self):
+        r1 = {0: 5.0, 1: 4.0, 2: 1.0}
+        r2 = {2: 10.0, 1: 9.0, 3: 1.0}
+        combinado = fusao_rrf([r1, r2], k=60)
+        # Posição 1 aparece em rank 2 nos dois rankings (2/62); posição 2 em rank 3 e 1 (1/63 + 1/61)
+        self.assertIn(1, combinado)
+        self.assertGreater(combinado[1], combinado[3])
+
+    def test_assinatura_arquivos_inclui_sha256(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            arq = pathlib.Path(tmp) / "doc.txt"
+            arq.write_text("litologia gnaisse", encoding="utf-8")
+            sha = _sha256_arquivo(arq)
+            self.assertEqual(len(sha), 64)
+            assinatura = _assinatura_arquivos([arq])
+            self.assertEqual(assinatura[0][3], sha)
+
+
+if __name__ == "__main__":
+    unittest.main()

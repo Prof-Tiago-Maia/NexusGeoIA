@@ -10,6 +10,7 @@ import os
 from types import MappingProxyType
 
 from core.assistant import responder as _responder_padrao
+from core.content_verifier import verificar_conteudo_deterministico
 from core.evidence_catalog import montar_catalogo
 from core.governance import (
     avaliar_governanca,
@@ -209,11 +210,36 @@ def executar_consulta_pipeline(
             afirmacoes_derivadas=derivadas,
         )
         res["contrato_gov"] = contrato
-        res["governanca"] = avaliar_governanca(
+        governanca = avaliar_governanca(
             contrato,
             evidencias_validas=ids_evidencias,
             idioma=idioma,
         )
+        verificacao = verificar_conteudo_deterministico(
+            governanca.afirmacoes,
+            catalogo,
+        )
+        res["verificacao_conteudo"] = verificacao
+        if not verificacao["conforme"] and governanca.veredito == "PASS":
+            from dataclasses import replace as _dc_replace
+
+            aviso_div = (
+                "Divergência factual detectada entre afirmação OBSERVED e a "
+                "evidência citada."
+                if idioma != "en"
+                else "Factual mismatch detected between OBSERVED claim and cited evidence."
+            )
+            avisos = list(governanca.avisos or [])
+            if aviso_div not in avisos:
+                avisos.append(aviso_div)
+            governanca = _dc_replace(
+                governanca,
+                veredito="HOLD",
+                motivo_codigo="divergencia_factual",
+                motivo=aviso_div,
+                avisos=tuple(avisos),
+            )
+        res["governanca"] = governanca
     else:
         res["governanca"] = avaliar_governanca(
             resp_texto,

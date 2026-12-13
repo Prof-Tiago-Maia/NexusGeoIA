@@ -33,6 +33,7 @@ O dicionário de retorno mantém o contrato público (``fonte``,
 ``queries``, ``idioma_pergunta``, ``amostragem`` e ``cobertura``.
 """
 
+import hashlib
 import html
 import json
 import math
@@ -960,15 +961,31 @@ MAXIMO_CACHE_INDICE = 3
 _LOCK_CACHE_INDICE = threading.Lock()
 
 
+def _sha256_arquivo(caminho):
+    """Calcula SHA-256 do conteúdo de um arquivo para indexação por hash."""
+
+    h = hashlib.sha256()
+    try:
+        with open(caminho, "rb") as f:
+            while True:
+                bloco = f.read(65536)
+                if not bloco:
+                    break
+                h.update(bloco)
+        return h.hexdigest()
+    except OSError:
+        return ""
+
+
 def _assinatura_arquivos(arquivos):
-    """Gera assinatura imutável com chave ``(caminho, mtime_ns, tamanho)``."""
+    """Gera assinatura imutável com chave ``(caminho, mtime_ns, tamanho, sha256)``."""
     assinatura = []
     for arq in arquivos:
         try:
             st = arq.stat()
-            assinatura.append((str(arq), st.st_mtime_ns, st.st_size))
+            assinatura.append((str(arq), st.st_mtime_ns, st.st_size, _sha256_arquivo(arq)))
         except OSError:
-            assinatura.append((str(arq), 0, 0))
+            assinatura.append((str(arq), 0, 0, ""))
     return tuple(assinatura)
 
 
@@ -994,6 +1011,7 @@ def _montar_indice(arquivos, progresso=None, cancelamento=None):
             (posicao + 1) / total,
             f"{posicao + 1}/{total}",
         )
+        sha_arq = _sha256_arquivo(caminho)
         trechos_arquivo = _trechos_do_arquivo(
             caminho,
             progresso=progresso,
@@ -1004,6 +1022,7 @@ def _montar_indice(arquivos, progresso=None, cancelamento=None):
         for trecho in trechos_arquivo:
             item = dict(trecho)
             item["_ordem"] = ordem
+            item["_sha256"] = sha_arq
             item["_tokens"] = set(_tokenizar(trecho["texto"]))
             item["_texto_normalizado"] = _normalizar(trecho["texto"])
             item["_total_arquivo"] = 0
@@ -1093,6 +1112,85 @@ def _buscar_bilingue(indice, frequencia, queries, cancelamento=None):
                 combinado[posicao] = pontuacao
 
     return combinado
+
+
+def fusao_rrf(rankings, k=60):
+    """Combina múltiplos rankings ``{posicao: score}`` via Reciprocal Rank Fusion."""
+
+    acumulado = {}
+    for ranking in rankings or ():
+        if not isinstance(ranking, dict) or not ranking:
+            continue
+        ordenados = sorted(
+            ranking.items(),
+            key=lambda par: (-float(par[1]), int(par[0])),
+        )
+        for rank, (posicao, _score) in enumerate(ordenados, start=1):
+            acumulado[posicao] = acumulado.get(posicao, 0.0) + 1.0 / (k + rank)
+    return acumulado
+
+
+def _pontuar_bigramas_frase(indice, queries):
+    """Segundo sinal de ranking lexical por bigramas e correspondência de frase."""
+
+    pontuacoes = {}
+    bigramas_query = set()
+    frases = []
+
+    for idioma in (IDIOMA_PT, IDIOMA_EN):
+        texto = _normalizar((queries or {}).get(idioma) or "")
+        if not texto:
+            continue
+        if len(texto) >= 6:
+            frases.append(texto)
+        tokens = _tokenizar(texto)
+        for i in range(len(tokens) - 1):
+            bigramas_query.add((tokens[i], tokens[i + 1]))
+
+    if not bigramas_query and not frases:
+        return pontuacoes
+
+    for posicao, item in enumerate(indice):
+        texto_norm = item.get("_texto_normalizado") or ""
+        score = 0.0
+        for frase in frases:
+            if frase in texto_norm:
+                score += 2.0
+        if bigramas_query:
+            tokens_item = _tokenizar(texto_norm)
+            pares_item = {
+                (tokens_item[i], tokens_item[i + 1])
+                for i in range(len(tokens_item) - 1)
+            }
+            casados = len(bigramas_query & pares_item)
+            if casados:
+                score += casados / len(bigramas_query)
+        if score > 0:
+            pontuacoes[posicao] = score
+
+    return pontuacoes
+
+
+def _buscar_hibrido(
+    indice,
+    frequencia,
+    queries,
+    pontuacoes_lexicais=None,
+    ranking_semantico=None,
+    cancelamento=None,
+):
+    """Combina busca lexical bilíngue, bigramas/frase e ranking semântico via RRF."""
+
+    lexicais = (
+        pontuacoes_lexicais
+        if pontuacoes_lexicais is not None
+        else _buscar_bilingue(indice, frequencia, queries, cancelamento=cancelamento)
+    )
+    bigramas = _pontuar_bigramas_frase(indice, queries)
+    rankings = [lexicais, bigramas]
+    if isinstance(ranking_semantico, dict) and ranking_semantico:
+        rankings.append(ranking_semantico)
+    return fusao_rrf(rankings)
 
 
 # ---------------------------------------------------------------------------
@@ -1996,14 +2094,25 @@ def consultar_documentos(
     )
     verificar_cancelamento(cancelamento, ETAPA_DOCUMENTOS)
 
-    pontuacoes = _buscar_bilingue(
+    pontuacoes_lexicais = _buscar_bilingue(
         indice,
         frequencia,
         queries,
         cancelamento=cancelamento,
     )
+    pontuacoes = (
+        _buscar_hibrido(
+            indice,
+            frequencia,
+            queries,
+            pontuacoes_lexicais=pontuacoes_lexicais,
+            cancelamento=cancelamento,
+        )
+        if pontuacoes_lexicais
+        else {}
+    )
     pedido_amplo = pergunta_ampla(texto_pergunta)
-    fraca = _busca_fraca(pontuacoes)
+    fraca = _busca_fraca(pontuacoes_lexicais)
 
     limite = _calcular_limite_trechos(
         len({item["documento"] for item in indice})
