@@ -1,0 +1,39 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "sigla": "E1N1ac",
+    "hierarquia": "Formação",
+    "nome": "Formação Alter do Chão",
+    "legenda": "Predomina arenito de granulação fina a grossa, de cores variegadas, friável, ocasionalmente, argiloso e geralmente com estratificações paralelas e cruzadas; observa-se intercalação de argilito com a mesma tonalidade do arenito; ainda estão presentes níveis de conglomerado. Ambiente lacustrino deltaico.\ncom influência marinha e continental fluvial.\n",
+    "escala": "1:1.000.000",
+    "mapa": "Carta geológica da folha Manaus",
+    "litotipos": "Conglomerado, Quartzo arenito",
+    "range": "E1N1",
+    "idade_min": 5,
+    "idade_max": 66,
+    "era_min": "Cenozóico",
+    "era_max": "Cenozóico"
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "sigla": "E1N1ac",
+    "hierarquia": "Formação",
+    "nome": "Formação Alter do Chão",
+    "legenda": "Predomina arenito de granulação fina a grossa, de cores variegadas, friável, ocasionalmente, argiloso e geralmente com estratificações paralelas e cruzadas; observa-se intercalação de argilito com a mesma tonalidade do arenito; ainda estão presentes níveis de conglomerado. Ambiente lacustrino deltaico.\ncom influência marinha e continental fluvial.\n",
+    "escala": "1:1.000.000",
+    "mapa": "Carta geológica da folha Manaus",
+    "litotipos": "Conglomerado, Quartzo arenito",
+    "range": "E1N1",
+    "idade_min": 5,
+    "idade_max": 66,
+    "era_min": "Cenozóico",
+    "era_max": "Cenozóico"
+   }
+  }
+ ]
+}

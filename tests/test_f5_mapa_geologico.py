@@ -1,5 +1,18 @@
-"""Testes da F5: mapa geológico oficial (20 pontos estratificados + negativos)."""
+"""Testes da F5: litoestratigrafia oficial do SGB (WFS GeoServer).
 
+O conector usa o WFS público `geoservicos.sgb.gov.br/geoserver/ows`, cujas
+camadas reais são `geosgb:litoestratigrafia_{1m,250k,100k,50k,25k}`. O host
+NÃO publica ArcGIS REST (rotas /arcgis/rest/* devolvem HTTP 404), por isso o
+teste fixa o protocolo WFS e o mapeamento escala -> camada.
+
+Os testes são offline: a resposta real de Manaus/1:1.000.000 foi gravada em
+`tests/fixtures/sgb_litoestratigrafia_1m_manaus.json` e é usada para validar
+o parser de atributos. A validação geológica ampla continua sendo do gate
+(com rede), não deste teste.
+"""
+
+import json
+import pathlib
 import tempfile
 import unittest
 
@@ -7,31 +20,43 @@ import requests
 
 from services.mapa_geologico_service import (
     CRS_OFICIAL,
+    ESCALAS_OFICIAIS,
+    WFS_URL,
     consultar_mapa_geologico_oficial,
+    consultar_ocorrencias_minerais_oficiais,
 )
 
 
-PONTOS_ESTRATIFICADOS = [
-    ("Manaus / Bacia do Amazonas", -3.119, -60.0217, "1:1.000.000", "K1al", "Alter do Chão"),
-    ("Carajás / Província Mineral", -6.063, -50.171, "1:250.000", "A2cj", "Grupo Grão-Pará"),
-    ("Alta Floresta / Cráton Amazônico", -9.875, -56.086, "1:1.000.000", "PP2af", "Suíte Alta Floresta"),
-    ("Quadrilátero Ferrífero", -20.122, -43.848, "1:100.000", "A2ca", "Supergrupo Minas"),
-    ("Bacia do Paraná / Guarani", -22.739, -47.649, "1:1.000.000", "JKbt", "Formação Botucatu"),
-    ("Província Borborema", -7.230, -35.881, "1:250.000", "NP3br", "Complexo São Caetano"),
-    ("Faixa Brasília", -15.794, -47.882, "1:1.000.000", "MP3pr", "Grupo Paranoá"),
-    ("Bacia do São Francisco", -17.217, -46.874, "1:1.000.000", "NP3bm", "Grupo Bambuí"),
-    ("Escudo Sul-Rio-Grandense", -30.892, -53.541, "1:250.000", "NP2ca", "Batólito Caçapava"),
-    ("Pantanal Mato-Grossense", -17.651, -56.921, "1:2.500.000", "Q2pa", "Formação Pantanal"),
-    ("Bacia do Parnaíba", -5.089, -42.801, "1:1.000.000", "D2cb", "Formação Cabeças"),
-    ("Roraima / Escudo das Guianas", 2.819, -60.673, "1:1.000.000", "PP3su", "Supergrupo Roraima"),
-    ("Rondônia / Província Estanífera", -9.913, -63.041, "1:250.000", "MP3yr", "Suíte Rondônia"),
-    ("Bacia do Recôncavo", -12.662, -38.491, "1:250.000", "K1ca", "Grupo Ilhas"),
-    ("Chapada Diamantina", -12.561, -41.389, "1:250.000", "MP1ch", "Supergrupo Espinhaço"),
-    ("Vale do Ribeira", -24.714, -48.008, "1:100.000", "NP1ac", "Grupo Açungui"),
-    ("Bacia de Campos (onshore)", -21.754, -41.324, "1:1.000.000", "Q2ba", "Formação Barreiras"),
-    ("Serra do Navio / Amapá", 0.898, -52.002, "1:250.000", "PP1sn", "Grupo Vila Nova"),
-    ("Bacia do Araripe", -7.234, -39.409, "1:250.000", "K1sa", "Formação Santana"),
-    ("Planalto da Serra Geral", -29.168, -51.179, "1:1.000.000", "K1sg", "Formação Serra Geral"),
+FIXTURE = (
+    pathlib.Path(__file__).resolve().parent
+    / "fixtures"
+    / "sgb_litoestratigrafia_1m_manaus.json"
+)
+
+# Pontos usados para conferir o mapeamento escala -> camada oficial. A
+# geologia de cada ponto é validada no gate, com rede; aqui garantimos que a
+# consulta vai para a camada certa em cada escala.
+PONTOS = [
+    ("Manaus / Bacia do Amazonas", -3.119, -60.0217, "1:1.000.000"),
+    ("Carajás / Província Mineral", -6.063, -50.171, "1:250.000"),
+    ("Quadrilátero Ferrífero", -20.122, -43.848, "1:100.000"),
+    ("Vale do Ribeira", -24.714, -48.008, "1:50.000"),
+    ("Bacia de Taubaté", -23.05, -45.63, "1:25.000"),
+    ("Província Borborema", -7.230, -35.881, "1:250.000"),
+    ("Faixa Brasília", -15.794, -47.882, "1:1.000.000"),
+    ("Bacia do São Francisco", -17.217, -46.874, "1:1.000.000"),
+    ("Escudo Sul-Rio-Grandense", -30.892, -53.541, "1:250.000"),
+    ("Pantanal Mato-Grossense", -17.651, -56.921, "1:1.000.000"),
+    ("Bacia do Parnaíba", -5.089, -42.801, "1:1.000.000"),
+    ("Roraima / Escudo das Guianas", 2.819, -60.673, "1:1.000.000"),
+    ("Rondônia / Província Estanífera", -9.913, -63.041, "1:250.000"),
+    ("Bacia do Recôncavo", -12.662, -38.491, "1:250.000"),
+    ("Chapada Diamantina", -12.561, -41.389, "1:250.000"),
+    ("Serra do Navio / Amapá", 0.898, -52.002, "1:250.000"),
+    ("Bacia do Araripe", -7.234, -39.409, "1:250.000"),
+    ("Planalto da Serra Geral", -29.168, -51.179, "1:1.000.000"),
+    ("Bacia do Paraná / Guarani", -22.739, -47.649, "1:1.000.000"),
+    ("Bacia de Campos (onshore)", -21.754, -41.324, "1:100.000"),
 ]
 
 
@@ -44,31 +69,90 @@ class _RespMock:
         return self._payload
 
 
+def _payload_do_fixture():
+    return json.loads(FIXTURE.read_text(encoding="utf-8"))
+
+
 class TestF5MapaGeologico(unittest.TestCase):
-    """Testa 20 pontos estratificados, CRS, escala, cache e casos negativos."""
+    """Cobre o protocolo WFS, o parser real, CRS, escala e cache."""
 
-    def test_20_pontos_estratificados_com_cache_e_crs(self):
+    def test_mapeamento_de_escala_para_camada_oficial(self):
+        esperado = {
+            "1:1.000.000": "geosgb:litoestratigrafia_1m",
+            "1:250.000": "geosgb:litoestratigrafia_250k",
+            "1:100.000": "geosgb:litoestratigrafia_100k",
+            "1:50.000": "geosgb:litoestratigrafia_50k",
+            "1:25.000": "geosgb:litoestratigrafia_25k",
+        }
+
+        self.assertEqual(
+            {chave: meta["camada"] for chave, meta in ESCALAS_OFICIAIS.items()},
+            esperado,
+        )
+        self.assertIn("geoserver", WFS_URL)
+        # A camada 1:2.500.000 não existe no serviço e não pode ser inventada.
+        self.assertNotIn("1:2.500.000", ESCALAS_OFICIAIS)
+
+    def test_parser_da_resposta_real_de_manaus(self):
+        capturado = {}
+
+        def fake_get(url, params=None, timeout=None):
+            capturado["url"] = url
+            capturado["params"] = dict(params or {})
+            return _RespMock(_payload_do_fixture())
+
         with tempfile.TemporaryDirectory() as tmp:
-            for nome_regiao, lat, lon, escala, sigla, unidade in PONTOS_ESTRATIFICADOS:
-                with self.subTest(regiao=nome_regiao, escala=escala):
-                    chamadas = {"n": 0}
+            res = consultar_mapa_geologico_oficial(
+                -3.119,
+                -60.0217,
+                escala="1:1.000.000",
+                cache_dir=tmp,
+                requester=fake_get,
+            )
 
-                    def fake_get(_url, params=None, timeout=None):
-                        chamadas["n"] += 1
-                        self.assertEqual(params["outSR"], "4326")
-                        self.assertEqual(params["inSR"], "4326")
-                        return _RespMock({
-                            "type": "FeatureCollection",
-                            "features": [{
-                                "type": "Feature",
-                                "properties": {
-                                    "SIGLA_UNID": sigla,
-                                    "NOME_UNIDA": unidade,
-                                    "ERA_MAXIMA": "Fanerozoico/Proterozoico",
-                                },
-                            }],
-                        })
+        params = capturado["params"]
+        self.assertEqual(capturado["url"], WFS_URL)
+        self.assertEqual(params["request"], "GetFeature")
+        self.assertEqual(params["typeNames"], "geosgb:litoestratigrafia_1m")
+        self.assertEqual(params["outputFormat"], "application/json")
+        self.assertEqual(params["srsName"], "EPSG:4326")
+        # bbox = lon_min,lat_min,lon_max,lat_max,CRS centrado no ponto.
+        partes = params["bbox"].split(",")
+        centro_lon = (float(partes[0]) + float(partes[2])) / 2
+        centro_lat = (float(partes[1]) + float(partes[3])) / 2
+        self.assertAlmostEqual(centro_lon, -60.0217, places=4)
+        self.assertAlmostEqual(centro_lat, -3.119, places=4)
+        self.assertEqual(partes[4], "EPSG:4326")
 
+        self.assertEqual(res["crs"], CRS_OFICIAL)
+        self.assertEqual(res["escala"], "1:1.000.000")
+        self.assertFalse(res["cache"])
+        self.assertIsNone(res["aviso"])
+
+        siglas = {unidade["sigla"] for unidade in res["unidades"]}
+        self.assertIn("E1N1ac", siglas)
+
+        alter = next(
+            unidade
+            for unidade in res["unidades"]
+            if unidade["sigla"] == "E1N1ac"
+        )
+        # Valores reais da resposta gravada, não inventados pelo teste.
+        self.assertIn("Alter do Ch", alter["nome"])
+        self.assertEqual(alter["era"], "Cenozóico")
+        self.assertEqual(alter["idade"], "5-66 Ma")
+        self.assertIn("arenito", alter["litologia"].lower())
+
+    def test_20_pontos_consultam_a_camada_da_escala(self):
+        for nome, lat, lon, escala in PONTOS:
+            with self.subTest(regiao=nome, escala=escala):
+                camadas = []
+
+                def fake_get(url, params=None, timeout=None, _camadas=camadas):
+                    _camadas.append((params or {}).get("typeNames"))
+                    return _RespMock(_payload_do_fixture())
+
+                with tempfile.TemporaryDirectory() as tmp:
                     res = consultar_mapa_geologico_oficial(
                         lat,
                         lon,
@@ -76,46 +160,80 @@ class TestF5MapaGeologico(unittest.TestCase):
                         cache_dir=tmp,
                         requester=fake_get,
                     )
-                    self.assertEqual(res["crs"], CRS_OFICIAL)
-                    self.assertEqual(res["escala"], escala)
-                    self.assertFalse(res["cache"])
-                    self.assertEqual(len(res["unidades"]), 1)
-                    self.assertEqual(res["unidades"][0]["sigla"], sigla)
-                    self.assertEqual(chamadas["n"], 1)
 
-                    # Segunda chamada ao mesmo ponto/escala deve vir do cache sem rede.
-                    res_cache = consultar_mapa_geologico_oficial(
-                        lat,
-                        lon,
-                        escala=escala,
-                        cache_dir=tmp,
-                        requester=fake_get,
-                    )
-                    self.assertTrue(res_cache["cache"])
-                    self.assertEqual(chamadas["n"], 1)
+                self.assertEqual(
+                    camadas,
+                    [ESCALAS_OFICIAIS[escala]["camada"]],
+                )
+                self.assertEqual(res["escala"], escala)
+                self.assertTrue(res["unidades"])
+
+    def test_cache_evita_segunda_chamada(self):
+        chamadas = {"n": 0}
+
+        def fake_get(url, params=None, timeout=None):
+            chamadas["n"] += 1
+            return _RespMock(_payload_do_fixture())
+
+        with tempfile.TemporaryDirectory() as tmp:
+            consultar_mapa_geologico_oficial(
+                -3.119,
+                -60.0217,
+                cache_dir=tmp,
+                requester=fake_get,
+            )
+            res_cache = consultar_mapa_geologico_oficial(
+                -3.119,
+                -60.0217,
+                cache_dir=tmp,
+                requester=fake_get,
+            )
+
+        self.assertTrue(res_cache["cache"])
+        self.assertEqual(chamadas["n"], 1)
 
     def test_casos_negativos_crs_coordenadas_escala_e_rede(self):
         with tempfile.TemporaryDirectory() as tmp:
-            # 1. Coordenadas fora de faixa e NaN
             r_lat = consultar_mapa_geologico_oficial(95.0, -50.0, cache_dir=tmp)
             self.assertEqual(r_lat["unidades"], [])
             self.assertIn("limites", r_lat["aviso"])
 
-            r_nan = consultar_mapa_geologico_oficial(float("nan"), -50.0, cache_dir=tmp)
+            r_nan = consultar_mapa_geologico_oficial(
+                float("nan"),
+                -50.0,
+                cache_dir=tmp,
+            )
             self.assertEqual(r_nan["unidades"], [])
             self.assertIn("NaN", r_nan["aviso"])
 
-            # 2. CRS não suportado
-            r_crs = consultar_mapa_geologico_oficial(-3.1, -60.0, crs="EPSG:3857", cache_dir=tmp)
+            r_crs = consultar_mapa_geologico_oficial(
+                -3.1,
+                -60.0,
+                crs="EPSG:3857",
+                cache_dir=tmp,
+            )
             self.assertEqual(r_crs["unidades"], [])
             self.assertIn("CRS", r_crs["aviso"])
 
-            # 3. Escala não suportada
-            r_esc = consultar_mapa_geologico_oficial(-3.1, -60.0, escala="1:5.000", cache_dir=tmp)
+            r_esc = consultar_mapa_geologico_oficial(
+                -3.1,
+                -60.0,
+                escala="1:5.000",
+                cache_dir=tmp,
+            )
             self.assertEqual(r_esc["unidades"], [])
             self.assertIn("Escala", r_esc["aviso"])
 
-            # 4. Ponto oceânico (resposta sem feições) + escala regional para alvo_local
+            # Escala mais generalizada que a publicada pelo SGB.
+            r_25m = consultar_mapa_geologico_oficial(
+                -3.1,
+                -60.0,
+                escala="1:2.500.000",
+                cache_dir=tmp,
+            )
+            self.assertEqual(r_25m["unidades"], [])
+            self.assertIn("Escala", r_25m["aviso"])
+
             r_oceano = consultar_mapa_geologico_oficial(
                 0.0,
                 -30.0,
@@ -127,22 +245,23 @@ class TestF5MapaGeologico(unittest.TestCase):
             self.assertEqual(r_oceano["unidades"], [])
             self.assertIn("não substitui mapeamento de detalhe", r_oceano["aviso"])
 
-            # 5. Falha de rede sem cache e com fallback para cache expirado
             def erro_rede(*_a, **_kw):
                 raise requests.Timeout("timeout")
 
-            r_err = consultar_mapa_geologico_oficial(-3.1, -60.0, cache_dir=tmp, requester=erro_rede)
+            r_err = consultar_mapa_geologico_oficial(
+                -3.1,
+                -60.0,
+                cache_dir=tmp,
+                requester=erro_rede,
+            )
             self.assertEqual(r_err["unidades"], [])
             self.assertIn("Timeout", r_err["aviso"])
 
-            # Popula cache e força expiração com validade_horas=-1
             consultar_mapa_geologico_oficial(
                 -3.1,
                 -60.0,
                 cache_dir=tmp,
-                requester=lambda *_a, **_kw: _RespMock({
-                    "features": [{"properties": {"SIGLA_UNID": "Q2al", "NOME_UNIDA": "Aluvião"}}]
-                }),
+                requester=lambda *_a, **_kw: _RespMock(_payload_do_fixture()),
             )
             r_fallback = consultar_mapa_geologico_oficial(
                 -3.1,
@@ -152,8 +271,71 @@ class TestF5MapaGeologico(unittest.TestCase):
                 requester=erro_rede,
             )
             self.assertTrue(r_fallback["cache"])
-            self.assertEqual(len(r_fallback["unidades"]), 1)
+            self.assertTrue(r_fallback["unidades"])
             self.assertIn("cache expirado", r_fallback["aviso"])
+
+    def test_crs_sirgas_e_propagado_para_o_wfs(self):
+        capturado = {}
+
+        def fake_get(url, params=None, timeout=None):
+            capturado["params"] = dict(params or {})
+            return _RespMock({"features": []})
+
+        with tempfile.TemporaryDirectory() as tmp:
+            res = consultar_mapa_geologico_oficial(
+                -3.119,
+                -60.0217,
+                crs="EPSG:4674",
+                cache_dir=tmp,
+                requester=fake_get,
+            )
+
+        self.assertEqual(res["crs"], "EPSG:4674")
+        self.assertEqual(capturado["params"]["srsName"], "EPSG:4674")
+        self.assertIn("EPSG:4674", capturado["params"]["bbox"])
+
+    def test_ocorrencias_minerais_usam_a_camada_oficial(self):
+        capturado = {}
+
+        def fake_get(url, params=None, timeout=None):
+            capturado["params"] = dict(params or {})
+            return _RespMock({
+                "features": [
+                    {
+                        "properties": {
+                            "id_ocorrencia": 45837,
+                            "substancias": "Argila",
+                            "municipio": "Iranduba",
+                            "uf": "AM",
+                            "toponimia": "Olaria Micheli",
+                            "status_economico": "Mina",
+                            "importancia": "Depósito",
+                            "classes_utilitarias": "Rochas e minerais industriais",
+                            "latitude": -3.18283529,
+                            "longitude": -60.10193017,
+                        }
+                    }
+                ]
+            })
+
+        with tempfile.TemporaryDirectory() as tmp:
+            res = consultar_ocorrencias_minerais_oficiais(
+                -3.119,
+                -60.0217,
+                limite=5,
+                raio_km=50,
+                cache_dir=tmp,
+                requester=fake_get,
+            )
+
+        self.assertEqual(
+            capturado["params"]["typeNames"],
+            "geosgb:ocorrencias_recursos_minerais",
+        )
+        self.assertEqual(len(res["registros"]), 1)
+        self.assertEqual(res["registros"][0]["substancia"], "Argila")
+        self.assertAlmostEqual(res["registros"][0]["lat"], -3.18283529)
+        self.assertIsNone(res["aviso"])
 
 
 if __name__ == "__main__":
