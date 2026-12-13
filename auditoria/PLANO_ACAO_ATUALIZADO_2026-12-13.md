@@ -41,7 +41,7 @@
 | **F4** verificação de conteúdo e busca híbrida | ✅ | `core/content_verifier.py` (milhar PT, marcadores e topônimos), RRF com **três sinais** (lexical + bigramas + `bge-m3`) e **verificação de implicação** (`core/nli_verifier.py`: SIM/NAO/INCERTO no LLM local, cache, degradação honesta, HOLD `contradicao_semantica`); commits `184f2e2`, Ondas 0–2 | — (a calibração 60/40 acompanha o **Passo 3** da F1: depende do conjunto real) |
 | **F5** mapa geológico oficial | ✅ | `services/mapa_geologico_service.py` sobre `geoserver/ows` + fixture real, ocorrências minerais, cache versionado, tabelas de litologia/idades e **polígonos no mapa do Dossiê** (`pydeck`); commits `b68fbf5`, Onda 0 e Onda 1 | — |
 | **MVP** dossiê de área (D0–D4) | 🟡 núcleo parcial | `core/dossie_service.py`, `ui/pages/dossie.py` (10 passos, 6 seções, passo 3 real, lacunas por código); commit `0dcbee3` | ligar conectores reais nos passos 4–8 (ANM, ANA, SIAGAS, RIGeo, Docs) |
-| **F6** dashboard novo | 🟡 núcleo operante | `ui/tema.py`, sidebar enxuta, 4 abas, rodapé traduzido, atalho do Dossiê, faixa de telemetria; `Inter.woff2` embutida (`ui/fontes.py`), modal de 1ª abertura (`ui/onboarding.py`), `st.status(type="step")` e gaveta que fecha; commits `0dcbee3` e Onda 0 | `st.navigation` (`app_pages/`), audit `1366×768` + `axe-core` |
+| **F6** dashboard novo | 🟡 núcleo operante | `ui/tema.py`, sidebar enxuta, 4 abas, rodapé traduzido, atalho do Dossiê, faixa de telemetria; `Inter.woff2` embutida (`ui/fontes.py`), modal de 1ª abertura (`ui/onboarding.py`), `st.status(type="step")`, gaveta que fecha e **auditoria axe em 1366×768** com contraste corrigido; commits `0dcbee3`, Ondas 0 e 3 | `st.navigation` (`app_pages/`) — refatoração própria, ver §6 |
 | **F7** figuras e tabelas | ⬜ | — | `qwen3-vl`, leitura profunda por documento, OCR cruzado, marca `"revisar"` |
 | **F8** modelo v3 com RAFT | ⬜ | — | depende do **Passo 3** (conjunto real congelado) e **Passo 4** (F1 fechada) |
 | **F9–F11** v1.1–v1.3 | ⬜ | — | petrologia, SIG, plataforma |
@@ -169,13 +169,30 @@ mapa do Dossiê e legenda da busca semântica no painel de fontes.
 SIM/NAO/INCERTO com `think=False`, cache por (modelo, afirmação, evidência), limite de
 3 afirmações por resposta e rebaixamento para HOLD com `contradicao_semantica`;
 qualquer falha vira INDISPONIVEL e não muda o veredito. Medido: 5/5 casos corretos,
-~0,6 s por afirmação com o modelo quente — **955 testes** e `ruff` limpo.
+~0,6 s por afirmação com o modelo quente.
 
-**Continua em aberto (backlog declarado):** calibração 60/40 (acompanha o Passo 3 da
-F1); migração `v1→v2` nominal; `</think>` solto pode cortar texto legítimo e o
-`ao_token` transmite token cru; `st.navigation` e audit `1366×768` + `axe-core` (F6);
-passos 4–8 do Dossiê; `_detalhar_consulta`/`_detalhar_recuperacao` seguem sem chamada
-(código morto da UI antiga).
+**Onda 3 concluída (2026-12-13):** auditoria de acessibilidade com axe-core em
+1366×768 nas quatro abas e na resposta do chat. Um defeito real (contraste dos
+botões primários: 2,46:1 normal e 3,43:1 desabilitado) foi corrigido com fundo
+#00738A (5,3:1) e teste de guarda. Sobra o `aria-required-children` do controle de
+atribuição do mapbox-gl (biblioteca de terceiros; suprimi-lo violaria a licença).
+`st.navigation` fica para uma onda própria — ver a decisão técnica no fim do §6 —
+e a suíte fecha em **957 testes** com `ruff` limpo.
+
+**Decisão técnica — `st.navigation` (adiado com plano):** o Streamlit 1.67 aceita
+`st.Page` com callable, mas o `AppTest` não troca de página com callables e
+`st.switch_page` exige página de arquivo. Migrar para `app_pages/*.py` obriga a
+extrair os blocos das abas (124 linhas na Consulta, 35 no Mapa) e as ~10 referências
+a helpers de `app.py` que eles usam, além de reescrever três fluxos de `AppTest`
+(`test_f6_ui_dossie`, `test_ui_tab_sondagem`, `test_ui_tab_spatial`). É uma onda
+própria: mover os blocos para `ui/pages/`, criar `app_pages/` como wrappers finos e
+trocar `aba_navegacao` por `st.switch_page` — só então a URL reflete a aba.
+
+**Continua em aberto (backlog declarado):** `st.navigation` (decisão acima);
+calibração 60/40 (acompanha o Passo 3 da F1); migração `v1→v2` nominal; `</think>`
+solto pode cortar texto legítimo e o `ao_token` transmite token cru; passos 4–8 do
+Dossiê; `_detalhar_consulta`/`_detalhar_recuperacao` seguem sem chamada (código
+morto da UI antiga).
 
 ---
 
