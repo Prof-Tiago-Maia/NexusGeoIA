@@ -1,8 +1,8 @@
 # Plano de ação atualizado — NexusGeo IA
 
-**Data:** 2026-12-13 (revisado após a auditoria independente, as correções de F4–F6 e a Onda 0)  
+**Data:** 2026-12-13 (revisado após a auditoria independente e as Ondas 0 a 6: F4, F5, F6, F7 e o MVP Dossiê)  
 **Base:** plano original de 12 fases (F0–F11) + MVP D0–D4 + trilha de avaliação com especialistas, acrescido das revisões externas, dos resultados medidos na F1, da especificação de interface F6 e do relatório de auditoria de 2026-12-13.  
-**Estado:** F0 concluída; F1 congelada em `fase/f1-desempenho` (`21e219b`, **publicada** em `origin`) aguardando **Passos 3 e 4** (conjunto real + gate + `dist/`); F2–F6 implementadas, auditadas e corrigidas em `fase/f2-contrato-citacao` (`a29abc9`) com **991 testes aprovados** (`DB_INTOCADO=True`) e `ruff check .` sem avisos; as **Ondas 0 a 6** estão concluídas — **F4, F5, F6, F7 e o MVP Dossiê fecharam**.
+**Estado:** F0 concluída; F1 congelada em `fase/f1-desempenho` (`21e219b`, **publicada** em `origin`) aguardando **Passos 3 e 4** (conjunto real + gate + `dist/`); F2–F7 implementadas, auditadas e corrigidas em `fase/f2-contrato-citacao` (`4932a29`) com **991 testes aprovados** (`DB_INTOCADO=True`) e `ruff check .` sem avisos; as **Ondas 0 a 6** estão concluídas — **F4, F5, F6, F7 e o MVP Dossiê fecharam**.
 
 ---
 
@@ -17,14 +17,15 @@
 - Recomendação mantida: **`qwen3:4b` como padrão do app até a v3 (F8)**; o v2 continua instalado e selecionável.
 - **Branches separadas (caminho limpo):** `fase/f1-desempenho` permanece congelada em `21e219b` e **já foi publicada** (`c88d7fa..21e219b`), para os Passos 3 e 4 da F1 sem contaminação; F2–F6 avançaram em `fase/f2-contrato-citacao` (`80d1e39`..`a29abc9`).
 - **F1 (ajustes finais de geração):** catálogo limitado a 8.000 tokens com rodízio por fonte (`core/evidence_catalog.py`), testes em `tests/test_evidence_catalog.py`, `OLLAMA_NUM_PREDICT_PADRAO = 4096` (após testar `2048` e observar truncamento em 5/10 perguntas), instrução de saída direta e reconciliação de toda a documentação.
-- **F2–F6 implementadas, auditadas e validadas no terminal e no navegador (`http://localhost:8511`):**
+- **F2–F7 implementadas, auditadas e validadas no terminal e no navegador (`http://localhost:8511`):**
   - **F2 (`80d1e39`):** contrato determinístico por marcadores `[E-...]` (opção B), estado `DERIVED`, remoção de `<think>`/`</think>` solto (`services/llm_service.py`) e migração retrocompatível `v1 -> v2` (`services/history_db.py`).
   - **F3 (`48ca2ee`):** `core/pipeline.py` com registro `FONTES` (11 fontes) e worker assíncrono sem `streamlit`/`st.session_state`.
   - **F4 (`c5017f0`):** verificador determinístico de conteúdo (`core/content_verifier.py`) integrado ao pipeline (`divergencia_factual` → `HOLD`) e busca híbrida RRF + índice por SHA-256 (`services/rag_service.py`).
   - **F5 (`7a31cb2`, corrigida em `b68fbf5`):** conector oficial de litoestratigrafia do SGB por **WFS 2.0** (`geoserver/ows`), com validação CRS, regra de escala, cache persistente, fixture de resposta real e ocorrências minerais (`geosgb:ocorrencias_recursos_minerais`).
   - **F6 + MVP Dossiê D4 (`aa3dc3b`, `b50ee5d`, corrigidos em `0dcbee3`):** `ui/tema.py`, `.streamlit/config.toml`, `core/dossie_service.py`, `ui/pages/dossie.py`, barra lateral enxuta, 4 abas por tarefa (`Consulta · Dossiê · Mapa · Dados`), tela inicial limpa com 4 cartões + atalho Dossiê, e rodapé unificado (`Mineral`/`Hidro`/`Artigos`/`Completo` + `Ajustar` + Perfil + Fluxo + `st.chat_input`), agora **traduzido** e sem duplicar widgets.
+  - **F7 + ajustes da Onda 6 (`183b667`):** leitura visual de figuras e tabelas com `qwen3-vl` (`services/vision_service.py`, `ui/visao_documentos.py`), selo `revisar` com motivo, cache por SHA-256; município/UF no Dossiê; `</think>` só removido no início do texto e stream filtrado antes do `ao_token`; remoção de ~400 linhas mortas (`_detalhar_consulta`/`_detalhar_recuperacao`).
 - **Auditoria independente de 2026-12-13:** oito achados reproduzidos (crash do atalho, URLs 404 da F5, dossiê mockado, falso `HOLD`, faixa de status morta, i18n fixo, lint e desync de estado) e corrigidos em `b68fbf5`, `184f2e2`, `0dcbee3` e `a29abc9` — ver §6.
-- **O que ainda falta (portões e próximas fases):** Passos **3 e 4** da F1 (conjunto real/humano, benchmark final, auditoria `gate` e rebuild `dist/`); na F4, apenas a calibração 60/40, que acompanha o Passo 3 da F1; na F5, nada (fechada na Onda 1); na F6, nada (fechada na Onda 4). O **Dossiê** está completo: os dez passos consultam fontes reais e degradam com motivo explícito quando falta insumo. E as fases **F8 (v3 RAFT)** e **F9–F11**.
+- **O que ainda falta (portões e próximas fases):** Passos **3 e 4** da F1 (conjunto real/humano, benchmark final, auditoria `gate` e rebuild `dist/`); na F4, apenas a calibração 60/40, que acompanha o Passo 3 da F1; na F5, nada (fechada na Onda 1); na F6, nada (fechada na Onda 4); na F7, nada (fechada na Onda 6). O **Dossiê** está completo: os dez passos consultam fontes reais e degradam com motivo explícito quando falta insumo. E as fases **F8 (v3 RAFT)** e **F9–F11**.
 
 ---
 
@@ -229,15 +230,15 @@ da F1) e a migração `v1→v2` nominal; depois F8 (v3 RAFT) e F9–F11.
 ### Etapa 4 — F4 verificação e busca híbrida (`c5017f0`, `184f2e2`)
 - ✅ Verificador determinístico (`core/content_verifier.py`: medidas, escalas, CIM, processos) + busca híbrida `fusao_rrf` e índice SHA-256 (`services/rag_service.py`).
 - ✅ Correção de falso positivo: milhar PT/EN normalizado e frase verificada contra todos os `[E-...]` citados.
-- **Falta:** MiniCheck/NLI (fora da família Qwen), `bge-m3` para recuperação (o RRF hoje funde apenas sinais lexicais) e calibração 60/40 sobre o conjunto real.
+- ✅ **Concluído nas Ondas 0–2:** topônimos no verificador, SHA-256 efetivo, `bge-m3` como terceiro sinal do RRF e NLI (`core/nli_verifier.py`). **Falta:** apenas a calibração 60/40, que depende do conjunto real da F1.
 
 ### Etapa 5 — F5, MVP Dossiê (D4) e F6 (`7a31cb2`, `aa3dc3b`, `b50ee5d`; correções `b68fbf5`, `0dcbee3`)
 - ✅ **F5 operante:** `services/mapa_geologico_service.py` consulta a litoestratigrafia oficial por WFS 2.0 (CRS, escala, cache, fixture real) e as ocorrências minerais por `geosgb:ocorrencias_recursos_minerais`. **Falta:** polígonos reais no mapa e tabelas Litologia/Datações.
-- ✅ **MVP Dossiê (D4) honesto:** `core/dossie_service.py` e `ui/pages/dossie.py` (plano fixo 10 passos, teto por escala 1:250.000, 6 seções, `.md`/`.geojson`/`.jsonl`). Passo 3 (GeoSGB) real; passos 4–8 declarados `nao_executado` e a seção Lacunas nunca afirma ausência sem consulta. **Falta:** ligar ANM, ANA, SIAGAS, RIGeo e documentos.
-- ✅ **F6 núcleo:** `ui/tema.py`, `.streamlit/config.toml`, sidebar enxuta, 4 abas por tarefa (`Consulta · Dossiê · Mapa · Dados`), tela inicial limpa, rodapé unificado e traduzido (`Presets` + `Ajustar` + Perfil + Fluxo), gaveta `[E-...]` e faixa de telemetria por fonte. **Falta:** `st.navigation(position="top")` (`app_pages/`), fonte `Inter.woff2`, modal de 1ª abertura, `st.status(type="step")` e auditoria `1366×768` + `axe-core`.
+- ✅ **MVP Dossiê (D4) honesto:** `core/dossie_service.py` e `ui/pages/dossie.py` (plano fixo 10 passos, teto por escala 1:250.000, 6 seções, `.md`/`.geojson`/`.jsonl`), com a seção Lacunas nunca afirmando ausência sem consulta. **Concluído na Onda 5:** os dez passos consultam GeoSGB, ANM, ANA, SIAGAS, RAG e RIGeo, com recorte por raio e município opcional no formulário.
+- ✅ **F6 dashboard:** `ui/tema.py`, `.streamlit/config.toml`, sidebar enxuta, rodapé unificado e traduzido (`Presets` + `Ajustar` + Perfil + Fluxo), gaveta `[E-...]` e faixa de telemetria. **Concluído nas Ondas 0 e 3–4:** `Inter.woff2` embutida, modal de 1ª abertura, `st.status(type="step")`, auditoria `1366×768` + `axe-core` e `st.navigation` com `app_pages/`.
 
 ### Etapa 6 — F7 e F8
-- ⬜ **F7:** `qwen3-vl` 2B/4B, leitura profunda por documento, triagem de páginas, OCR cruzado e marca `"revisar"`.
+- ✅ **F7 (Onda 6):** `qwen3-vl` por página, OCR cruzado, marca `"revisar"` explicada e cache; painel no Dados. **Falta:** triagem automática de páginas sem figura (hoje todas as páginas com imagem entram, até 3).
 - ⬜ **F8:** modelo v3 com RAFT (loss só na resposta, `max_seq` medido, split disjunto, F16 + Q4, gate contra base), **bloqueado até o Passo 3 e Passo 4 da F1**.
 
 ### Etapa 7 — F9–F11
