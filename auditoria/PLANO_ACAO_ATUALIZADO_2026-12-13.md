@@ -2,7 +2,7 @@
 
 **Data:** 2026-12-13 (revisado após a auditoria independente, as correções de F4–F6 e a Onda 0)  
 **Base:** plano original de 12 fases (F0–F11) + MVP D0–D4 + trilha de avaliação com especialistas, acrescido das revisões externas, dos resultados medidos na F1, da especificação de interface F6 e do relatório de auditoria de 2026-12-13.  
-**Estado:** F0 concluída; F1 congelada em `fase/f1-desempenho` (`21e219b`, **publicada** em `origin`) aguardando **Passos 3 e 4** (conjunto real + gate + `dist/`); F2–F6 implementadas, auditadas e corrigidas em `fase/f2-contrato-citacao` (`a29abc9`) com **966 testes aprovados** (`DB_INTOCADO=True`) e `ruff check .` sem avisos; as **Ondas 0 a 5** estão concluídas — **F4, F5, F6 e o MVP Dossiê fecharam**.
+**Estado:** F0 concluída; F1 congelada em `fase/f1-desempenho` (`21e219b`, **publicada** em `origin`) aguardando **Passos 3 e 4** (conjunto real + gate + `dist/`); F2–F6 implementadas, auditadas e corrigidas em `fase/f2-contrato-citacao` (`a29abc9`) com **991 testes aprovados** (`DB_INTOCADO=True`) e `ruff check .` sem avisos; as **Ondas 0 a 6** estão concluídas — **F4, F5, F6, F7 e o MVP Dossiê fecharam**.
 
 ---
 
@@ -24,7 +24,7 @@
   - **F5 (`7a31cb2`, corrigida em `b68fbf5`):** conector oficial de litoestratigrafia do SGB por **WFS 2.0** (`geoserver/ows`), com validação CRS, regra de escala, cache persistente, fixture de resposta real e ocorrências minerais (`geosgb:ocorrencias_recursos_minerais`).
   - **F6 + MVP Dossiê D4 (`aa3dc3b`, `b50ee5d`, corrigidos em `0dcbee3`):** `ui/tema.py`, `.streamlit/config.toml`, `core/dossie_service.py`, `ui/pages/dossie.py`, barra lateral enxuta, 4 abas por tarefa (`Consulta · Dossiê · Mapa · Dados`), tela inicial limpa com 4 cartões + atalho Dossiê, e rodapé unificado (`Mineral`/`Hidro`/`Artigos`/`Completo` + `Ajustar` + Perfil + Fluxo + `st.chat_input`), agora **traduzido** e sem duplicar widgets.
 - **Auditoria independente de 2026-12-13:** oito achados reproduzidos (crash do atalho, URLs 404 da F5, dossiê mockado, falso `HOLD`, faixa de status morta, i18n fixo, lint e desync de estado) e corrigidos em `b68fbf5`, `184f2e2`, `0dcbee3` e `a29abc9` — ver §6.
-- **O que ainda falta (portões e próximas fases):** Passos **3 e 4** da F1 (conjunto real/humano, benchmark final, auditoria `gate` e rebuild `dist/`); na F4, apenas a calibração 60/40, que acompanha o Passo 3 da F1; na F5, nada (fechada na Onda 1); na F6, nada (fechada na Onda 4). O **Dossiê** está completo: os dez passos consultam fontes reais e degradam com motivo explícito quando falta insumo. E as fases **F7**, **F8 (v3 RAFT)** e **F9–F11**.
+- **O que ainda falta (portões e próximas fases):** Passos **3 e 4** da F1 (conjunto real/humano, benchmark final, auditoria `gate` e rebuild `dist/`); na F4, apenas a calibração 60/40, que acompanha o Passo 3 da F1; na F5, nada (fechada na Onda 1); na F6, nada (fechada na Onda 4). O **Dossiê** está completo: os dez passos consultam fontes reais e degradam com motivo explícito quando falta insumo. E as fases **F8 (v3 RAFT)** e **F9–F11**.
 
 ---
 
@@ -42,7 +42,7 @@
 | **F5** mapa geológico oficial | ✅ | `services/mapa_geologico_service.py` sobre `geoserver/ows` + fixture real, ocorrências minerais, cache versionado, tabelas de litologia/idades e **polígonos no mapa do Dossiê** (`pydeck`); commits `b68fbf5`, Onda 0 e Onda 1 | — |
 | **MVP** dossiê de área (D0–D4) | ✅ | `core/dossie_service.py`, `ui/pages/dossie.py`: **10 passos reais** (ocorrências, ANM, ANA, SIAGAS, RAG e RIGeo, com recorte por raio), 6 seções, lacunas por código, `.md`/`.geojson`/`.jsonl`; commits `0dcbee3` e Onda 5 | — (fontes municipais dependem de ocorrências no entorno ou de município informado) |
 | **F6** dashboard novo | ✅ | `ui/tema.py`, sidebar enxuta, rodapé traduzido, atalho do Dossiê, faixa de telemetria; `Inter.woff2` embutida (`ui/fontes.py`), modal de 1ª abertura (`ui/onboarding.py`), `st.status(type="step")`, gaveta que fecha, auditoria axe em 1366×768 e **`st.navigation` com URL por página** (`app_pages/`, `ui/pages/shell.py`); commits `0dcbee3`, Ondas 0, 3 e 4 | — |
-| **F7** figuras e tabelas | ⬜ | — | `qwen3-vl`, leitura profunda por documento, OCR cruzado, marca `"revisar"` |
+| **F7** figuras e tabelas | ✅ | `services/vision_service.py` (qwen3-vl por página, cache por SHA-256, OCR cruzado e selo `revisar`) e `ui/visao_documentos.py` no painel Dados; testes `test_f7_visao.py`; commits da Onda 6 | — |
 | **F8** modelo v3 com RAFT | ⬜ | — | depende do **Passo 3** (conjunto real congelado) e **Passo 4** (F1 fechada) |
 | **F9–F11** v1.1–v1.3 | ⬜ | — | petrologia, SIG, plataforma |
 | **Trilha de especialistas** | 🟡 protocolo pronto | `F1_CONJUNTO_REAL.md` | dados, anotação, revisor |
@@ -197,10 +197,16 @@ caminhos sem rede. Medição no ponto de Manaus: 7/10 passos executados, 3 não
 avaliados (sem município nas ocorrências), RIGeo com 5 estudos — **966 testes** e
 `ruff` limpo.
 
+**Onda 6 concluída (2026-12-13):** a F7 entrou com a leitura visual (tabelas e
+figuras por página, `revisar` explicado, cache e OCR cruzado) e o painel em Dados.
+Na mesma onda: campo de **município/UF** no Dossiê (as fontes municipais passam a
+funcionar sem ocorrências), `</think>` só é removido no começo do texto (não corta
+mais resposta legítima), o stream filtra as tags antes do `ao_token` e as ~400
+linhas mortas de `_detalhar_consulta`/`_detalhar_recuperacao` saíram — **991 testes**
+e `ruff` limpo.
+
 **Continua em aberto (backlog declarado):** calibração 60/40 (acompanha o Passo 3
-F1); município explícito no formulário do Dossiê (quando o ponto não tem ocorrências); migração `v1→v2` nominal; `</think>` solto pode cortar texto legítimo e o
-`ao_token` transmite token cru; `_detalhar_consulta` e
-`_detalhar_recuperacao` seguem sem chamada (código morto da UI antiga).
+da F1) e a migração `v1→v2` nominal; depois F8 (v3 RAFT) e F9–F11.
 
 ---
 
