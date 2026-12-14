@@ -1293,6 +1293,25 @@ TEXTOS_I18N = {
             "Tabelas extraídas e exportação segura, além da grade De–Até de "
             "sondagem com validação de intervalos."
         ),
+        "f7_visao_titulo": "Figuras e tabelas (leitura visual)",
+        "f7_visao_sem_documentos": (
+            "Nenhum PDF ou imagem no acervo para ler com visão."
+        ),
+        "f7_visao_escolher": "Documento",
+        "f7_visao_analisar": "Analisar com visão",
+        "f7_visao_reanalisar": "Analisar de novo",
+        "f7_visao_processando": "Lendo as páginas com qwen3-vl...",
+        "f7_visao_ok": "Leitura consistente com o OCR da página.",
+        "f7_visao_revisar": "Revisar: {motivos}.",
+        "f7_visao_cache": "Resultado em cache de {data}.",
+        "f7_visao_tabelas": "**Tabelas ({n})**",
+        "f7_visao_figuras": "**Figuras ({n})**",
+        "f7_visao_sem_tabelas": "Nenhuma tabela encontrada nas páginas analisadas.",
+        "f7_visao_tabela_n": "Tabela {n}",
+        "f7_visao_tabela_vazia": "A tabela voltou sem linhas legíveis.",
+        "f7_visao_tabela_pagina": "{titulo} · página {pagina}",
+        "f7_visao_figura_n": "Figura {n}",
+        "f7_visao_figura_linha": "- **{titulo}** (p. {pagina}) — {descricao}",
         "f6_fontes_responderam": "{ok} de {total} fontes responderam",
         "f6_estado_ok": "ok",
         "f6_estado_cache": "cache",
@@ -1360,6 +1379,11 @@ TEXTOS_I18N = {
         "f6_dossie_lat": "Latitude",
         "f6_dossie_lon": "Longitude",
         "f6_dossie_raio": "Raio (km)",
+        "f6_dossie_municipio": "Município (opcional)",
+        "f6_dossie_municipio_dica": (
+            "usado por ANM, ANA e SIAGAS quando o ponto não tem ocorrências"
+        ),
+        "f6_dossie_uf": "UF",
         "f6_dossie_folha": "Folha CIM",
         "f6_dossie_plano_titulo": "Plano · 10 passos",
         "f6_dossie_executando": "Executando plano fixo do dossiê...",
@@ -3001,6 +3025,25 @@ TEXTOS_I18N = {
             "Extracted tables and safe export, plus the De–Até drilling "
             "grid with interval validation."
         ),
+        "f7_visao_titulo": "Figures and tables (visual reading)",
+        "f7_visao_sem_documentos": (
+            "No PDF or image in the collection to read with vision."
+        ),
+        "f7_visao_escolher": "Document",
+        "f7_visao_analisar": "Analyse with vision",
+        "f7_visao_reanalisar": "Analyse again",
+        "f7_visao_processando": "Reading the pages with qwen3-vl...",
+        "f7_visao_ok": "Reading is consistent with the page OCR.",
+        "f7_visao_revisar": "Review: {motivos}.",
+        "f7_visao_cache": "Cached result from {data}.",
+        "f7_visao_tabelas": "**Tables ({n})**",
+        "f7_visao_figuras": "**Figures ({n})**",
+        "f7_visao_sem_tabelas": "No table found in the analysed pages.",
+        "f7_visao_tabela_n": "Table {n}",
+        "f7_visao_tabela_vazia": "The table came back without readable rows.",
+        "f7_visao_tabela_pagina": "{titulo} · page {pagina}",
+        "f7_visao_figura_n": "Figure {n}",
+        "f7_visao_figura_linha": "- **{titulo}** (p. {pagina}) — {descricao}",
         "f6_fontes_responderam": "{ok} of {total} sources responded",
         "f6_estado_ok": "ok",
         "f6_estado_cache": "cache",
@@ -3069,6 +3112,11 @@ TEXTOS_I18N = {
         "f6_dossie_lat": "Latitude",
         "f6_dossie_lon": "Longitude",
         "f6_dossie_raio": "Radius (km)",
+        "f6_dossie_municipio": "Municipality (optional)",
+        "f6_dossie_municipio_dica": (
+            "used by ANM, ANA and SIAGAS when the point has no occurrences"
+        ),
+        "f6_dossie_uf": "State",
         "f6_dossie_folha": "CIM sheet",
         "f6_dossie_plano_titulo": "Plan · 10 steps",
         "f6_dossie_executando": "Running the fixed dossier plan...",

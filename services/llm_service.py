@@ -1080,6 +1080,10 @@ def _campo(objeto, nome):
     return getattr(objeto, nome, None)
 
 
+# Até onde um ``</think>`` isolado ainda conta como preâmbulo de raciocínio.
+LIMITE_PREAMBULO_PENSAMENTO = 1200
+
+
 def _limpar_raciocinio_residual(conteudo):
     """Remove blocos <think>...</think> ou prefixos até </think> solto."""
 
@@ -1095,10 +1099,92 @@ def _limpar_raciocinio_residual(conteudo):
         flags=re.DOTALL | re.IGNORECASE,
     ).strip()
 
-    if re.search(r"</think>", texto, flags=re.IGNORECASE):
-        texto = re.split(r"</think>", texto, flags=re.IGNORECASE)[-1].strip()
+    # ``</think>`` sem abertura: removido quando abre o texto ou quando está
+    # sozinho no começo de uma linha (preâmbulo do modelo). No meio de uma
+    # frase o marcador é conteúdo — cortar ali apagaria a resposta.
+    if texto.lower().startswith("</think>"):
+        texto = texto[len("</think>"):].strip()
+    else:
+        marcador = re.search(r"(?m)^[ \t]*</think>[ \t]*\n?", texto)
+
+        if marcador and marcador.start() <= LIMITE_PREAMBULO_PENSAMENTO:
+            texto = texto[marcador.end():].strip()
 
     return texto
+
+
+
+
+_TAGS_PENSAMENTO = ("<think>", "</think>")
+
+
+def _prefixo_de_tag_pendente(texto):
+    """Quantos caracteres finais podem ser o começo de uma tag de pensamento."""
+
+    baixo = texto.lower()
+
+    for tag in _TAGS_PENSAMENTO:
+        for tamanho in range(min(len(tag) - 1, len(baixo)), 0, -1):
+            if baixo.endswith(tag[:tamanho]):
+                return tamanho
+
+    return 0
+
+
+class _FiltroRaciocinio:
+    """Remove o raciocínio interno do stream antes de expor o token.
+
+    Os pedaços chegam em qualquer fronteira, inclusive no meio de uma tag;
+    o filtro guarda o sufixo ambíguo e só libera texto que já é resposta.
+    """
+
+    def __init__(self):
+        self._buffer = ""
+        self._dentro = False
+
+    def alimentar(self, pedaco):
+        self._buffer += str(pedaco or "")
+        saida = []
+
+        while self._buffer:
+            baixo = self._buffer.lower()
+
+            if self._dentro:
+                fim = baixo.find("</think>")
+
+                if fim == -1:
+                    # Guarda só o sufixo que ainda pode fechar a tag.
+                    corte = max(0, len(self._buffer) - (len("</think>") - 1))
+                    self._buffer = self._buffer[corte:]
+                    break
+
+                self._buffer = self._buffer[fim + len("</think>"):]
+                self._dentro = False
+                continue
+
+            inicio = baixo.find("<think>")
+
+            if inicio == -1:
+                break
+
+            saida.append(self._buffer[:inicio])
+            self._buffer = self._buffer[inicio + len("<think>"):]
+            self._dentro = True
+
+        if not self._dentro and self._buffer:
+            pendente = _prefixo_de_tag_pendente(self._buffer)
+            corte = len(self._buffer) - pendente
+
+            if corte > 0:
+                saida.append(self._buffer[:corte])
+                self._buffer = self._buffer[corte:]
+
+        return "".join(saida)
+
+    def pendente(self):
+        """Texto retido por ambiguidade (usado no fim do stream)."""
+
+        return "" if self._dentro else self._buffer
 
 
 def _texto_final(conteudo, pensamento):
@@ -1377,6 +1463,7 @@ def gerar_resposta(
     fechamento = None
     partes_texto = []
     partes_pensamento = []
+    filtro = _FiltroRaciocinio()
     ultimo_relato = 0.0
 
     try:
@@ -1406,7 +1493,13 @@ def gerar_resposta(
             if not texto:
                 continue
 
-            texto = str(texto)
+            # O token só chega ao observador quando já é resposta: as tags
+            # de raciocínio do stream são removidas aqui, não na interface.
+            texto = filtro.alimentar(texto)
+
+            if not texto:
+                continue
+
             partes_texto.append(texto)
 
             if ao_token is not None:

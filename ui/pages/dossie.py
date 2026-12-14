@@ -304,6 +304,26 @@ def renderizar_pagina_dossie(idioma=None):
                 key="f6_dossie_raio_cim",
             )
 
+        c_mun, c_uf = st.columns([1.6, 0.4])
+        municipio_val = (
+            c_mun.text_input(
+                t("f6_dossie_municipio", idioma),
+                value="",
+                key="f6_dossie_municipio",
+                placeholder=t("f6_dossie_municipio_dica", idioma),
+            )
+            or ""
+        ).strip()
+        uf_val = (
+            c_uf.text_input(
+                t("f6_dossie_uf", idioma),
+                value="",
+                max_chars=2,
+                key="f6_dossie_uf",
+            )
+            or ""
+        ).strip().upper()
+
         area_km2, ok_teto, msg_teto = _area_efetiva(raio_km)
 
         if not ok_teto:
@@ -343,6 +363,8 @@ def renderizar_pagina_dossie(idioma=None):
                 lat=lat_val,
                 lon=lon_val,
                 folha_cim=folha_val,
+                municipio=municipio_val or None,
+                uf=uf_val or None,
                 raio_km=raio_km,
                 escala_mapa=ESCALA_MAPA_PADRAO,
                 idioma=idioma,

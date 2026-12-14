@@ -151,7 +151,7 @@ def _rigeo(termo, **_kwargs):
 
 
 class TestPassosQuatroACOito(unittest.TestCase):
-    def _dossie(self, **substituicoes):
+    def _dossie(self, municipio=None, uf=None, **substituicoes):
         conectores = {
             "consultor_mapa": _mapa,
             "consultor_ocorrencias": _ocorrencias,
@@ -166,6 +166,8 @@ class TestPassosQuatroACOito(unittest.TestCase):
         return executar_dossie_area(
             lat=LAT,
             lon=LON,
+            municipio=municipio,
+            uf=uf,
             raio_km=5.0,
             idioma="pt",
             **conectores,
@@ -260,10 +262,55 @@ class TestPassosQuatroACOito(unittest.TestCase):
             chamadas["ana"] = (termo, uf)
             return _ana(termo, uf=uf, limite=limite)
 
-        self._dossie(consultor_anm=anm_espiao, consultor_ana=ana_espiao)
+        def siagas_espiao(termo, uf=None, limite=10):
+            chamadas["siagas"] = (termo, uf)
+            return _siagas(termo, uf=uf, limite=limite)
+
+        self._dossie(
+            consultor_anm=anm_espiao,
+            consultor_ana=ana_espiao,
+            consultor_siagas=siagas_espiao,
+        )
 
         self.assertEqual(chamadas["anm"], ("Argila", "AM"))
         self.assertEqual(chamadas["ana"], ("Iranduba", "AM"))
+        # O extrator do SIAGAS exige a forma "em X".
+        self.assertEqual(chamadas["siagas"], ("poços tubulares em Iranduba", "AM"))
+
+    def test_municipio_informado_tem_prioridade(self):
+        chamadas = {}
+
+        def ana_espiao(termo, uf=None, limite=8):
+            chamadas["ana"] = (termo, uf)
+            return _ana(termo, uf=uf, limite=limite)
+
+        # As ocorrências dizem Iranduba; o usuário informou Manaus.
+        dossie = self._dossie(
+            municipio="Manaus",
+            uf="am",
+            consultor_ana=ana_espiao,
+        )
+
+        self.assertEqual(chamadas["ana"], ("Manaus", "AM"))
+        self.assertEqual(dossie["municipio"], "Manaus")
+        self.assertEqual(dossie["uf"], "AM")
+        self.assertEqual(dossie["localidade_origem"], "informada")
+
+    def test_municipio_informado_dispensa_ocorrencias(self):
+        vazio = {"registros": [], "cache": False, "aviso": None}
+        dossie = self._dossie(
+            municipio="Iranduba",
+            uf="AM",
+            consultor_ocorrencias=lambda *a, **k: vazio,
+        )
+
+        estados = {passo["passo"]: passo["estado"] for passo in dossie["passos"]}
+
+        self.assertIn(estados["estacoes_ana"], {"ok", "cache"})
+        self.assertIn(estados["pocos_siagas"], {"ok", "cache"})
+        # A ANM ainda depende da substância, que vinha das ocorrências.
+        self.assertEqual(estados["processos_anm"], ESTADO_NAO_EXECUTADO)
+        self.assertEqual(dossie["localidade_origem"], "informada")
 
 
 class TestRaio(unittest.TestCase):

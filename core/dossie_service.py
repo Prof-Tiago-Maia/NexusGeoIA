@@ -534,6 +534,8 @@ def executar_dossie_area(
     lat=None,
     lon=None,
     folha_cim=None,
+    municipio=None,
+    uf=None,
     raio_km=RAIO_PADRAO_KM,
     escala_mapa=ESCALA_MAPA_PADRAO,
     idioma=None,
@@ -713,7 +715,16 @@ def executar_dossie_area(
         ocor_res.get("aviso") or "",
     )
 
-    municipio, uf = _localidade_das_ocorrencias(registros_ocor)
+    # Localidade: o que o usuário informou tem prioridade; senão, as
+    # ocorrências do entorno (única camada espacial que publica município).
+    municipio_informado = str(municipio or "").strip()
+    uf_informada = str(uf or "").strip().upper()
+    municipio_ocor, uf_ocor = _localidade_das_ocorrencias(registros_ocor)
+    municipio = municipio_informado or municipio_ocor
+    uf = uf_informada or uf_ocor
+    localidade_origem = (
+        "informada" if municipio_informado else ("ocorrencias" if municipio_ocor else None)
+    )
     substancias = _substancias_das_ocorrencias(registros_ocor)
 
     # 4. processos_anm — a camada do SIGMINE é estadual: consulta por
@@ -816,8 +827,12 @@ def executar_dossie_area(
     else:
         fn_siagas = consultor_siagas or _siagas_padrao
 
+        # O extrator do SIAGAS só reconhece o município na forma "em X";
+        # sem isso o conector devolve uma amostra do estado inteiro.
+        termo_siagas = f"poços tubulares em {municipio}"
+
         try:
-            siagas_res = fn_siagas(municipio, uf=uf or None, limite=10)
+            siagas_res = fn_siagas(termo_siagas, uf=uf or None, limite=10)
         except Exception as erro:  # noqa: BLE001
             siagas_res = {"registros": [], "aviso": str(erro)}
 
@@ -1073,6 +1088,9 @@ def executar_dossie_area(
         "lat": lat_res,
         "lon": lon_res,
         "folha_cim": cim_res,
+        "municipio": municipio or None,
+        "uf": uf or None,
+        "localidade_origem": localidade_origem,
         "raio_km": raio_km,
         "area_km2": area_km2,
         "escala_mapa": escala_mapa,

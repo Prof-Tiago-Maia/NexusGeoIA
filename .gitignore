@@ -102,6 +102,10 @@ data/cache_ana/*
 data/cache_api/*
 !data/cache_api/.gitkeep
 
+# Cache da leitura visual de figuras/tabelas (F7, recriavel)
+data/cache_visao/*
+!data/cache_visao/.gitkeep
+
 # Configuracao local do assistente de modelos LLM (gerada por setup_llm.py)
 config_local.json
 
