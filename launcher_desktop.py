@@ -382,6 +382,10 @@ RECURSOS_OBRIGATORIOS = (
     ("prompts/system_base.txt", "system prompt padrão"),
     (".streamlit/config.toml", "configuração do Streamlit"),
     ("assets/fonts/Inter-latin.woff2", "fonte Inter embutida"),
+    ("app_pages/consulta.py", "página Consulta"),
+    ("app_pages/dossie.py", "página Dossiê"),
+    ("app_pages/mapa.py", "página Mapa"),
+    ("app_pages/dados.py", "página Dados"),
 )
 
 # Argumentos que disparam o autoteste (smoke test do executável).
@@ -2287,6 +2291,18 @@ def verificar_recursos_runtime(base=None):
     if not pasta_ui.is_dir():
         problemas.append(f"pasta ui/ ausente: {pasta_ui}")
 
+    pasta_app_pages = base / "app_pages"
+
+    if not pasta_app_pages.is_dir():
+        problemas.append(f"pasta app_pages/ ausente: {pasta_app_pages}")
+    else:
+        for nome_pagina in ("consulta.py", "dossie.py", "mapa.py", "dados.py"):
+            if not (pasta_app_pages / nome_pagina).is_file():
+                problemas.append(
+                    f"app_pages/{nome_pagina} ausente: "
+                    f"{pasta_app_pages / nome_pagina}"
+                )
+
     pasta_finetuning = base / "finetuning"
     modelfile_principal = (
         pasta_finetuning / "Modelfile.nexusgeo-qwen3-4b-v2"
@@ -2317,6 +2333,7 @@ def verificar_recursos_runtime(base=None):
         "streamlit_config": str(config_toml),
         "prompts": str(base / "prompts"),
         "ui": str(pasta_ui),
+        "app_pages": str(pasta_app_pages),
         "finetuning": str(pasta_finetuning),
         "modelfiles": [caminho.name for caminho in modelfiles],
     }

@@ -395,6 +395,14 @@ if (-not (Test-Path -LiteralPath (Join-Path $pastaUiPacote "workstation_layout.p
     Copy-ModuloPublicavel (Join-Path $Raiz "ui") $pastaUiPacote
 }
 
+$pastaAppPagesPacote = Join-Path $PastaApp "app_pages"
+
+if (-not (Test-Path -LiteralPath (Join-Path $pastaAppPagesPacote "consulta.py") -PathType Leaf)) {
+    Write-Host "    app_pages\ ausente no pacote; copiando do projeto..."
+
+    Copy-ModuloPublicavel (Join-Path $Raiz "app_pages") $pastaAppPagesPacote
+}
+
 foreach ($modelfile in $ModelfilesNexusGeo) {
     $origemModelfile = Join-Path $Raiz "finetuning\$modelfile"
     $destinoModelfile = Join-Path $pastaFinetuningPacote $modelfile
@@ -410,6 +418,10 @@ foreach ($modelfile in $ModelfilesNexusGeo) {
 foreach ($arquivoModulo in @(
     (Join-Path "ui" "__init__.py"),
     (Join-Path "ui" "workstation_layout.py"),
+    (Join-Path "app_pages" "consulta.py"),
+    (Join-Path "app_pages" "dossie.py"),
+    (Join-Path "app_pages" "mapa.py"),
+    (Join-Path "app_pages" "dados.py"),
     (Join-Path "finetuning" "Modelfile.nexusgeo-qwen3-4b-v2")
 )) {
     $caminhoModulo = Join-Path $PastaApp $arquivoModulo

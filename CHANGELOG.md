@@ -17,10 +17,11 @@ e o projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 - **Documentação e governança:** tradução completa do `PROTOCOLO_PESQUISA.en.md` alinhada ao PT-BR, seção EN de `SECURITY.md` completada, `CONTRIBUTING.md` com o verificador de documentação e `docs/RELEASE_v1.0.0.md` marcado como histórico/superado.
 
 ### Changed
-- Contagem de testes da documentação reconciliada com a suíte atual (1041 selecionados / 1045 coletados; 4 `e2e` desselecionados).
+- Contagem de testes da documentação reconciliada com a suíte atual (1043 selecionados / 1047 coletados; 4 `e2e` desselecionados).
 - READMEs PT/EN, manuais, metodologias, AGENTS e plano de ação atualizados com os módulos e resultados de 2026-12-15.
 
 ### Fixed
+- **Portátil v1.0.1 (2026-12-18):** `app_pages/` passou a viajar no bundle e em `_internal` como recurso de runtime; sem ela o `st.Page` falhava no executável com `StreamlitPageNotFoundError: consulta.py`. A pasta foi incluída no `.spec`, no manifesto de dados, no build/instalador, no smoke test de artefatos e no autodiagnóstico (`RECURSOS_OBRIGATORIOS`/`verificar_recursos_runtime`), com testes de regressão.
 - **Modelo padrão do setup (2026-12-18):** `setup_llm.persistir_modelo` preserva o `modelo_padrao` existente e grava `qwen3:4b` quando o campo ainda não existe; `config.modelo_padrao_do_config` aplica a prioridade dos modelos instalados antes de `modelo_ollama`. Coberto por testes de regressão e auditado pela API do agente e pelo navegador.
 - Removido resíduo legado `database/` com `__pycache__`.
 - Corrigidos links, versão do changelog e exemplos de `num_predict` na documentação.

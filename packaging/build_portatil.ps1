@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
     Compila o NexusGeo IA com PyInstaller e monta o pacote portatil (.zip).
 
@@ -310,6 +310,7 @@ function Copy-ModulosDeDistribuicao {
     New-Item -ItemType Directory -Force -Path $Destino | Out-Null
 
     Copy-PastaPublicavel (Join-Path $Raiz "ui") (Join-Path $Destino "ui")
+    Copy-PastaPublicavel (Join-Path $Raiz "app_pages") (Join-Path $Destino "app_pages")
 
     $pastaFinetuning = Join-Path $Destino "finetuning"
 
@@ -507,6 +508,7 @@ Assert-Arquivo (Join-Path $Raiz "encerrar.bat") "encerrar.bat"
 # modelo proprio).
 Assert-Arquivo (Join-Path $Raiz ".streamlit\config.toml") ".streamlit\config.toml"
 Assert-Arquivo (Join-Path $Raiz "ui\workstation_layout.py") "ui\workstation_layout.py"
+Assert-Arquivo (Join-Path $Raiz "app_pages\consulta.py") "app_pages\consulta.py"
 Assert-Arquivo (Join-Path $Raiz "finetuning\$ModelfilePrincipal") "finetuning\$ModelfilePrincipal"
 
 Assert-Arquivo $Spec "assistente.spec"
@@ -936,6 +938,10 @@ foreach ($recursoInterno in @("app.py", "prompts\system_base.txt", ".streamlit\c
 # config.diretorio_do_projeto(). O manifesto e lido pelo --self-test.
 foreach ($recursoModuloInterno in @(
     "ui\workstation_layout.py",
+    "app_pages\consulta.py",
+    "app_pages\dossie.py",
+    "app_pages\mapa.py",
+    "app_pages\dados.py",
     "finetuning\Modelfile.nexusgeo-qwen3-4b-v2",
     "modulos_internos.json"
 )) {
@@ -1135,6 +1141,7 @@ Conteudo do pacote:
   .streamlit\     copia de referencia da configuracao do Streamlit.
   docs\           manuais ilustrados bilingues (PT-BR e EN) e capturas.
   ui\             modulos de apresentacao (workstation_layout.py e demais).
+  app_pages\      paginas registradas em st.navigation (consulta, dossie, mapa, dados).
   finetuning\     templates Modelfile do modelo NexusGeo Qwen3 4B v2.
 
 O GGUF do modelo proprio (~2,5 GB) so acompanha o pacote quando o build
@@ -1178,6 +1185,7 @@ Conteudo do pacote (English):
   .streamlit\     reference copy of the Streamlit configuration.
   docs\           bilingual illustrated user guides (PT-BR and EN) and screenshots.
   ui\             presentation modules (workstation_layout.py and others).
+  app_pages\      pages registered in st.navigation (consulta, dossie, mapa, dados).
   finetuning\     Modelfile templates for the NexusGeo Qwen3 4B v2 model.
 
 The custom model GGUF (~2.5 GB) only ships when the build runs with
@@ -1251,6 +1259,7 @@ $conteudoEsperado = @(
     ".streamlit",
     "docs",
     "ui",
+    "app_pages",
     "finetuning"
 )
 
@@ -1284,7 +1293,11 @@ foreach ($recursoPortatil in @("app.py", "prompts\system_base.txt", ".streamlit\
 foreach ($recursoGate3 in @(
     (Join-Path ".streamlit" "config.toml"),
     (Join-Path "ui" "__init__.py"),
-    (Join-Path "ui" "workstation_layout.py")
+    (Join-Path "ui" "workstation_layout.py"),
+    (Join-Path "app_pages" "consulta.py"),
+    (Join-Path "app_pages" "dossie.py"),
+    (Join-Path "app_pages" "mapa.py"),
+    (Join-Path "app_pages" "dados.py")
 )) {
     $caminhoGate3 = Join-Path $Staging $recursoGate3
 

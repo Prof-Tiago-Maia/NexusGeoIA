@@ -130,7 +130,7 @@ ollama pull qwen3-vl:4b
 ### Verificação de Qualidade e Empacotamento Reproduzível
 
 ```powershell
-# Suíte completa offline (1041 testes selecionados; 1045 coletados, 4 e2e desselecionados; sem rede, sem Ollama, guarda DB_INTOCADO=True)
+# Suíte completa offline (1043 testes selecionados; 1047 coletados, 4 e2e desselecionados; sem rede, sem Ollama, guarda DB_INTOCADO=True)
 .\.venv\Scripts\python.exe -m pytest -q
 
 # Lint estático e auditoria de imports/compilação
@@ -188,7 +188,7 @@ NexusGeoIA/
 ├── packaging/                    # PyInstaller (--onedir), Inno Setup, auditoria estática e smoke tests
 ├── auditoria/                    # Decisões Hugging Face, benchmarks offline e relatórios de auditoria
 ├── docs/                         # Manuais ilustrados, metodologia técnica e referências científicas
-└── tests/                        # Suíte offline com 1041 testes selecionados e guarda SHA-256 (DB_INTOCADO=True)
+└── tests/                        # Suíte offline com 1043 testes selecionados e guarda SHA-256 (DB_INTOCADO=True)
 ```
 
 ### Variáveis de Ambiente de Operação e Auditoria

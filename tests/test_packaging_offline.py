@@ -1761,6 +1761,7 @@ class TestSmokeTestArtefatos(unittest.TestCase):
         (interna / "prompts").mkdir(parents=True, exist_ok=True)
         (interna / ".streamlit").mkdir(parents=True, exist_ok=True)
         (interna / "certifi").mkdir(parents=True, exist_ok=True)
+        (interna / "app_pages").mkdir(parents=True, exist_ok=True)
 
         try:
             (pacote / "NexusGeoIA.exe").write_bytes(b"MZ" + b"0" * 64)
@@ -1775,6 +1776,11 @@ class TestSmokeTestArtefatos(unittest.TestCase):
                 "-----BEGIN CERTIFICATE-----",
                 encoding="utf-8",
             )
+
+            for pagina in ("consulta.py", "dossie.py", "mapa.py", "dados.py"):
+                (interna / "app_pages" / pagina).write_text(
+                    "", encoding="utf-8"
+                )
 
             falhas = []
 
@@ -2450,6 +2456,55 @@ class TestModulosDaReleaseNoPacote(unittest.TestCase):
         self.assertTrue(
             (RAIZ / "finetuning" / "Modelfile.nexusgeo-qwen3-4b-v2-q4").is_file()
         )
+
+    def test_app_pages_viajam_como_recurso_de_runtime(self):
+        spec = ler(PACKAGING / "assistente.spec")
+        coleta = carregar_modulo_packaging("coleta_interna")
+        import launcher_desktop
+
+        self.assertIn("app_pages", coleta.DIRETORIOS_DADOS)
+        self.assertIn("app_pages", coleta.descobrir_dados(RAIZ))
+        self.assertIn('(str(RAIZ / "app_pages"), "app_pages")', spec)
+
+        for pagina in ("consulta.py", "dossie.py", "mapa.py", "dados.py"):
+            self.assertIn("app_pages/" + pagina, {
+                relativo for relativo, _ in launcher_desktop.RECURSOS_OBRIGATORIOS
+            })
+
+        for trecho in (
+            'Copy-PastaPublicavel (Join-Path $Raiz "app_pages")',
+            '"app_pages",',
+            'Join-Path "app_pages" "consulta.py"',
+            'Join-Path "app_pages" "dossie.py"',
+            'Join-Path "app_pages" "mapa.py"',
+            'Join-Path "app_pages" "dados.py"',
+        ):
+            self.assertIn(trecho, self.portatil)
+
+        for trecho in (
+            'Copy-ModuloPublicavel (Join-Path $Raiz "app_pages")',
+            'Join-Path "app_pages" "consulta.py"',
+        ):
+            self.assertIn(trecho, self.installer)
+
+    def test_self_test_recusa_pacote_sem_app_pages(self):
+        import tempfile
+        import launcher_desktop
+
+        with tempfile.TemporaryDirectory() as pasta:
+            base = Path(pasta)
+            (base / ".streamlit").mkdir()
+            (base / ".streamlit" / "config.toml").write_text("", encoding="utf-8")
+            (base / "prompts").mkdir()
+            (base / "prompts" / "system_base.txt").write_text("x", encoding="utf-8")
+            (base / "ui").mkdir()
+            (base / "finetuning").mkdir()
+            (base / "finetuning" / "Modelfile.nexusgeo-qwen3-4b-v2").write_text("x", encoding="utf-8")
+
+            with self.assertRaises(FileNotFoundError) as contexto:
+                launcher_desktop.verificar_recursos_runtime(base)
+
+            self.assertIn("app_pages", str(contexto.exception))
 
     def test_build_portatil_copia_os_modulos_para_o_pacote(self):
         for trecho in (

@@ -141,6 +141,10 @@ def verificar_pacote_onedir(pacote, falhas):
         "app.py",
         "prompts/system_base.txt",
         ".streamlit/config.toml",
+        "app_pages/consulta.py",
+        "app_pages/dossie.py",
+        "app_pages/mapa.py",
+        "app_pages/dados.py",
         # Bug corrigido: sem o cacert.pem em _internal/certifi o import
         # de services.llm_service (ollama -> httpx -> ssl) quebra com
         # FileNotFoundError antes de a interface abrir.

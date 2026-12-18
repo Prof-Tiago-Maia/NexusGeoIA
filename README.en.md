@@ -130,7 +130,7 @@ ollama pull qwen3-vl:4b
 ### Quality Verification and Reproducible Packaging
 
 ```powershell
-# Full offline test suite (1041 selected tests; 1045 collected, 4 e2e deselected; no network, no Ollama, DB_INTOCADO=True guard)
+# Full offline test suite (1043 selected tests; 1047 collected, 4 e2e deselected; no network, no Ollama, DB_INTOCADO=True guard)
 .\.venv\Scripts\python.exe -m pytest -q
 
 # Static lint and AST import/compilation audit
@@ -188,7 +188,7 @@ NexusGeoIA/
 ├── packaging/                    # PyInstaller (--onedir), Inno Setup, static audit, and smoke tests
 ├── auditoria/                    # Hugging Face decisions, offline benchmarks, and audit reports
 ├── docs/                         # Illustrated user guides, technical methodology, and bibliography
-└── tests/                        # Offline suite with 1041 selected tests and SHA-256 DB guard (DB_INTOCADO=True)
+└── tests/                        # Offline suite with 1043 selected tests and SHA-256 DB guard (DB_INTOCADO=True)
 ```
 
 ### Runtime and Audit Environment Variables

@@ -468,6 +468,10 @@ datas += [
     # chdir para _MEIPASS e o setup_llm.resolve caminho pelo
     # config.diretorio_do_projeto(), que no bundle aponta para _internal.
     (str(RAIZ / "ui"), "ui"),
+    # As páginas de app_pages/ são lidas por caminho pelo st.Page em
+    # ui/pages/shell.py; no pacote congelado o caminho é relativo a
+    # _internal/app.py, então a pasta precisa viajar dentro de _internal.
+    (str(RAIZ / "app_pages"), "app_pages"),
     # Documentação bilíngue ilustrada (acessível offline dentro da UI).
     (str(RAIZ / "docs"), "docs"),
     # Fonte Inter embutida (ui/fontes.py a lê por caminho e injeta como
