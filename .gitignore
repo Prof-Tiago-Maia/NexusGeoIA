@@ -161,6 +161,7 @@ auditoria/*
 !auditoria/DECISOES_HUGGINGFACE.md
 !auditoria/PLANO_ACAO_DETALHADO_2026-12-15.md
 !auditoria/PLANO_ACAO_DETALHADO_2026-12-15.pdf
+!auditoria/PLANO_IMPLANTACAO_RAG_2026-12-18.md
 !auditoria/benchmarks/
 auditoria/benchmarks/dados_externos/
 !auditoria/relatorios/
