@@ -957,6 +957,80 @@ def list_installed_ollama_models(ollama_host: str | None = None) -> list[str]:
     return nomes
 
 
+TEMPO_LIMITE_DESCARGA_OLLAMA = 1.5
+
+
+def descarregar_modelos_ollama(tempo_limite=TEMPO_LIMITE_DESCARGA_OLLAMA):
+    """Pede ao Ollama local para descarregar os modelos carregados.
+
+    Consulta ``GET /api/ps`` e, para cada modelo carregado, envia
+    ``POST /api/generate`` com ``keep_alive: 0``. É usada no encerramento
+    para devolver VRAM/RAM. Best-effort: serviço fora do ar, timeout ou
+    resposta inválida devolvem 0 sem levantar exceção.
+    """
+
+    try:
+        limite = max(0.2, float(tempo_limite))
+    except (TypeError, ValueError):
+        limite = TEMPO_LIMITE_DESCARGA_OLLAMA
+
+    base = str(OLLAMA_HOST or "").strip().rstrip("/")
+
+    if not base:
+        return 0
+
+    if not base.lower().startswith(("http://", "https://")):
+        base = "http://" + base
+
+    try:
+        with urllib.request.urlopen(
+            base + "/api/ps", timeout=limite
+        ) as resposta:
+            dados = json.loads(resposta.read().decode("utf-8"))
+    except Exception:  # noqa: BLE001 - encerramento best-effort
+        return 0
+
+    modelos = dados.get("models") if isinstance(dados, dict) else None
+
+    if not isinstance(modelos, list):
+        return 0
+
+    nomes = []
+
+    for item in modelos:
+        if not isinstance(item, dict):
+            continue
+
+        nome = str(item.get("model") or item.get("name") or "").strip()
+
+        if nome and nome not in nomes:
+            nomes.append(nome)
+
+    liberados = 0
+
+    for nome in nomes:
+        try:
+            requisicao = urllib.request.Request(
+                base + "/api/generate",
+                data=json.dumps(
+                    {"model": nome, "keep_alive": 0}
+                ).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+
+            with urllib.request.urlopen(
+                requisicao, timeout=limite
+            ) as resposta:
+                resposta.read()
+
+            liberados += 1
+        except Exception:  # noqa: BLE001 - segue para os demais modelos
+            continue
+
+    return liberados
+
+
 def _escolher_modelo_preferido(instalados, configured_model=None):
     """Seleciona o primeiro modelo preferido de uma lista já conhecida.
 

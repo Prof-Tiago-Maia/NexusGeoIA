@@ -335,6 +335,78 @@ class TestListarModelosLocaisCache(unittest.TestCase):
         listar.assert_not_called()
 
 
+class TestDescarregarModelosOllama(unittest.TestCase):
+    """O encerramento devolve VRAM pedindo keep_alive=0 ao Ollama."""
+
+    def test_le_ps_e_envia_keep_alive_zero_para_cada_modelo(self):
+        respostas = [
+            RespostaTagsFalsa(
+                {
+                    "models": [
+                        {"name": "qwen3:4b"},
+                        {"model": "nexusgeo-qwen3-4b-v2-q4"},
+                    ]
+                }
+            ),
+            RespostaTagsFalsa({}),
+            RespostaTagsFalsa({}),
+        ]
+
+        with mock.patch(
+            "urllib.request.urlopen", side_effect=respostas
+        ) as urlopen:
+            total = llm_service.descarregar_modelos_ollama()
+
+        self.assertEqual(total, 2)
+        self.assertEqual(urlopen.call_count, 3)
+        self.assertTrue(urlopen.call_args_list[0].args[0].endswith("/api/ps"))
+
+        enviados = []
+
+        for chamada in urlopen.call_args_list[1:]:
+            requisicao = chamada.args[0]
+            self.assertEqual(requisicao.method, "POST")
+            self.assertTrue(requisicao.full_url.endswith("/api/generate"))
+            enviados.append(json.loads(requisicao.data.decode("utf-8")))
+
+        self.assertEqual(
+            enviados,
+            [
+                {"model": "qwen3:4b", "keep_alive": 0},
+                {"model": "nexusgeo-qwen3-4b-v2-q4", "keep_alive": 0},
+            ],
+        )
+
+    def test_sem_modelos_carregados_nao_envia_generate(self):
+        with mock.patch(
+            "urllib.request.urlopen",
+            return_value=RespostaTagsFalsa({"models": []}),
+        ) as urlopen:
+            self.assertEqual(llm_service.descarregar_modelos_ollama(), 0)
+
+        self.assertEqual(urlopen.call_count, 1)
+
+    def test_ollama_fora_do_ar_nao_levanta(self):
+        with mock.patch(
+            "urllib.request.urlopen", side_effect=OSError("fora do ar")
+        ):
+            self.assertEqual(llm_service.descarregar_modelos_ollama(), 0)
+
+    def test_falha_em_um_modelo_nao_impede_os_demais(self):
+        respostas = [
+            RespostaTagsFalsa(
+                {"models": [{"name": "a"}, {"name": "b"}]}
+            ),
+            OSError("falha"),
+            RespostaTagsFalsa({}),
+        ]
+
+        with mock.patch(
+            "urllib.request.urlopen", side_effect=respostas
+        ):
+            self.assertEqual(llm_service.descarregar_modelos_ollama(), 1)
+
+
 class TestConstantes(unittest.TestCase):
     """A ordem dos modelos preferidos é a documentada."""
 

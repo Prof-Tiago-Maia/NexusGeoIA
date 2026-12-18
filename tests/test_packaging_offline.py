@@ -3009,7 +3009,9 @@ class TestJobObjectEEncerramento(unittest.TestCase):
                 launcher_desktop, "encerrar_arvore_processos"
             ) as encerrar, mock.patch.object(
                 launcher_desktop, "_remover_registro_instancia"
-            ) as remover:
+            ) as remover, mock.patch.object(
+                launcher_desktop, "_descarregar_modelos_ollama"
+            ) as descarregar:
                 launcher_desktop._limpar_servidor()
                 launcher_desktop._limpar_servidor()
         finally:
@@ -3020,6 +3022,7 @@ class TestJobObjectEEncerramento(unittest.TestCase):
         self.assertEqual(encerrar.call_count, 2)
         job.fechar.assert_called_once_with()
         remover.assert_called()
+        self.assertEqual(descarregar.call_count, 2)
 
     def test_registrar_limpeza_instala_atexit_e_console_handler(self):
         with mock.patch.object(
@@ -3226,6 +3229,7 @@ class TestBotaoEncerrarServidor(unittest.TestCase):
         # API pública do Runtime e tem rede de segurança Timer + os._exit.
         self.assertIn("Runtime.instance().stop()", self.sidebar)
         self.assertIn("encerrar_processos_iniciados", self.sidebar)
+        self.assertIn("descarregar_modelos_ollama", self.sidebar)
         self.assertIn("threading.Timer", self.sidebar)
         self.assertIn("os._exit(0)", self.sidebar)
 
@@ -3736,13 +3740,16 @@ class TestCicloDeVidaDesktop(unittest.TestCase):
             return_value=True,
         ) as matar, mock.patch.object(
             launcher_desktop, "_remover_registro_instancia"
-        ) as remover:
+        ) as remover, mock.patch.object(
+            launcher_desktop, "_descarregar_modelos_ollama"
+        ) as descarregar:
             self.assertTrue(
                 launcher_desktop.encerrar_instancia_ativa()
             )
 
         matar.assert_called_once_with(pid=4321)
         remover.assert_called_once_with()
+        descarregar.assert_called_once_with()
 
     def test_encerrar_bat_acompanha_o_build(self):
         codigo = ler(PACKAGING / "build_portatil.ps1")

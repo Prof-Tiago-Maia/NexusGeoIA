@@ -886,6 +886,11 @@ def encerrar_instancia_ativa():
 
     _remover_registro_instancia()
 
+    try:
+        _descarregar_modelos_ollama()
+    except Exception:  # noqa: BLE001 - encerramento best-effort
+        pass
+
     registrar_log_launcher(
         "encerramento manual (--encerrar): "
         + ("processo encerrado" if encerrou else "nenhum processo ativo")
@@ -1524,6 +1529,22 @@ def encerrar_arvore_processos(pid=None, processo=None):
     return encerrou
 
 
+def _descarregar_modelos_ollama():
+    """Pede ao Ollama local que solte os modelos carregados na memória.
+
+    Usada em todos os caminhos de encerramento (botão da interface,
+    ``--encerrar``, inatividade, atexit/Ctrl+C). Nunca levanta exceção:
+    o encerramento precisa continuar mesmo se o Ollama já tiver morrido.
+    """
+
+    try:
+        from services import llm_service
+
+        return llm_service.descarregar_modelos_ollama()
+    except Exception:  # noqa: BLE001 - encerramento best-effort
+        return 0
+
+
 def _limpar_servidor():
     """Encerra servidor/job e remove o registro da instância.
 
@@ -1550,6 +1571,11 @@ def _limpar_servidor():
     _SERVIDOR["job"] = None
 
     _remover_registro_instancia()
+
+    try:
+        _descarregar_modelos_ollama()
+    except Exception:  # noqa: BLE001 - encerramento best-effort
+        pass
 
 
 def _handler_console(evento):

@@ -775,6 +775,13 @@ def encerrar_servidor():
     Devolve um dicionário com o que foi feito, útil para testes e log.
     """
 
+    # Devolve primeiro a VRAM/RAM do modelo Ollama (keep_alive=0). Se o
+    # serviço foi iniciado por este processo, ele é encerrado em seguida.
+    try:
+        llm_service.descarregar_modelos_ollama()
+    except Exception:  # noqa: BLE001 - encerramento nunca levanta
+        pass
+
     processos = 0
 
     try:

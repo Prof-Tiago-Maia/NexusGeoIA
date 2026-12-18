@@ -86,7 +86,8 @@ Se o ajuste quebrar algo, desfazer e anotar; não abrir uma frente nova para res
 - [DECISOES_HUGGINGFACE.md](DECISOES_HUGGINGFACE.md): licenças, proveniência e decisões sobre ativos externos.
 - **Ajuste do modelo padrão (2026-12-18):** coberto por `tests/test_setup_llm.py` (grava `qwen3:4b`, preserva escolha explícita, prioridade sem escolha explícita) e `tests/test_llm_model_resolution.py`. Auditoria no app rodando, pela API do agente e pelo navegador, mostrou `Modelo Ollama = qwen3:4b` no modal de Configurações e nenhuma exceção nas quatro páginas.
 - **Correção pós-teste da portátil (2026-12-18):** o teste real do pacote revelou `StreamlitPageNotFoundError: consulta.py` porque `app_pages/` não entrava no bundle. A pasta agora entra no `.spec`, no manifesto, no build/instalador, no smoke test e no autodiagnóstico; há regressão em `tests/test_packaging_offline.py`.
-- **Verificação em 2026-12-18:** 1.041 testes passaram, 2 pulados, 4 e2e desselecionados, 1.691 subtests; `ruff check .` limpo; auditoria estática PASS (161 módulos); verificação de documentação OK.
+- **Descarga do modelo ao encerrar (2026-12-18):** `services/llm_service.descarregar_modelos_ollama` envia `keep_alive: 0` aos modelos carregados via `/api/ps`; está ligado ao botão Encerrar servidor, `--encerrar`, `_limpar_servidor` e ao monitor de inatividade.
+- **Verificação em 2026-12-18:** 1.046 testes passaram, 1 pulado, 4 e2e desselecionados, 1.691 subtests; `ruff check .` limpo; auditoria estática PASS (161 módulos); verificação de documentação OK.
 
 ---
 
