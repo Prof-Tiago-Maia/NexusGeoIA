@@ -114,6 +114,103 @@ def _checar_pe(caminho, rotulo, falhas, tamanho_minimo_mb=TAMANHO_MINIMO_MB):
     return tamanho_mb
 
 
+def _rotulo_integridade_ntfs(caminho):
+    """Devolve o SDDL do rotulo de integridade NTFS de ``caminho`` no Windows."""
+
+    if os.name != "nt":
+        return None
+
+    import ctypes
+    from ctypes import wintypes
+
+    LABEL_SECURITY_INFORMATION = 0x00000010
+    SE_FILE_OBJECT = 1
+
+    advapi32 = ctypes.WinDLL("advapi32", use_last_error=True)
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+
+    advapi32.GetNamedSecurityInfoW.argtypes = [
+        wintypes.LPCWSTR,
+        wintypes.DWORD,
+        wintypes.DWORD,
+        ctypes.POINTER(ctypes.c_void_p),
+        ctypes.POINTER(ctypes.c_void_p),
+        ctypes.POINTER(ctypes.c_void_p),
+        ctypes.POINTER(ctypes.c_void_p),
+        ctypes.POINTER(ctypes.c_void_p),
+    ]
+    advapi32.GetNamedSecurityInfoW.restype = wintypes.DWORD
+
+    descritor = ctypes.c_void_p()
+    erro = advapi32.GetNamedSecurityInfoW(
+        str(caminho),
+        SE_FILE_OBJECT,
+        LABEL_SECURITY_INFORMATION,
+        None,
+        None,
+        None,
+        None,
+        ctypes.byref(descritor),
+    )
+    if erro != 0 or not descritor.value:
+        return None
+
+    try:
+        advapi32.ConvertSecurityDescriptorToStringSecurityDescriptorW.argtypes = [
+            ctypes.c_void_p,
+            wintypes.DWORD,
+            wintypes.DWORD,
+            ctypes.POINTER(ctypes.c_wchar_p),
+            ctypes.POINTER(wintypes.DWORD),
+        ]
+        advapi32.ConvertSecurityDescriptorToStringSecurityDescriptorW.restype = (
+            wintypes.BOOL
+        )
+        texto = ctypes.c_wchar_p()
+        tamanho = wintypes.DWORD()
+        ok = advapi32.ConvertSecurityDescriptorToStringSecurityDescriptorW(
+            descritor,
+            1,
+            LABEL_SECURITY_INFORMATION,
+            ctypes.byref(texto),
+            ctypes.byref(tamanho),
+        )
+        if not ok:
+            return None
+        try:
+            return texto.value
+        finally:
+            kernel32.LocalFree.argtypes = [ctypes.c_void_p]
+            kernel32.LocalFree.restype = ctypes.c_void_p
+            kernel32.LocalFree(ctypes.cast(texto, ctypes.c_void_p))
+    finally:
+        kernel32.LocalFree.argtypes = [ctypes.c_void_p]
+        kernel32.LocalFree.restype = ctypes.c_void_p
+        kernel32.LocalFree(descritor)
+
+
+def verificar_integridade_ntfs(caminho, rotulo, falhas):
+    """Reprova artefato com integridade NTFS Baixa (token Low no Windows).
+
+    Um executavel marcado como Low (por exemplo, gerado dentro de um
+    sandbox) inicia com token Low e recebe "Erro 5: Acesso negado" ao
+    criar o diretorio temporario em %TEMP% (integridade Media).
+    """
+
+    sddl = _rotulo_integridade_ntfs(caminho)
+
+    if sddl and ";;;LW)" in sddl:
+        falhas.append(
+            f"{rotulo} com integridade NTFS Baixa (Low): o executavel "
+            "iniciara com token Low e nao conseguira criar o diretorio "
+            "temporario em %TEMP% (Erro 5: Acesso negado). Corrija com "
+            "icacls <caminho> /setintegritylevel M, ou faca o build fora "
+            "do sandbox."
+        )
+
+    return sddl
+
+
 def verificar_pacote_onedir(pacote, falhas):
     """Valida ``dist\\NexusGeoIA``: carregador + ``_internal`` completo."""
 
@@ -498,6 +595,9 @@ def main(argv=None):
 
     print("  [1/4] pacote onedir (NexusGeoIA.exe + _internal)")
     relatorio["executavel"] = verificar_pacote_onedir(pacote, falhas)
+    relatorio["integridade_executavel"] = verificar_integridade_ntfs(
+        exe, "executavel", falhas
+    )
 
     print("  [2/4] pacote portatil (.zip)")
     relatorio["zip"] = verificar_zip(zip_final, staging, falhas, avisos)
@@ -509,6 +609,9 @@ def main(argv=None):
     relatorio["instalador"] = {
         "mb": _checar_pe(setup, "instalador", falhas),
     }
+    relatorio["integridade_instalador"] = verificar_integridade_ntfs(
+        setup, "instalador", falhas
+    )
 
     if argumentos.com_executavel:
         print("  [extra] autoteste do executavel (--autoteste)")

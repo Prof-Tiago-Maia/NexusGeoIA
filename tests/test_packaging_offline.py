@@ -1923,6 +1923,35 @@ class TestSmokeTestArtefatos(unittest.TestCase):
             self.assertIn(trecho, codigo)
 
 
+    def test_reprova_artefato_com_integridade_ntfs_baixa(self):
+        modulo = self._modulo()
+        falhas = []
+
+        with mock.patch.object(
+            modulo,
+            "_rotulo_integridade_ntfs",
+            return_value="S:AI(ML;ID;NW;;;LW)",
+        ):
+            modulo.verificar_integridade_ntfs("setup.exe", "instalador", falhas)
+
+        self.assertEqual(len(falhas), 1, falhas)
+        self.assertIn("Baixa", falhas[0])
+        self.assertIn("Erro 5", falhas[0])
+
+    def test_aceita_artefato_com_integridade_ntfs_media(self):
+        modulo = self._modulo()
+        falhas = []
+
+        with mock.patch.object(
+            modulo,
+            "_rotulo_integridade_ntfs",
+            return_value="S:AI(ML;;NW;;;ME)",
+        ):
+            modulo.verificar_integridade_ntfs("setup.exe", "instalador", falhas)
+
+        self.assertEqual(falhas, [])
+
+
 class TestScriptsPowerShell(unittest.TestCase):
     """Os dois scripts .ps1 passam pelo parser do PowerShell."""
 
