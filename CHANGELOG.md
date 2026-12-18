@@ -14,11 +14,12 @@ e o projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 - **Otimizações de geração (Etapa 5):** `services/generation_optim.py` com cache de síntese em memória (LRU/TTL), orçamento adaptativo de `num_predict` para respostas factuais curtas, compactação de prompt para fontes sem registros e suporte a `NEXUSGEO_MODELO_TRIAGEM`.
 - **Triagem automática de páginas (F7):** `services/vision_service.py` ignora páginas só de texto e ruído decorativo, mantendo imagens grandes, desenhos vetoriais relevantes e agrupamentos de formas.
 - **Verificador de documentação:** `packaging/verificar_documentacao.py` e etapa correspondente no CI para links internos, paridade PT-BR/EN, versão e higiene.
-- **Documentação e governança:** tradução completa do `PROTOCOLO_PESQUISA.en.md` alinhada ao PT-BR, seção EN de `SECURITY.md` completada, `CONTRIBUTING.md` com o verificador de documentação e `docs/RELEASE_v1.0.0.md` marcado como histórico/superado.
+- **Documentação e governança:** tradução completa do `PROTOCOLO_PESQUISA.en.md` alinhada ao PT-BR, seção EN de `SECURITY.md` completada e `CONTRIBUTING.md` com o verificador de documentação.
 
 ### Changed
 - Contagem de testes da documentação reconciliada com a suíte atual (1047 selecionados / 1051 coletados; 4 `e2e` desselecionados).
 - READMEs PT/EN, manuais, metodologias, AGENTS e plano de ação atualizados com os módulos e resultados de 2026-12-15.
+- **Limpeza do modelo local legado (2026-12-18):** removidos o provisionamento dedicado, os artefatos de treino, os testes, os relatórios e as menções documentais do modelo local descontinuado; `setup_llm.py` passa a baixar diretamente `qwen3:4b` pelo Ollama.
 
 ### Fixed
 - **Descarga do modelo no encerramento (2026-12-18):** `llm_service.descarregar_modelos_ollama` consulta `/api/ps` e envia `keep_alive: 0` para os modelos carregados, devolvendo VRAM/RAM ao sair. A chamada foi ligada ao botão Encerrar servidor, ao `--encerrar`, ao `_limpar_servidor` (atexit/Ctrl+C/monitor de inatividade) e ao fechamento por inatividade; coberta por testes.
@@ -45,7 +46,7 @@ leitura visual local de figuras e tabelas.
 - **Acesso Rápido Offline ao Tutorial e Empacotamento de `docs/`** — botão `:material/menu_book: Guia & Tutorial` / `Guide & Tutorial` na barra lateral com imagens convertidas para Base64 offline e inclusão de `docs/` no manifesto de `packaging/assistente.spec`, `packaging/build_portatil.ps1` e `launcher_desktop.py`.
 
 ### Changed
-- **Modelo Padrão Canônico Reconciliado (F1)** — após auditoria reproduzível do benchmark comportamental (`split=teste`, 50 casos, `seed=42`, template Jinja corrigido e `think=false`), `qwen3:4b` (`56,00%`) passa a ser o modelo padrão do sistema até a v3, mantendo `nexusgeo-qwen3-4b-v2-q4` (`52,00%`, `98,00%` de esquema JSON) instalado e selecionável; a alegação anterior de `62,00%` (+4 p.p.) foi retirada.
+- **Modelo Padrão Canônico Reconciliado (F1)** — após auditoria reproduzível do benchmark comportamental (`split=teste`, 50 casos, `seed=42`, template Jinja corrigido e `think=false`), `qwen3:4b` passa a ser o único modelo de síntese local. A alegação anterior de `62,00%` (+4 p.p.) foi retirada.
 - **Síntese Direta sem Consumo Oculto de Raciocínio** — `services/llm_service.py` envia `think=False` na síntese (`OLLAMA_NUM_PREDICT_PADRAO = 4096`, `OLLAMA_NUM_CTX = 32000`) e filtra tags `<think>`/`</think>` residuais no streaming.
 - **Remoção do Legado `database/` (F0)** — eliminação definitiva de `database/` e `database_service.py`, consolidando toda a persistência em `services/db_service.py` e `services/history_db.py`.
 
@@ -57,40 +58,13 @@ leitura visual local de figuras e tabelas.
 
 ## [1.0.0] - 2026-11-24
 
-Primeira release estável da plataforma. A `v1.0.0` consolida o modelo
-especializado único, a persistência transacional em SQLite WAL, a governança
+Primeira release estável da plataforma. A `v1.0.0` consolida o motor local
+no Ollama, a persistência transacional em SQLite WAL, a governança
 epistêmica explícita, a workstation GIS em tema escuro e o empacotamento
 Windows autoverificável.
 
 ### Added
 
-- **Modelo Especializado Único (`nexusgeo-qwen3-4b-v2-q4`)** — substituição do
-  catálogo genérico de três modelos por um SLM fine-tuned por QLoRA sobre
-  `Qwen3-4B`, quantizado em GGUF `Q4_K_M` (~2,5 GB) para roteamento
-  geocientífico, extração De–Até e rotulagem de governança.
-  - Provisionamento automático via `setup_llm.py`: detecção do modelo já
-    registrado no Ollama, registro por `ollama create` a partir do GGUF local
-    (`models/` ou cache `D:\hf_cache`) e download direto do GGUF oficial dos
-    GitHub Releases quando o arquivo não existe.
-  - Fallback técnico único para `qwen3:4b` em falha de rede ou de registro,
-    mantendo o aplicativo operacional sem intervenção manual.
-  - Benchmark comportamental determinístico (`split=teste`, 50 casos,
-    `seed=42`): **62,00%** de acurácia e **100,00%** de conformidade de esquema
-    JSON, contra **58,00%** de `qwen3:4b`; `p50 = 2.681 ms` e
-    `p95 = 2.994 ms`, com **0,00%** de falha de parsing.
-
-    > **Correção da F1 (2026-12-12):** com o template de chat corrigido e
-    > `think=false`, o v2 Q4 fez **52,00%** e o F16 **52,00%**, contra
-    > **56,00%** da base; o número de 62,00% acima não se reproduz e a
-    > alegação de +4 p.p. está retirada. Ver
-    > `finetuning/relatorios/benchmark_nexusgeo_v2_teste_f1.json` e o
-    > histórico `benchmark_nexusgeo_v2_teste_2026-11-25.json`.
-  - **Publicação oficial do GGUF no Hugging Face** — pesos `Q4_K_M` em
-    [`tiagotmaia/nexusgeo-qwen3-4b-v2-GGUF`](https://huggingface.co/tiagotmaia/nexusgeo-qwen3-4b-v2-GGUF)
-    sob licença **Apache-2.0**, instaláveis com
-    `ollama run hf.co/tiagotmaia/nexusgeo-qwen3-4b-v2-GGUF:Q4_K_M`. O
-    `setup_llm.py` continua baixando dos GitHub Releases; o caminho do Hugging
-    Face é a alternativa manual documentada.
 - **Persistência e Concorrência (`SQLite WAL`)** — migração do armazenamento
   de histórico, sessões e metadados para SQLite em modo WAL, com
   `journal_mode=WAL`, `foreign_keys=ON` e `busy_timeout=30000`.

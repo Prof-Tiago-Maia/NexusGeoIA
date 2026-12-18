@@ -143,9 +143,7 @@ Características que tornam essa camada adequada à auditoria:
 
 ### 2.2 Camada de síntese local
 
-A síntese roda no Ollama com `qwen3:4b` como padrão até a v3 e o modelo
-próprio `nexusgeo-qwen3-4b-v2-q4` (GGUF `Q4_K_M`) também instalado e
-selecionável. O texto base está em
+A síntese roda no Ollama com `qwen3:4b`. O texto base está em
 `prompts/system_base.txt` e recebe o bloco do Perfil Analítico ativo
 (`core/analytical_profiles.py`). O orquestrador (`core/assistant.py`)
 injeta as tabelas de contexto e a instrução de idioma
@@ -181,7 +179,7 @@ auditor não recebe apenas a conclusão; recebe o lastro.
 
 | Papel | Família | Exemplos aceitos |
 |---|---|---|
-| **Família A** — geradora local | Qwen | `qwen3:4b` (padrão até a v3), `nexusgeo-qwen3-4b-v2-q4` (selecionável) via Ollama |
+| **Família A** — geradora local | Qwen | `qwen3:4b` via Ollama |
 | **Família B** — auditora | não-Qwen | Gemini, DeepSeek, Claude, GPT ou outro provedor de família distinta |
 
 Regras:
@@ -228,7 +226,7 @@ silenciosamente o anterior.
 ## 4. Estágio 1 — Recuperação Determinística e Triagem Local (Família A)
 
 **Responsável:** NexusGeo IA com modelo local Qwen 3
-(`qwen3:4b` como padrão até a v3; `nexusgeo-qwen3-4b-v2-q4` selecionável).
+(`qwen3:4b`).
 **Objetivo:** transformar a pergunta em um pacote de evidências primárias
 verificável, antes de qualquer conclusão forte.
 
@@ -321,7 +319,7 @@ técnico produzido por outro modelo de linguagem.
 CONTEXTO DA AUDITORIA
 - Documento auditado: {{NOME_DO_ARQUIVO_MD}}
 - Aplicativo e versão: NexusGeo IA v{{VERSAO}} (ex.: 1.0.1)
-- Modelo gerador (Família A): {{MODELO_GERADOR}} (ex.: qwen3:4b via Ollama; ou nexusgeo-qwen3-4b-v2-q4)
+- Modelo gerador (Família A): {{MODELO_GERADOR}} (ex.: qwen3:4b via Ollama)
 - Perfil analítico declarado: {{PERFIL}}
 - Fontes primárias consultadas: {{LISTA_DE_FONTES}}
 - Anexos disponíveis: {{LISTA_DE_PDF_TABELAS_CSV}}
@@ -530,7 +528,7 @@ pergunta, as fontes, os modelos e a conclusão.
 | Campo | Exemplo | Onde fica |
 |---|---|---|
 | Versão do aplicativo | `NexusGeo IA v1.0.1` | `APP_VERSION` em `config.py` |
-| Modelo gerador (Família A) | `qwen3:4b` (padrão até a v3; `nexusgeo-qwen3-4b-v2-q4` selecionável) | mensagem e registro do parecer |
+| Modelo gerador (Família A) | `qwen3:4b` | mensagem e registro do parecer |
 | Modelo auditor (Família B) | `gemini-2.5-pro` / `deepseek-chat` | relatório de auditoria |
 | Perfil analítico | `Exploração Mineral & Geoquímica` | cabeçalho do parecer |
 | Fontes consultadas | RIGeo, GeoSGB, ANM/SIGMINE, OpenAlex | cabeçalho e metadados |

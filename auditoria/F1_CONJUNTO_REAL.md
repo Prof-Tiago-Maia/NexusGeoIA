@@ -20,7 +20,7 @@ sintético.
 
 1. **Histórico do app:** exportar de uma **cópia** do banco, com
    `NEXUSGEO_DB_PATH` temporário; nunca abrir `data/nexusgeoia.db` pelo
-   pacote `finetuning/`.
+   pacote de avaliação.
 2. Sanitizar: remover nomes, e-mails, telefones, documentos, endereços e
    qualquer dado pessoal; manter apenas a pergunta técnica e o contexto
    geológico.
@@ -75,7 +75,7 @@ sintético.
 
 - 150–250 pares, 30–50% real/humano, zero PII.
 - Manifesto com hashes, origem, licença, revisor e kappa.
-- Nenhuma interseção com o teste sintético v2 nem com o desafio.
+- Nenhuma interseção com o teste sintético congelado nem com o desafio.
 - Relatório do benchmark no conjunto real com IC por bootstrap e McNemar por
   par.
 

@@ -52,8 +52,7 @@ PASTAS_EXCLUIDAS = {
 # Pacotes internos do projeto. Um import que comece por um destes nomes
 # precisa resolver para um modulo realmente existente.
 PACOTES_INTERNOS = {"adapters", "app", "config", "core", "database",
-                    "finetuning", "launcher_desktop", "services",
-                    "setup_llm", "ui", "utils"}
+                    "launcher_desktop", "services", "setup_llm", "ui", "utils"}
 
 
 def _caminho_relativo(raiz: Path, caminho: Path) -> Path:

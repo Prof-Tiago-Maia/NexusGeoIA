@@ -18,7 +18,7 @@ flowchart LR
     Q["Query / Spatial Target"] --> R["Routing & Filters (smart_router / source_router)"]
     R --> P["Parallel Fetch: 11 Sources + WFS 2.0 + Hybrid RRF RAG"]
     P --> C["Evidence Catalog <= 8,000 tokens (evidence_catalog)"]
-    C --> S["Local Synthesis think=False (Ollama qwen3:4b / v2-q4)"]
+    C --> S["Local Synthesis think=False (Ollama qwen3:4b)"]
     S --> V1["[E-...] Contract + OBSERVED / DERIVED / INFERRED States"]
     V1 --> V2["Deterministic Content Verifier (content_verifier)"]
     V2 --> V3["Local NLI Entailment Verifier (nli_verifier)"]
@@ -32,7 +32,7 @@ flowchart LR
 - **Transactional storage (`services/db_service.py`, `services/history_db.py`):** single database at `data/nexusgeoia.db` (schema `v2` with backward-compatible `v1 -> v2` migration), configured with `PRAGMA journal_mode=WAL`, `foreign_keys=ON`, `busy_timeout=30000` (30 s), and `secure_delete=ON` on deletions.
 - **Path resolution:** strict precedence `NEXUSGEO_DB_PATH` > `ASSISTENTE_DATA_DIR` > `config.DATA_DIR` (`%LOCALAPPDATA%\NexusGeoIA` for installed builds; extracted folder for portable builds when writable).
 - **Asynchronous compaction:** physical `VACUUM` is decoupled from the synchronous UI path via `compactar_banco()`, controlled by `NEXUSGEO_COMPACTAR_AUTO` (default `0`).
-- **Integrity guard (`DB_INTOCADO=True`):** test suites and `finetuning/` routines verify the SHA-256 hash of the main database and `-wal`/`-shm` sidecars before and after execution, operating strictly on isolated temporary databases.
+- **Integrity guard (`DB_INTOCADO=True`):** test suites verify the SHA-256 hash of the main database and `-wal`/`-shm` sidecars before and after execution, operating strictly on isolated temporary databases.
 
 ---
 
@@ -98,18 +98,10 @@ Precedence is strictly monotonic: `FAIL` > `HOLD` > `PASS`. Responses truncated 
 
 ---
 
-## 7. Local Engine and Reproducible Behavioral Evaluation (`finetuning/`)
-
-> [!WARNING]
-> The metrics below measure **behavioral adherence** (workflow routing, From–To extraction, and governance JSON schema conformance) on a controlled synthetic benchmark (`split=teste`, 50 cases / 25 bilingual pairs, `seed=42`), **not** field-level geological factual accuracy.
+## 7. Local Engine
 
 - **Inference configuration (`services/llm_service.py`):** synthesis runs with `think=False`, `OLLAMA_NUM_CTX = 32000` (`4096` for short auxiliary tasks), and `OLLAMA_NUM_PREDICT = 4096`.
-- **Default-model policy (`config.py`, `setup_llm.py`, since 2026-12-18):** an explicit `modelo_padrao` in `config_local.json` is preserved. Without an explicit choice, installed-model priority (`qwen3:4b` first) wins over the last `modelo_ollama`; when registering a model, setup writes `qwen3:4b` if the field is absent and does not promote the fine-tuned model to default.
-- **Audited F1 results (2026-12-12, corrected Jinja template):**
-  - `qwen3:4b` (base, **system default model until v3**): **56.00%** overall accuracy (28/50; governance 4/14, borehole 12/18, workflow 12/18) and **96.00%** schema conformance.
-  - `nexusgeo-qwen3-4b-v2-q4` (QLoRA `r=8`, `alpha=16`, 4-bit NF4, GGUF `Q4_K_M`, selectable): **52.00%** overall accuracy (26/50; governance 4/14, borehole 8/18, workflow 14/18) and **98.00%** JSON schema conformance.
-  - `nexusgeo-qwen3-4b-v2-f16`: **52.00%** (26/50), confirming that the gap relative to the base model stems from `cm -> m` unit-conversion behavior rather than `Q4_K_M` quantization.
-  - The earlier `62.00%` figure (recorded on `2026-11-25` under the pre-fix chat template) is not reproducible under standardized decoding, and the `+4 p.p.` claim has been formally withdrawn.
+- **Official model (`config.py`, `setup_llm.py`):** the only synthesis model provisioned is `qwen3:4b`. An explicit `modelo_padrao` in `config_local.json` is preserved; without an explicit choice, `qwen3:4b` prevails when installed. Setup writes `qwen3:4b` when the field is absent.
 
 ---
 

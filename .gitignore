@@ -139,8 +139,7 @@ Thumbs.db
 Desktop.ini
 $RECYCLE.BIN/
 
-# Pesos e checkpoints de treino LoRA (>50 MB)
-finetuning/adaptadores/
+# Pesos e checkpoints locais grandes (>50 MB)
 *.safetensors
 *.pt
 *.pth

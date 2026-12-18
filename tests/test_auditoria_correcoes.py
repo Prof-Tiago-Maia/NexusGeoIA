@@ -8,11 +8,10 @@ from pathlib import Path
 from unittest import mock
 
 from services import db_service, document_parser, llm_service, rag_service
-import setup_llm
 
 
 class TestAuditoriaCorrecoes(unittest.TestCase):
-    """Cobertura das correções de governança, VACUUM, OCR, RAG, GGUF e i18n."""
+    """Cobertura das correções de governança, VACUUM, OCR, RAG e i18n."""
 
     def test_classificar_intencao_repara_uma_vez(self):
         fake_client = mock.MagicMock()
@@ -180,15 +179,6 @@ class TestAuditoriaCorrecoes(unittest.TestCase):
 
             rag_service.limpar_cache()
             self.assertEqual(len(rag_service._CACHE_INDICE), 0)
-
-    def test_caminho_gguf_local_hash_divergente_retorna_none(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            modelo = Path(tmp) / "models" / setup_llm.ARQUIVO_GGUF_LOCAL
-            modelo.parent.mkdir(parents=True, exist_ok=True)
-            modelo.write_bytes(b"conteudo-gguf-fake")
-            with mock.patch.object(setup_llm.config, "diretorio_do_projeto", return_value=tmp):
-                with mock.patch.object(setup_llm, "GGUF_CACHE_PADRAO", Path(tmp) / "inexistente.gguf"):
-                    self.assertIsNone(setup_llm.caminho_gguf_local())
 
     def test_upload_pdf_com_lixo_inicial_e_cota_invalida(self):
         with tempfile.TemporaryDirectory() as tmp:

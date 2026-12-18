@@ -1,8 +1,8 @@
 """Testes offline do configurador do modelo local (``setup_llm.py``).
 
-Cobrem o fluxo único do modelo oficial da v1.0.0, o download atômico do
-GGUF, o fallback técnico ``qwen3:4b``, a persistência em
-``config_local.json`` e a prioridade de leitura em ``config.py``.
+Cobrem o fluxo único do modelo oficial (``qwen3:4b``), o download pelo
+Ollama, a persistência em ``config_local.json`` e a prioridade de leitura
+em ``config.py``.
 Nenhum teste abre janela, acessa a rede, executa o Ollama ou usa
 navegador.
 """
@@ -133,13 +133,8 @@ def json_dumps(dados):
 class TestModeloUnico(unittest.TestCase):
     """Não existe catálogo: só o modelo oficial e o fallback técnico."""
 
-    def test_modelo_oficial_e_fallback_tecnico(self):
-        self.assertEqual(
-            setup_llm.NOME_MODELO_LOCAL,
-            "nexusgeo-qwen3-4b-v2-q4",
-        )
-        self.assertEqual(setup_llm.ARQUIVO_GGUF_LOCAL, "nexusgeo-qwen3-4b-v2-Q4_K_M.gguf")
-        self.assertEqual(setup_llm.MODELO_TECNICO_FALLBACK, "qwen3:4b")
+    def test_modelo_oficial_unico(self):
+        self.assertEqual(setup_llm.NOME_MODELO_LOCAL, "qwen3:4b")
 
     def test_catalogo_antigo_nao_existe_mais(self):
         for atributo in (
@@ -160,28 +155,12 @@ class TestModeloUnico(unittest.TestCase):
             with self.subTest(atributo=atributo):
                 self.assertFalse(hasattr(setup_llm, atributo))
 
-    def test_url_oficial_do_gguf(self):
-        self.assertTrue(
-            setup_llm.URL_GGUF_OFICIAL.startswith(
-                "https://github.com/Prof-Tiago-Maia/NexusGeoIA/releases/"
-            )
-        )
-        self.assertTrue(
-            setup_llm.URL_GGUF_OFICIAL.endswith(
-                "/v1.0.0/nexusgeo-qwen3-4b-v2-Q4_K_M.gguf"
-            )
-        )
-
     def test_formatar_mb_pt_e_en(self):
         self.assertEqual(setup_llm.formatar_mb(1024 * 1024, "pt"), "1,0 MB")
         self.assertEqual(setup_llm.formatar_mb(1024 * 1024, "en"), "1.0 MB")
         self.assertEqual(setup_llm.formatar_mb(None, "pt"), "—")
 
     def test_nome_base_modelo(self):
-        self.assertEqual(
-            setup_llm.nome_base_modelo("nexusgeo-qwen3-4b-v2-q4:latest"),
-            "nexusgeo-qwen3-4b-v2-q4",
-        )
         self.assertEqual(
             setup_llm.nome_base_modelo("qwen3:4b"),
             "qwen3",
@@ -197,7 +176,7 @@ class TestModeloUnico(unittest.TestCase):
         for idioma in ("pt", "en"):
             with self.subTest(idioma=idioma):
                 self.assertIn(
-                    "nexusgeo-qwen3-4b-v2-q4",
+                    "qwen3:4b",
                     setup_llm.texto("subtitulo", idioma),
                 )
                 self.assertNotIn(
@@ -209,21 +188,28 @@ class TestModeloUnico(unittest.TestCase):
         with mock.patch.object(
             setup_llm,
             "modelos_instalados",
-            return_value=["qwen3:4b"],
+            return_value=["llama3:8b"],
         ):
             self.assertFalse(setup_llm.modelo_local_registrado())
 
         with mock.patch.object(
             setup_llm,
             "modelos_instalados",
-            return_value=["nexusgeo-qwen3-4b-v2-q4:latest"],
+            return_value=["qwen3:4b"],
         ):
             self.assertTrue(setup_llm.modelo_local_registrado())
 
         with mock.patch.object(
             setup_llm,
             "modelos_instalados",
-            return_value=["nexusgeo-qwen3-4b-v2-q4", "qwen3:4b"],
+            return_value=["qwen3:4b:latest"],
+        ):
+            self.assertTrue(setup_llm.modelo_local_registrado())
+
+        with mock.patch.object(
+            setup_llm,
+            "modelos_instalados",
+            return_value=["qwen3:8b", "qwen3:4b"],
         ):
             self.assertTrue(setup_llm.modelo_local_registrado())
 
@@ -278,7 +264,7 @@ class TestServicoOllama(unittest.TestCase):
             return_value={
                 "models": [
                     {"name": "qwen3:4b"},
-                    {"model": "nexusgeo-qwen3-4b-v2-q4"},
+                    {"model": "llama3:8b"},
                     {"name": ""},
                     "ignorado",
                 ]
@@ -286,7 +272,7 @@ class TestServicoOllama(unittest.TestCase):
         ):
             self.assertEqual(
                 setup_llm.modelos_instalados(),
-                ["qwen3:4b", "nexusgeo-qwen3-4b-v2-q4"],
+                ["qwen3:4b", "llama3:8b"],
             )
 
     def test_modelos_instalados_sem_lista(self):
@@ -488,7 +474,7 @@ class TestDiagnosticoPermissao(unittest.TestCase):
         eventos = []
 
         resultado = setup_llm.baixar_modelos(
-            ["qwen3:4b", "nexusgeo-qwen3-4b-v2-q4"],
+            ["qwen3:4b", "llama3:8b"],
             sessao=sessao,
             ao_progresso=eventos.append,
             idioma="pt",
@@ -497,7 +483,7 @@ class TestDiagnosticoPermissao(unittest.TestCase):
         # O segundo modelo continua baixando normalmente.
         self.assertEqual(
             resultado["instalados"],
-            ["nexusgeo-qwen3-4b-v2-q4"],
+            ["llama3:8b"],
         )
 
         falha = resultado["falhas"]["qwen3:4b"]
@@ -573,7 +559,7 @@ class TestInterfaceSemCatalogo(unittest.TestCase):
         codigo = inspect.getsource(setup_llm.principal)
 
         self.assertIn("modelo_local_registrado", codigo)
-        self.assertIn("caminho_gguf_local", codigo)
+        self.assertNotIn("caminho_gguf_local", codigo)
         self.assertIn("abrir_interface", codigo)
         self.assertNotIn("seletor", codigo)
 
@@ -1046,106 +1032,6 @@ class TestGarantirServicoComInstalacao(unittest.TestCase):
 # Fila de download
 # ---------------------------------------------------------------------------
 
-# ---------------------------------------------------------------------------
-# Download do GGUF oficial e persistência do modelo único
-# ---------------------------------------------------------------------------
-
-class RespostaGgufFalsa:
-    """Resposta binária mínima compatível com ``baixar_gguf_oficial``."""
-
-    def __init__(self, blocos, total=None, falhar_em=None):
-        self._blocos = list(blocos)
-        self._falhar_em = falhar_em
-        self.headers = {}
-        if total is not None:
-            self.headers["Content-Length"] = str(total)
-        self.fechada = False
-        self.lido = 0
-
-    def read(self, tamanho=None):
-        self.lido += 1
-
-        if self._falhar_em is not None and self.lido >= self._falhar_em:
-            raise OSError("conexão interrompida")
-
-        if not self._blocos:
-            return b""
-
-        return self._blocos.pop(0)
-
-    def __enter__(self):
-        return self
-
-    def __exit__(self, *_args):
-        self.fechada = True
-        return False
-
-
-def _abrir_com(resposta):
-    return lambda _url: resposta
-
-
-class TestDownloadGgufOficial(unittest.TestCase):
-    """Download atômico do GGUF com progresso e limpeza do parcial."""
-
-    def setUp(self):
-        self._pasta = novo_diretorio_temporario()
-        self.destino = self._pasta / "nexusgeo-qwen3-4b-v2-Q4_K_M.gguf"
-
-    def tearDown(self):
-        shutil.rmtree(self._pasta, ignore_errors=True)
-
-    def test_baixa_e_reporta_progresso(self):
-        blocos = [b"a" * 1024, b"b" * 1024, b""]
-        resposta = RespostaGgufFalsa(blocos, total=2048)
-        eventos = []
-        import hashlib
-        digest = hashlib.sha256(b"a" * 1024 + b"b" * 1024).hexdigest()
-
-        caminho = setup_llm.baixar_gguf_oficial(
-            destino=self.destino,
-            ao_progresso=eventos.append,
-            abrir=_abrir_com(resposta),
-            sha256_esperado=digest,
-        )
-
-        self.assertEqual(caminho, self.destino)
-        self.assertEqual(self.destino.read_bytes(), b"a" * 1024 + b"b" * 1024)
-        self.assertFalse(
-            (self._pasta / (self.destino.name + ".part")).exists()
-        )
-        self.assertGreaterEqual(len(eventos), 2)
-        self.assertEqual(eventos[-1]["baixado_bytes"], 2048)
-        self.assertEqual(eventos[-1]["percentual"], 100.0)
-
-    def test_falha_de_rede_remove_o_parcial(self):
-        resposta = RespostaGgufFalsa(
-            [b"a" * 512],
-            total=2048,
-            falhar_em=2,
-        )
-
-        with self.assertRaises(setup_llm.ErroDownload):
-            setup_llm.baixar_gguf_oficial(
-                destino=self.destino,
-                abrir=_abrir_com(resposta),
-            )
-
-        self.assertFalse(self.destino.exists())
-        self.assertFalse(
-            (self._pasta / (self.destino.name + ".part")).exists()
-        )
-
-    def test_download_vazio_falha(self):
-        with self.assertRaises(setup_llm.ErroDownload):
-            setup_llm.baixar_gguf_oficial(
-                destino=self.destino,
-                abrir=_abrir_com(RespostaGgufFalsa([])),
-            )
-
-        self.assertFalse(self.destino.exists())
-
-
 class TestPersistenciaModeloUnico(unittest.TestCase):
     """O config_local.json grava o modelo único e o ``modelo_ollama``."""
 
@@ -1175,31 +1061,22 @@ class TestPersistenciaModeloUnico(unittest.TestCase):
         self.assertEqual(dados["versao_config"], config.VERSAO_CONFIG_LOCAL)
         self.assertIn("atualizado_em", dados)
 
-    def test_persistir_fallback_tecnico(self):
-        dados = setup_llm.persistir_modelo(
-            setup_llm.MODELO_TECNICO_FALLBACK,
-            caminho=self.caminho,
-        )
-
-        self.assertEqual(dados["modelo_ollama"], "qwen3:4b")
-        self.assertEqual(dados["modelo_padrao"], "qwen3:4b")
-        self.assertEqual(config.modelo_padrao_do_config(dados), "qwen3:4b")
-
     def test_persistir_acumula_sem_duplicar(self):
         setup_llm.persistir_modelo(caminho=self.caminho)
-        dados = setup_llm.persistir_modelo(
-            setup_llm.MODELO_TECNICO_FALLBACK,
-            caminho=self.caminho,
-        )
+        dados = setup_llm.persistir_modelo("llama3:8b", caminho=self.caminho)
 
         self.assertEqual(
             dados["modelos_instalados"],
-            [setup_llm.MODELO_TECNICO_FALLBACK, setup_llm.NOME_MODELO_LOCAL],
+            ["llama3:8b", setup_llm.NOME_MODELO_LOCAL],
         )
         self.assertEqual(dados["modelo_padrao"], "qwen3:4b")
+        self.assertEqual(config.modelo_padrao_do_config(dados), "qwen3:4b")
+
+        dados = setup_llm.persistir_modelo("qwen3:4b", caminho=self.caminho)
+
         self.assertEqual(
-            config.modelo_padrao_do_config(dados),
-            setup_llm.MODELO_TECNICO_FALLBACK,
+            dados["modelos_instalados"],
+            ["qwen3:4b", "llama3:8b"],
         )
 
     def test_persistir_preserva_modelo_padrao_explicito(self):
@@ -1224,22 +1101,19 @@ class TestPersistenciaModeloUnico(unittest.TestCase):
         self.caminho.write_text(
             json.dumps(
                 {
-                    "modelo_padrao": setup_llm.NOME_MODELO_LOCAL,
-                    "modelos_instalados": [setup_llm.NOME_MODELO_LOCAL],
+                    "modelo_padrao": "llama3:8b",
+                    "modelos_instalados": ["llama3:8b"],
                 }
             ),
             encoding="utf-8",
         )
 
-        dados = setup_llm.persistir_modelo(
-            setup_llm.MODELO_TECNICO_FALLBACK,
-            caminho=self.caminho,
-        )
+        dados = setup_llm.persistir_modelo(caminho=self.caminho)
 
-        self.assertEqual(dados["modelo_padrao"], setup_llm.NOME_MODELO_LOCAL)
+        self.assertEqual(dados["modelo_padrao"], "llama3:8b")
         self.assertEqual(
             config.modelo_padrao_do_config(dados),
-            setup_llm.NOME_MODELO_LOCAL,
+            "llama3:8b",
         )
 
     def test_persistir_rejeita_modelo_vazio(self):
@@ -1274,25 +1148,19 @@ class TestPersistenciaModeloUnico(unittest.TestCase):
 
 
 class TestFluxoModeloOficial(unittest.TestCase):
-    """Ordem registrado -> GGUF local -> download -> fallback técnico."""
+    """Ordem: modelo já registrado -> download pelo Ollama."""
 
     def setUp(self):
-        self._pasta = novo_diretorio_temporario()
-        self.gguf = self._pasta / setup_llm.ARQUIVO_GGUF_LOCAL
-        # O fluxo passou a hashear o GGUF (F0.9): o arquivo precisa existir.
-        self.gguf.write_bytes(b"GGUF-ficticio-para-teste")
         self.eventos = []
 
-    def tearDown(self):
-        shutil.rmtree(self._pasta, ignore_errors=True)
-
-    def _fluxo(self, servico=None):
+    def _fluxo(self, servico=None, forcar=False):
         with mock.patch.object(
             setup_llm,
             "garantir_servico_ollama",
             return_value=servico or {"ativo": True},
         ):
             return setup_llm.garantir_modelo_oficial(
+                forcar=forcar,
                 ao_progresso=self.eventos.append,
             )
 
@@ -1302,113 +1170,77 @@ class TestFluxoModeloOficial(unittest.TestCase):
         ), mock.patch.object(
             setup_llm, "persistir_modelo", return_value={"modelo_padrao": setup_llm.NOME_MODELO_LOCAL}
         ) as persistir, mock.patch.object(
-            setup_llm, "baixar_gguf_oficial"
-        ) as baixar, mock.patch.object(
-            setup_llm, "registrar_modelo_local"
-        ) as registrar:
+            setup_llm, "baixar_modelo"
+        ) as baixar:
             resultado = self._fluxo()
 
         self.assertEqual(resultado["origem"], "registrado")
         self.assertEqual(resultado["modelo"], setup_llm.NOME_MODELO_LOCAL)
         persistir.assert_called_once_with(setup_llm.NOME_MODELO_LOCAL)
         baixar.assert_not_called()
-        registrar.assert_not_called()
         self.assertEqual(self.eventos[-1]["tipo"], "finalizado")
 
-    def test_gguf_local_e_registrado(self):
+    def test_modelo_ausente_baixa_pelo_ollama(self):
         with mock.patch.object(
             setup_llm, "modelo_local_registrado", return_value=False
         ), mock.patch.object(
-            setup_llm, "caminho_gguf_local", return_value=self.gguf
-        ), mock.patch.object(
-            setup_llm, "registrar_modelo_local", return_value=setup_llm.NOME_MODELO_LOCAL
-        ) as registrar, mock.patch.object(
-            setup_llm, "persistir_modelo", return_value={}
-        ), mock.patch.object(
-            setup_llm, "baixar_gguf_oficial"
-        ) as baixar:
-            resultado = self._fluxo()
-
-        self.assertEqual(resultado["origem"], "gguf")
-        registrar.assert_called_once()
-        self.assertEqual(registrar.call_args.kwargs["gguf"], self.gguf)
-        baixar.assert_not_called()
-
-    def test_gguf_ausente_baixa_e_registra(self):
-        with mock.patch.object(
-            setup_llm, "modelo_local_registrado", return_value=False
-        ), mock.patch.object(
-            setup_llm, "caminho_gguf_local", return_value=None
-        ), mock.patch.object(
-            setup_llm, "baixar_gguf_oficial", return_value=self.gguf
+            setup_llm, "baixar_modelo", return_value=True
         ) as baixar, mock.patch.object(
-            setup_llm, "registrar_modelo_local", return_value=setup_llm.NOME_MODELO_LOCAL
-        ), mock.patch.object(
-            setup_llm, "persistir_modelo", return_value={}
-        ):
-            resultado = self._fluxo()
-
-        self.assertEqual(resultado["origem"], "gguf")
-        baixar.assert_called_once()
-
-    def test_falha_de_download_usa_fallback_tecnico(self):
-        with mock.patch.object(
-            setup_llm, "modelo_local_registrado", return_value=False
-        ), mock.patch.object(
-            setup_llm, "caminho_gguf_local", return_value=None
-        ), mock.patch.object(
-            setup_llm, "baixar_gguf_oficial", side_effect=setup_llm.ErroDownload("sem rede")
-        ), mock.patch.object(
-            setup_llm, "baixar_modelo"
-        ) as baixar_modelo, mock.patch.object(
             setup_llm, "persistir_modelo", return_value={}
         ) as persistir:
             resultado = self._fluxo()
 
-        self.assertEqual(resultado["origem"], "fallback")
-        self.assertEqual(resultado["modelo"], "qwen3:4b")
-        baixar_modelo.assert_called_once()
-        self.assertEqual(baixar_modelo.call_args.args[0], "qwen3:4b")
-        persistir.assert_called_once_with("qwen3:4b")
+        self.assertEqual(resultado["origem"], "ollama")
+        self.assertEqual(resultado["modelo"], setup_llm.NOME_MODELO_LOCAL)
+        baixar.assert_called_once_with(
+            setup_llm.NOME_MODELO_LOCAL,
+            host=setup_llm.HOST_OLLAMA_PADRAO,
+            ao_progresso=self.eventos.append,
+        )
+        persistir.assert_called_once_with(setup_llm.NOME_MODELO_LOCAL)
+        self.assertIn({"tipo": "status", "etapa": "baixando"}, self.eventos)
 
-    def test_falha_do_ollama_create_usa_fallback(self):
+    def test_forcar_baixa_mesmo_registrado(self):
         with mock.patch.object(
-            setup_llm, "modelo_local_registrado", return_value=False
+            setup_llm, "modelo_local_registrado", return_value=True
         ), mock.patch.object(
-            setup_llm, "caminho_gguf_local", return_value=self.gguf
-        ), mock.patch.object(
-            setup_llm, "registrar_modelo_local", return_value=None
-        ), mock.patch.object(
-            setup_llm, "baixar_modelo"
-        ) as baixar_modelo, mock.patch.object(
+            setup_llm, "baixar_modelo", return_value=True
+        ) as baixar, mock.patch.object(
             setup_llm, "persistir_modelo", return_value={}
         ):
-            resultado = self._fluxo()
+            resultado = self._fluxo(forcar=True)
 
-        self.assertEqual(resultado["origem"], "fallback")
-        self.assertEqual(baixar_modelo.call_args.args[0], "qwen3:4b")
+        self.assertEqual(resultado["origem"], "ollama")
+        baixar.assert_called_once()
 
     def test_ollama_indisponivel_levanta_erro(self):
         with mock.patch.object(
             setup_llm, "modelo_local_registrado", return_value=False
-        ), mock.patch.object(
-            setup_llm, "caminho_gguf_local", return_value=None
         ):
             with self.assertRaises(setup_llm.ErroDownload):
                 self._fluxo({"ativo": False, "mensagem": "sem Ollama"})
 
-    def test_fallback_que_falha_levanta_erro(self):
+    def test_falha_de_download_levanta_erro(self):
         with mock.patch.object(
             setup_llm, "modelo_local_registrado", return_value=False
         ), mock.patch.object(
-            setup_llm, "caminho_gguf_local", return_value=None
-        ), mock.patch.object(
-            setup_llm, "baixar_gguf_oficial", side_effect=setup_llm.ErroDownload("sem rede")
+            setup_llm, "baixar_modelo", side_effect=setup_llm.ErroDownload("sem rede")
+        ):
+            with self.assertRaises(setup_llm.ErroDownload) as contexto:
+                self._fluxo()
+
+        self.assertIn("sem rede", str(contexto.exception))
+
+    def test_excecao_inesperada_vira_erro_de_download(self):
+        with mock.patch.object(
+            setup_llm, "modelo_local_registrado", return_value=False
         ), mock.patch.object(
             setup_llm, "baixar_modelo", side_effect=RuntimeError("Ollama offline")
         ):
-            with self.assertRaises(setup_llm.ErroDownload):
+            with self.assertRaises(setup_llm.ErroDownload) as contexto:
                 self._fluxo()
+
+        self.assertIn("Ollama offline", str(contexto.exception))
 
 
 class TestEntradaPrincipal(unittest.TestCase):
@@ -1427,32 +1259,21 @@ class TestEntradaPrincipal(unittest.TestCase):
         persistir.assert_called_once_with(setup_llm.NOME_MODELO_LOCAL)
         abrir.assert_not_called()
 
-    def test_forcar_refaz_registro_sem_interface(self):
+    def test_forcar_abre_interface(self):
         with mock.patch.object(
             setup_llm, "modelo_local_registrado", return_value=True
         ), mock.patch.object(
-            setup_llm, "caminho_gguf_local", return_value=Path("gguf.gguf")
+            setup_llm, "tkinter_disponivel", return_value=True
         ), mock.patch.object(
-            setup_llm, "calcular_sha256_arquivo", return_value="0" * 64
-        ), mock.patch.object(
-            setup_llm, "registrar_modelo_local", return_value=setup_llm.NOME_MODELO_LOCAL
-        ), mock.patch.object(
-            setup_llm, "persistir_modelo"
-        ) as persistir, mock.patch.object(
             setup_llm, "abrir_interface"
         ) as abrir:
             self.assertEqual(setup_llm.principal(["--forcar"]), 0)
 
-        persistir.assert_called_once_with(
-            setup_llm.NOME_MODELO_LOCAL, sha256_gguf="0" * 64
-        )
-        abrir.assert_not_called()
+        abrir.assert_called_once_with(forcar=True)
 
-    def test_sem_gguf_usa_interface(self):
+    def test_modelo_ausente_usa_interface(self):
         with mock.patch.object(
             setup_llm, "modelo_local_registrado", return_value=False
-        ), mock.patch.object(
-            setup_llm, "caminho_gguf_local", return_value=None
         ), mock.patch.object(
             setup_llm, "tkinter_disponivel", return_value=True
         ), mock.patch.object(setup_llm, "abrir_interface") as abrir:
@@ -1463,8 +1284,6 @@ class TestEntradaPrincipal(unittest.TestCase):
     def test_sem_tkinter_cai_para_cli(self):
         with mock.patch.object(
             setup_llm, "modelo_local_registrado", return_value=False
-        ), mock.patch.object(
-            setup_llm, "caminho_gguf_local", return_value=None
         ), mock.patch.object(
             setup_llm, "tkinter_disponivel", return_value=False
         ), mock.patch.object(
@@ -1477,8 +1296,6 @@ class TestEntradaPrincipal(unittest.TestCase):
     def test_falha_da_interface_retorna_codigo_de_erro(self):
         with mock.patch.object(
             setup_llm, "modelo_local_registrado", return_value=False
-        ), mock.patch.object(
-            setup_llm, "caminho_gguf_local", return_value=None
         ), mock.patch.object(
             setup_llm, "tkinter_disponivel", return_value=True
         ), mock.patch.object(
@@ -1534,10 +1351,10 @@ class TestConfigPrioridade(unittest.TestCase):
     def test_config_local_vence_o_ambiente(self):
         self.assertEqual(
             config.resolver_modelo_inicial(
-                {"modelo_padrao": "nexusgeo-qwen3-4b-v2-q4"},
+                {"modelo_padrao": "llama3:8b"},
                 {"OLLAMA_MODEL": "qwen3:4b"},
             ),
-            "nexusgeo-qwen3-4b-v2-q4",
+            "llama3:8b",
         )
 
     def test_ambiente_vence_o_fallback(self):
@@ -1553,13 +1370,13 @@ class TestConfigPrioridade(unittest.TestCase):
         )
         self.assertEqual(config.MODELO_FALLBACK, "qwen3:4b")
 
-    def test_prioridade_da_base_ate_a_v3(self):
+    def test_prioridade_do_modelo_oficial(self):
         self.assertEqual(
             config.modelo_padrao_do_config(
                 {
                     "modelos_instalados": [
                         "qwen3:4b",
-                        "nexusgeo-qwen3-4b-v2-q4",
+                        "llama3:8b",
                     ]
                 }
             ),
@@ -1573,26 +1390,19 @@ class TestConfigPrioridade(unittest.TestCase):
         )
         self.assertEqual(
             config.modelo_padrao_do_config(
-                {"modelos_instalados": ["nexusgeo-qwen3-4b-v2-q4"]}
+                {"modelos_instalados": ["llama3:8b"]}
             ),
-            "nexusgeo-qwen3-4b-v2-q4",
+            "llama3:8b",
         )
-        self.assertEqual(
-            config.PRIORIDADE_MODELOS_PADRAO,
-            (
-                "qwen3:4b",
-                "nexusgeo-qwen3-4b-v2-q4",
-                "nexusgeo-qwen3-4b-v2",
-            ),
-        )
+        self.assertEqual(config.PRIORIDADE_MODELOS_PADRAO, ("qwen3:4b",))
 
     def test_sem_padrao_explicito_prioridade_vence_modelo_ollama(self):
         self.assertEqual(
             config.modelo_padrao_do_config(
                 {
-                    "modelo_ollama": "nexusgeo-qwen3-4b-v2-q4",
+                    "modelo_ollama": "llama3:8b",
                     "modelos_instalados": [
-                        "nexusgeo-qwen3-4b-v2-q4",
+                        "llama3:8b",
                         "qwen3:4b",
                     ],
                 }
@@ -1604,11 +1414,11 @@ class TestConfigPrioridade(unittest.TestCase):
         self.assertEqual(
             config.modelo_padrao_do_config(
                 {
-                    "modelo_padrao": "nexusgeo-qwen3-4b-v2-q4",
-                    "modelos_instalados": ["qwen3:4b", "nexusgeo-qwen3-4b-v2-q4"],
+                    "modelo_padrao": "llama3:8b",
+                    "modelos_instalados": ["qwen3:4b", "llama3:8b"],
                 }
             ),
-            "nexusgeo-qwen3-4b-v2-q4",
+            "llama3:8b",
         )
 
     def test_normalizar_lista_modelos(self):
@@ -1657,7 +1467,7 @@ class TestConfigPrioridade(unittest.TestCase):
             self.assertIn("errors", kwargs)
             self.assertEqual(kwargs["errors"].value, "replace")
 
-        self.assertGreaterEqual(encontradas, 2)
+        self.assertGreaterEqual(encontradas, 1)
 
 
 if __name__ == "__main__":

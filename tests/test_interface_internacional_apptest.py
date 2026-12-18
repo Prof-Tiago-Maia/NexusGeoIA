@@ -40,7 +40,7 @@ class TestInterfaceServicosInternacionais(unittest.TestCase):
 
         self._patch_modelos = patch(
             "services.llm_service.listar_modelos_locais",
-            return_value=["nexusgeo-qwen3-4b-v2-q4"],
+            return_value=["qwen3:4b"],
         )
         self._patch_modelos.start()
         self.addCleanup(self._patch_modelos.stop)

@@ -1,75 +1,16 @@
-"""Testes de segurança P0: integridade GGUF (SHA-256), limites de PDF/OCR e upload."""
+"""Testes de segurança P0: limites de PDF/OCR e upload."""
 
-import hashlib
-import io
-import os
 import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
-import setup_llm
 from services import document_parser, rag_service
-
-
-class _RespostaFake(io.BytesIO):
-    def __init__(self, dados):
-        super().__init__(dados)
-        self.headers = {"Content-Length": str(len(dados))}
-
-    def __enter__(self):
-        return self
-
-    def __exit__(self, *args):
-        self.close()
 
 
 class TestSegurancaP0(unittest.TestCase):
     """Valida verificações de segurança adicionadas na Fase 1."""
-
-    def test_gguf_sha256_falha_fechado_sem_env(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            arq = Path(tmp) / "modelo.gguf"
-            arq.write_bytes(b"conteudo-gguf")
-            with mock.patch.dict(os.environ, {"NEXUSGEO_GGUF_SHA256": ""}, clear=False):
-                with self.assertRaises(setup_llm.ErroDownload):
-                    setup_llm.verificar_sha256_gguf(arq)
-
-    def test_gguf_sha256_oficial_aceito_sem_env(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            arq = Path(tmp) / "nexusgeo-qwen3-4b-v2-Q4_K_M.gguf"
-            dados = b"gguf-oficial-simulado"
-            arq.write_bytes(dados)
-            digest = hashlib.sha256(dados).hexdigest()
-            with mock.patch.dict(os.environ, {"NEXUSGEO_GGUF_SHA256": ""}, clear=False), mock.patch.object(
-                setup_llm, "SHA256_GGUF_OFICIAL", digest
-            ):
-                self.assertEqual(setup_llm.verificar_sha256_gguf(arq), digest)
-
-    def test_gguf_sha256_correto_e_incorreto(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            arq = Path(tmp) / "modelo.gguf"
-            dados = b"conteudo-gguf-valido"
-            arq.write_bytes(dados)
-            digest = hashlib.sha256(dados).hexdigest()
-            self.assertEqual(setup_llm.verificar_sha256_gguf(arq, sha256_esperado=digest), digest)
-            with self.assertRaises(setup_llm.ErroDownload):
-                setup_llm.verificar_sha256_gguf(arq, sha256_esperado="0" * 64)
-
-    def test_download_gguf_remove_part_em_divergencia(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            destino = Path(tmp) / "nexus.gguf"
-            dados = b"bytes-corrompidos"
-            with self.assertRaises(setup_llm.ErroDownload):
-                setup_llm.baixar_gguf_oficial(
-                    url="https://exemplo.invalid/nexus.gguf",
-                    destino=destino,
-                    abrir=lambda _u: _RespostaFake(dados),
-                    sha256_esperado="f" * 64,
-                )
-            self.assertFalse(destino.exists())
-            self.assertFalse(destino.with_name("nexus.gguf.part").exists())
 
     def test_ocr_pagina_recusa_dimensao_excessiva_antes_de_pixmap(self):
         pagina = mock.MagicMock()

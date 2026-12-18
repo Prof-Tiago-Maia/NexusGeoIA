@@ -7,7 +7,7 @@ rem NexusGeoIA.exe (PyInstaller) ao lado deste arquivo; nesse caso o
 rem executavel e aberto direto e os dados ficam na propria pasta. Em
 rem desenvolvimento o script usa python\python.exe ou o ambiente virtual
 rem .venv. Na primeira execucao (sem config_local.json) o configurador
-rem registra o unico modelo oficial nexusgeo-qwen3-4b-v2-q4 no Ollama.
+rem baixa o unico modelo oficial qwen3:4b no Ollama.
 rem Depois disso o Streamlit abre o aplicativo.
 rem
 rem Execute com duplo clique ou pelo Prompt de Comando, a partir da pasta

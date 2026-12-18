@@ -141,9 +141,7 @@ Characteristics that make this layer suitable for auditing:
 
 ### 2.2 Local Synthesis Layer
 
-Synthesis runs on Ollama with `qwen3:4b` as default until v3 and the in-house
-model `nexusgeo-qwen3-4b-v2-q4` (GGUF `Q4_K_M`), also installed and selectable.
-The base text is in `prompts/system_base.txt` and receives the active Analytical
+Synthesis runs on Ollama with `qwen3:4b`. The base text is in `prompts/system_base.txt` and receives the active Analytical
 Profile block (`core/analytical_profiles.py`). The orchestrator
 (`core/assistant.py`) injects the context tables and the language instruction
 (`utils/i18n.py`).
@@ -178,7 +176,7 @@ auditor does not receive only the conclusion; it receives the grounding.
 
 | Role | Family | Accepted examples |
 |---|---|---|
-| **Family A** — local generator | Qwen | `qwen3:4b` (default until v3), `nexusgeo-qwen3-4b-v2-q4` (selectable) via Ollama |
+| **Family A** — local generator | Qwen | `qwen3:4b` via Ollama |
 | **Family B** — auditor | non-Qwen | Gemini, DeepSeek, Claude, GPT, or another provider from a distinct family |
 
 Rules:
@@ -224,7 +222,7 @@ one.
 ## 4. Stage 1 — Deterministic Retrieval and Local Triage (Family A)
 
 **Responsible:** NexusGeo IA with local Qwen 3 model
-(`qwen3:4b` as default until v3; `nexusgeo-qwen3-4b-v2-q4` selectable).
+(`qwen3:4b`).
 **Objective:** turn the question into a verifiable primary evidence package
 before any strong conclusion.
 
@@ -320,7 +318,7 @@ produced by another language model.
 AUDIT CONTEXT
 - Audited document: {{MD_FILE_NAME}}
 - Application and version: NexusGeo IA v{{VERSION}} (e.g., 1.0.1)
-- Generator model (Family A): {{GENERATOR_MODEL}} (e.g., qwen3:4b via Ollama; or nexusgeo-qwen3-4b-v2-q4)
+- Generator model (Family A): {{GENERATOR_MODEL}} (e.g., qwen3:4b via Ollama)
 - Declared analytical profile: {{PROFILE}}
 - Primary sources queried: {{SOURCE_LIST}}
 - Available attachments: {{PDF_TABLE_CSV_LIST}}
@@ -529,7 +527,7 @@ question, the sources, the models, and the conclusion.
 | Field | Example | Where it lives |
 |---|---|---|
 | Application version | `NexusGeo IA v1.0.1` | `APP_VERSION` in `config.py` |
-| Generator model (Family A) | `qwen3:4b` (default until v3; `nexusgeo-qwen3-4b-v2-q4` selectable) | message and report record |
+| Generator model (Family A) | `qwen3:4b` | message and report record |
 | Auditor model (Family B) | `gemini-2.5-pro` / `deepseek-chat` | audit report |
 | Analytical profile | `Mineral Exploration & Geochemistry` | report header |
 | Sources queried | RIGeo, GeoSGB, ANM/SIGMINE, OpenAlex | header and metadata |

@@ -4590,8 +4590,8 @@ if (
 ):
     del st.session_state["modelo_ollama"]
 
-# O padrão vem de config/modelo_padrao_do_config: a base qwen3:4b
-# quando instalada; o fine-tuned fica selecionável.
+# O padrão vem de config/modelo_padrao_do_config: qwen3:4b quando
+# instalado.
 modelo_padrao_interface = modelo_padrao_do_sistema(
     consultar_ollama=False
 )

@@ -15,7 +15,7 @@ O módulo resolve três coisas:
    (o modelo registrado nesta execução) e ``modelo_padrao`` (a escolha
    explícita do usuário). ``modelo_padrao`` tem prioridade sobre
    ``OLLAMA_MODEL`` do ambiente e sobre a lista de prioridade; sem
-   nenhum dos dois, vale ``qwen3:4b`` (base até a v3).
+   nenhum dos dois, vale ``qwen3:4b``.
 3. **Parâmetros do Ollama e dos conectores**, todos ajustáveis por
    variável de ambiente.
 
@@ -45,19 +45,13 @@ APP_DISPLAY_NAME = f"{APP_NAME} v{APP_VERSION}"
 # Mantido igual a ``APP_NAME`` sem espaços (validado em tests/).
 NOME_APLICATIVO = "NexusGeoIA"
 
-# Modelo padrão canônico do sistema até a v3 (F8).
-#
-# A F1 mediu 56% para a base ``qwen3:4b`` e 52% para o fine-tuned
-# ``nexusgeo-qwen3-4b-v2-q4``; o v2 continua instalado e selecionável,
-# mas só volta a ser padrão quando a v3 (RAFT) for aprovada no portão.
+# Modelo padrão canônico do sistema (F8). É o único modelo de síntese
+# provisionado por ``setup_llm.py``.
 MODELO_FALLBACK = "qwen3:4b"
 
 # Ordem de prioridade do modelo padrão gravado em ``config_local.json``.
-# A base vem primeiro; o v2 fica como segunda opção para quem já o tem.
 PRIORIDADE_MODELOS_PADRAO = (
     "qwen3:4b",
-    "nexusgeo-qwen3-4b-v2-q4",
-    "nexusgeo-qwen3-4b-v2",
 )
 
 VERSAO_CONFIG_LOCAL = 1
@@ -278,12 +272,10 @@ def modelo_padrao_do_config(dados):
     """Escolhe o modelo padrão a partir do conteúdo do ``config_local.json``.
 
     Vale primeiro o campo explícito ``modelo_padrao``. Sem ele, aplica
-    ``PRIORIDADE_MODELOS_PADRAO`` (``qwen3:4b`` >
-    ``nexusgeo-qwen3-4b-v2-q4`` > ``nexusgeo-qwen3-4b-v2``) sobre
-    ``modelos_instalados``: com a base e o v2 instalados, vale a base,
-    mesmo que ``modelo_ollama`` (último registro do ``setup_llm.py``)
-    aponte para o v2. Sem preferido instalado, usa ``modelo_ollama``;
-    sem nenhum modelo conhecido, o primeiro item de ``modelos_instalados``.
+    ``PRIORIDADE_MODELOS_PADRAO`` sobre ``modelos_instalados``. Sem
+    preferido instalado, usa ``modelo_ollama`` (último registro do
+    ``setup_llm.py``); sem nenhum modelo conhecido, o primeiro item de
+    ``modelos_instalados``.
     """
 
     if not isinstance(dados, dict):
@@ -341,10 +333,9 @@ def resolver_modelo_inicial(config_local=None, ambiente=None):
 #
 # Precedência: ``config_local.json`` (escolha explícita, gravada por
 # ``setup_llm.py`` ou pelo usuário) > variável de ambiente
-# ``OLLAMA_MODEL`` > ``qwen3:4b`` (base até a v3) > modelo fine-tuned
-# ``nexusgeo-qwen3-4b-v2-q4`` quando instalado. A interface continua
-# permitindo trocar para qualquer modelo instalado na barra lateral,
-# sem reiniciar o app.
+ # ``OLLAMA_MODEL`` > ``qwen3:4b``. A interface continua permitindo
+ # trocar para qualquer modelo instalado na barra lateral, sem
+ # reiniciar o app.
 _CONFIG_LOCAL_INICIAL = carregar_config_local()
 
 MODELOS_INSTALADOS = normalizar_lista_modelos(

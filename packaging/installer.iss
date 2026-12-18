@@ -90,7 +90,7 @@ Name: "{autodesktop}\Gerenciar Modelo Local"; Filename: "{app}\{#MyAppExeName}";
 [Run]
 ; Executa o configurador do modelo local ao final da instalacao.
 ; skipifsilent evita abrir janela em instalacoes silenciosas.
-Filename: "{app}\{#MyAppExeName}"; Parameters: "--setup-modelo"; Description: "Configurar o modelo local oficial (nexusgeo-qwen3-4b-v2-q4)"; Flags: postinstall nowait skipifsilent runascurrentuser
+Filename: "{app}\{#MyAppExeName}"; Parameters: "--setup-modelo"; Description: "Configurar o modelo local oficial (qwen3:4b)"; Flags: postinstall nowait skipifsilent runascurrentuser
 
 [Code]
 { ---------------------------------------------------------------------------

@@ -4,7 +4,7 @@
 
 **Português (PT-BR)** | [English](README.en.md) · [Manual do Usuário (PT-BR)](docs/MANUAL_USUARIO.md) | [User Guide (EN)](docs/USER_GUIDE.md)
 
-![Versão](https://img.shields.io/badge/vers%C3%A3o-v1.0.1-blue) ![Licença](https://img.shields.io/badge/licen%C3%A7a-MIT-green) ![Python](https://img.shields.io/badge/Python-3.13%20%7C%203.14-3776AB?logo=python&logoColor=white) ![Streamlit](https://img.shields.io/badge/interface-Streamlit-FF4B4B?logo=streamlit&logoColor=white) ![SQLite](https://img.shields.io/badge/persist%C3%AAncia-SQLite_WAL-003B57?logo=sqlite&logoColor=white) ![Ollama](https://img.shields.io/badge/IA_local-Ollama-000000) [![Hugging Face GGUF](https://img.shields.io/badge/Hugging_Face-nexusgeo--qwen3--4b--v2--GGUF-FFD21E?logo=huggingface&logoColor=000)](https://huggingface.co/tiagotmaia/nexusgeo-qwen3-4b-v2-GGUF)
+![Versão](https://img.shields.io/badge/vers%C3%A3o-v1.0.1-blue) ![Licença](https://img.shields.io/badge/licen%C3%A7a-MIT-green) ![Python](https://img.shields.io/badge/Python-3.13%20%7C%203.14-3776AB?logo=python&logoColor=white) ![Streamlit](https://img.shields.io/badge/interface-Streamlit-FF4B4B?logo=streamlit&logoColor=white) ![SQLite](https://img.shields.io/badge/persist%C3%AAncia-SQLite_WAL-003B57?logo=sqlite&logoColor=white) ![Ollama](https://img.shields.io/badge/IA_local-Ollama-000000)
 
 ![NexusGeo IA — Estação de Trabalho GIS Dark Mode (PT-BR)](docs/images/pt-br/01_workstation_home.png)
 
@@ -31,7 +31,7 @@ flowchart TD
     VIS --> CAT
     CIM --> CAT
 
-    CAT --> LLM["Síntese Local Ollama think=False (qwen3:4b padrão | v2-q4 selecionável)"]
+    CAT --> LLM["Síntese Local Ollama think=False (qwen3:4b)"]
     LLM --> GOV["Governança Epistêmica (OBSERVED / DERIVED / INFERRED)"]
     GOV --> VF["Verificador Factual Determinístico + Verificador NLI Local"]
     VF --> DB["Persistência Transacional SQLite WAL (data/nexusgeoia.db)"]
@@ -59,26 +59,12 @@ flowchart TD
 | **Estratigrafia Global** | [Macrostrat](https://macrostrat.org/) | Unidades litoestratigráficas e idades geocronológicas globais (Peters et al., 2018). |
 | **Bibliometria Científica** | [OpenAlex](https://openalex.org/) | Catálogo aberto global de artigos revisados por pares, autoria e DOIs (Priem et al., 2022). |
 | **Serviços Geológicos Internacionais** | 10 provedores públicos | OneGeology, USGS ScienceBase, NRCan/GSC, EGDI, Geoscience Australia/GSQ, GSJ/AIST, GeoNet NZ, CGS/DE Africa, NGD (SGS) e GSI/Bhukosh. |
-| **Síntese e Verificação NLI Local** | `Qwen/Qwen3-4B` · [nexusgeo-qwen3-4b-v2-GGUF](https://huggingface.co/tiagotmaia/nexusgeo-qwen3-4b-v2-GGUF) | `qwen3:4b` (padrão até a v3) e SLM QLoRA GGUF `Q4_K_M` selecionável (Qwen Team, 2025; Dettmers et al., 2023). |
+| **Síntese e Verificação NLI Local** | `Qwen/Qwen3-4B` | `qwen3:4b` via Ollama (Qwen Team, 2025). |
 | **RAG Híbrido, OCR e Visão** | `BAAI/bge-m3` · `RapidOCR` · `qwen3-vl:4b` | Fusão RRF de 3 sinais (Cormack et al., 2009; Chen et al., 2024), OCR adaptativo até A0/A1 em CPU e VLM local sob demanda. |
 | **Geodésia e Normas Técnicas** | `WGS 84` (`EPSG:4326`) / `SIRGAS 2000` · `ABNT NBR 6023` | Articulação sistemática de folhas CIM/IBGE (`1:1.000.000` a `1:25.000`) e padronização bibliográfica de pareceres. |
 
 > [!IMPORTANT]
 > **Supressão automática fora do Brasil:** quando a consulta informa coordenadas fora do território brasileiro sem mencionar o Brasil ou órgãos nacionais, o orquestrador suprime automaticamente os conectores exclusivamente domésticos e direciona a coleta para Macrostrat, Serviços Geológicos Internacionais, OpenAlex e RAG local.
-
-### Status de Avaliação Comportamental do Motor Local (`finetuning/`)
-
-> [!WARNING]
-> O benchmark em `finetuning/` avalia **aderência comportamental** (roteamento de workflow/intenção, extração De–Até e conformidade de esquema JSON de governança) em conjunto sintético determinístico (`split=teste`, 50 casos / 25 pares PT-BR/EN, `seed=42`, template Jinja corrigido e `think=false`), e **não** mede acurácia geológica factual em campo.
-
-| Sistema Avaliado (F1 — `2026-12-12`) | Acurácia Global | Esquema JSON | Governança (14) | Sondagem (18) | Workflow (18) | Papel na `v1.0.1` |
-| --- | ---: | ---: | ---: | ---: | ---: | --- |
-| **`qwen3:4b` (base)** | **56,00%** (28/50) | 96,00% | 4/14 | **12/18** | 12/18 | **Padrão do sistema até a v3** |
-| `nexusgeo-qwen3-4b-v2-q4` (`Q4_K_M`) | 52,00% (26/50) | **98,00%** | 4/14 | 8/18 | **14/18** | Instalado e selecionável no modal |
-| `nexusgeo-qwen3-4b-v2-f16` | 52,00% (26/50) | 92,00% | 4/14 | 10/18 | 12/18 | Controle experimental (sem efeito de quantização) |
-| Oráculo determinístico (`core/` + `services/`) | 100,00% (50/50) | 100,00% | 14/14 | 18/18 | 18/18 | Gabarito calculado pelos módulos reais |
-
-O valor histórico de `62,00%` (registrado em `2026-11-25` com template de chat anterior) não se reproduz sob decodificação padronizada; a alegação de `+4 p.p.` foi formalmente retirada e todos os relatórios permanecem auditáveis em `finetuning/relatorios/`.
 
 ---
 
@@ -125,12 +111,12 @@ ollama pull qwen3-vl:4b
 .\.venv\Scripts\python.exe -m streamlit run app.py
 ```
 
-> **Modelo padrão (2026-12-18):** `qwen3:4b` é o padrão até a v3. O `setup_llm.py` registra o fine-tuned `nexusgeo-qwen3-4b-v2-q4` como opção instalada e selecionável, mas não o promove: preserva o `modelo_padrao` já gravado em `config_local.json` e, quando o campo não existe, grava `qwen3:4b`. Sem `modelo_padrao` explícito, a prioridade dos modelos instalados (`qwen3:4b` primeiro) vence o último `modelo_ollama` registrado.
+> **Modelo padrão:** `qwen3:4b` é o único modelo de síntese local provisionado pelo `setup_llm.py`. O campo `modelo_padrao` já gravado em `config_local.json` é preservado; quando não existe, grava-se `qwen3:4b`. Sem `modelo_padrao` explícito, prevalece `qwen3:4b` quando instalado.
 
 ### Verificação de Qualidade e Empacotamento Reproduzível
 
 ```powershell
-# Suíte completa offline (1047 testes selecionados; 1051 coletados, 4 e2e desselecionados; sem rede, sem Ollama, guarda DB_INTOCADO=True)
+# Suíte completa offline (918 testes selecionados; 922 coletados, 4 e2e desselecionados; sem rede, sem Ollama, guarda DB_INTOCADO=True)
 .\.venv\Scripts\python.exe -m pytest -q
 
 # Lint estático e auditoria de imports/compilação
@@ -184,18 +170,17 @@ NexusGeoIA/
 │   └── governanca.py             # Renderização de selos epistêmicos e exportação JSON de auditoria
 ├── utils/
 │   └── i18n.py                   # Internacionalização integral PT-BR / EN
-├── finetuning/                   # Dataset comportamental v2, QLoRA, Modelfiles e relatórios F1
 ├── packaging/                    # PyInstaller (--onedir), Inno Setup, auditoria estática e smoke tests
 ├── auditoria/                    # Decisões Hugging Face, benchmarks offline e relatórios de auditoria
 ├── docs/                         # Manuais ilustrados, metodologia técnica e referências científicas
-└── tests/                        # Suíte offline com 1047 testes selecionados e guarda SHA-256 (DB_INTOCADO=True)
+└── tests/                        # Suíte offline com 918 testes selecionados e guarda SHA-256 (DB_INTOCADO=True)
 ```
 
 ### Variáveis de Ambiente de Operação e Auditoria
 
 | Variável | Padrão | Descrição |
 | --- | --- | --- |
-| `OLLAMA_MODEL` | `qwen3:4b` | Modelo padrão de síntese até a v3 (`nexusgeo-qwen3-4b-v2-q4` selecionável). |
+| `OLLAMA_MODEL` | `qwen3:4b` | Modelo padrão de síntese local. |
 | `OLLAMA_NUM_CTX` / `OLLAMA_NUM_PREDICT` | `32000` / `4096` | Janela de contexto e teto de tokens na síntese principal (`think=False`). |
 | `NEXUSGEO_EMBEDDINGS_MODELO` | `bge-m3` | Modelo local de embeddings utilizado no terceiro sinal do RAG híbrido RRF. |
 | `NEXUSGEO_VISAO` / `NEXUSGEO_VISAO_MODELO` | `1` / `qwen3-vl:4b` | Habilita (`1`) ou desliga (`0`) a leitura visual sob demanda de tabelas e figuras. |
@@ -234,8 +219,7 @@ Metadados estruturados disponíveis em [CITATION.cff](CITATION.cff) (compatível
 - **Fundamentação Metodológica e Epistêmica:** [Metodologia Técnica (PT-BR)](docs/METODOLOGIA.md) · [Technical Methodology (EN)](docs/METHODOLOGY.md)
 - **Protocolo de Pesquisa e Mitigação de Viés:** [Protocolo de Pesquisa (PT-BR)](PROTOCOLO_PESQUISA.md) · [Research Protocol (EN)](PROTOCOLO_PESQUISA.en.md)
 - **Bibliografia e Fontes Integradas:** [Referências Científicas (PT-BR)](docs/REFERENCIAS.md) · [Scientific References (EN)](docs/REFERENCES.md)
-- **Avaliação Comportamental e Pesos GGUF:** [Pacote de Fine-Tuning](finetuning/README.md) · [Model Card Hugging Face](finetuning/huggingface/README.md)
-- **Histórico, Releases e Governança:** [Changelog](CHANGELOG.md) · [Notas Históricas v1.0.0](docs/RELEASE_v1.0.0.md) · [Citação (CITATION.cff)](CITATION.cff) · [Contribuição](CONTRIBUTING.md) · [Segurança](SECURITY.md) · [Código de Conduta](CODE_OF_CONDUCT.md)
+- **Histórico, Releases e Governança:** [Changelog](CHANGELOG.md) · [Citação (CITATION.cff)](CITATION.cff) · [Contribuição](CONTRIBUTING.md) · [Segurança](SECURITY.md) · [Código de Conduta](CODE_OF_CONDUCT.md)
 - **Decisões e Benchmarks (2026-12-15):** [Decisões Hugging Face](auditoria/DECISOES_HUGGINGFACE.md) · [Trilha A GeoRAG-QA](auditoria/relatorios/georag_trilha_a_2026-12-15.md) · [Portão do GeoReranker](auditoria/relatorios/reranker_gate_2026-12-15.md) · [Spike do GeoReranker](auditoria/relatorios/reranker_spike_2026-12-15.md) · [Otimização de geração](auditoria/relatorios/geracao_otimizacao_2026-12-15.md)
 
 ---
@@ -243,5 +227,4 @@ Metadados estruturados disponíveis em [CITATION.cff](CITATION.cff) (compatível
 ## Licença e Créditos
 
 - **Código-fonte:** distribuído sob a licença **MIT** ([LICENSE](LICENSE)) — `Copyright (c) 2026 Tiago Felipe Arruda Maia`.
-- **Pesos do modelo fine-tuned (`nexusgeo-qwen3-4b-v2-GGUF`):** publicados sob **Apache-2.0**, em conformidade com o modelo base `Qwen/Qwen3-4B`.
 - **Vínculo institucional:** **projeto pessoal e independente**, desenvolvido por Tiago Felipe Arruda Maia sem vínculo ou endosso institucional dos órgãos públicos cujas APIs abertas são consultadas (SGB/CPRM, ANM, ANA, INDE, USGS e demais serviços geológicos). As sínteses geradas constituem apoio técnico auditável e não substituem levantamento de campo, revisão por pares ou responsabilidade técnica profissional.

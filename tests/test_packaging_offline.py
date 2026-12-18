@@ -1301,14 +1301,13 @@ class TestCoberturaModulosPyInstaller(unittest.TestCase):
             '_manifesto_modulos = RAIZ / "build" / "modulos_internos.json"',
             '(str(_manifesto_modulos), ".")',
             '(str(RAIZ / "ui"), "ui")',
-            'glob("Modelfile.*")',
         ):
             self.assertIn(trecho, self.spec)
 
-    def test_build_confere_ui_e_finetuning_no_internal(self):
+    def test_build_confere_ui_e_app_pages_no_internal(self):
         for trecho in (
             r'"ui\workstation_layout.py"',
-            r'"finetuning\Modelfile.nexusgeo-qwen3-4b-v2"',
+            r'"app_pages\consulta.py"',
             '"modulos_internos.json"',
         ):
             self.assertIn(trecho, self.build)
@@ -2427,14 +2426,10 @@ class TestScriptsPowerShell(unittest.TestCase):
 
 
 class TestModulosDaReleaseNoPacote(unittest.TestCase):
-    r"""Gate 3: .streamlit, ui\ e finetuning\Modelfile.* viajam na release.
+    r"""Gate 3: .streamlit, ui\ e app_pages\ viajam na release.
 
-    O porte da v1.0.0 passou a publicar .streamlit\config.toml (tema
-    escuro), os modulos de apresentacao (ui\, inclusive
-    workstation_layout.py) e os templates do modelo proprio
-    (finetuning\Modelfile.*). O pacote --onedir e a fonte unica: o
-    staging do portatil herda a pasta publicada e o instalador embute
-    dist\NexusGeoIA\* recursivamente.
+    O pacote --onedir e a fonte unica: o staging do portatil herda a
+    pasta publicada e o instalador embute dist\NexusGeoIA\* recursivamente.
     """
 
     def setUp(self):
@@ -2446,16 +2441,10 @@ class TestModulosDaReleaseNoPacote(unittest.TestCase):
             ".streamlit/config.toml",
             "ui/__init__.py",
             "ui/workstation_layout.py",
-            "finetuning/Modelfile.nexusgeo-qwen3-4b-v2",
         ):
             self.assertTrue((RAIZ / relativo).is_file(), relativo)
 
-        # ui/ e finetuning/Modelfile.* sao copiados por inteiro (o
-        # Modelfile -q4 e opcional, mas existe nesta release).
         self.assertGreaterEqual(len(list((RAIZ / "ui").glob("*.py"))), 6)
-        self.assertTrue(
-            (RAIZ / "finetuning" / "Modelfile.nexusgeo-qwen3-4b-v2-q4").is_file()
-        )
 
     def test_app_pages_viajam_como_recurso_de_runtime(self):
         spec = ler(PACKAGING / "assistente.spec")
@@ -2473,7 +2462,7 @@ class TestModulosDaReleaseNoPacote(unittest.TestCase):
 
         for trecho in (
             'Copy-PastaPublicavel (Join-Path $Raiz "app_pages")',
-            '"app_pages",',
+            '"app_pages"',
             'Join-Path "app_pages" "consulta.py"',
             'Join-Path "app_pages" "dossie.py"',
             'Join-Path "app_pages" "mapa.py"',
@@ -2498,8 +2487,6 @@ class TestModulosDaReleaseNoPacote(unittest.TestCase):
             (base / "prompts").mkdir()
             (base / "prompts" / "system_base.txt").write_text("x", encoding="utf-8")
             (base / "ui").mkdir()
-            (base / "finetuning").mkdir()
-            (base / "finetuning" / "Modelfile.nexusgeo-qwen3-4b-v2").write_text("x", encoding="utf-8")
 
             with self.assertRaises(FileNotFoundError) as contexto:
                 launcher_desktop.verificar_recursos_runtime(base)
@@ -2511,15 +2498,13 @@ class TestModulosDaReleaseNoPacote(unittest.TestCase):
             "function Copy-ModulosDeDistribuicao",
             'Copy-PastaPublicavel (Join-Path $Raiz "ui")',
             '(Join-Path $Destino "ui")',
-            'Join-Path "finetuning" $modelfile',
-            '"Modelfile.nexusgeo-qwen3-4b-v2"',
-            '"Modelfile.nexusgeo-qwen3-4b-v2-q4"',
+            'Copy-PastaPublicavel (Join-Path $Raiz "app_pages")',
             "Copy-ModulosDeDistribuicao $PastaApp",
         ):
             self.assertIn(trecho, self.portatil)
 
         # A copia precisa acontecer antes do staging herdar a pasta
-        # publicada; senao ui\ e finetuning\ ficariam de fora do .zip.
+        # publicada; senao ui\ e app_pages\ ficariam de fora do .zip.
         copia = self.portatil.index("Copy-ModulosDeDistribuicao $PastaApp")
         staging = self.portatil.index("Copy-PastaPublicavel $PastaApp $Staging")
 
@@ -2535,27 +2520,23 @@ class TestModulosDaReleaseNoPacote(unittest.TestCase):
             self.portatil.index("foreach ($item in $conteudoEsperado)")
         ]
 
-        for item in ('"ui",', '"finetuning"', '".streamlit",'):
+        for item in ('"ui",', '"app_pages"', '".streamlit",'):
             self.assertIn(item, trecho)
-
-        # models\ so entra na montagem quando o GGUF foi embutido.
-        self.assertIn('$conteudoEsperado += "models"', self.portatil)
 
         for validacao in (
             'Join-Path "ui" "workstation_layout.py"',
             'Join-Path "ui" "__init__.py"',
             'Join-Path ".streamlit" "config.toml"',
-            "$ModelfilesNexusGeo",
         ):
             self.assertIn(validacao, self.portatil)
 
     def test_build_portatil_exige_os_arquivos_antes_de_compilar(self):
-        # Sem .streamlit\config.toml, ui\workstation_layout.py ou o
-        # Modelfile principal o build para antes do PyInstaller.
+        # Sem .streamlit\config.toml, ui\workstation_layout.py ou
+        # app_pages\consulta.py o build para antes do PyInstaller.
         for trecho in (
             'Assert-Arquivo (Join-Path $Raiz ".streamlit\\config.toml")',
             'Assert-Arquivo (Join-Path $Raiz "ui\\workstation_layout.py")',
-            'Assert-Arquivo (Join-Path $Raiz "finetuning\\$ModelfilePrincipal")',
+            'Assert-Arquivo (Join-Path $Raiz "app_pages\\consulta.py")',
         ):
             self.assertIn(trecho, self.portatil)
 
@@ -2563,206 +2544,13 @@ class TestModulosDaReleaseNoPacote(unittest.TestCase):
         for trecho in (
             "function Copy-ModuloPublicavel",
             'Copy-ModuloPublicavel (Join-Path $Raiz "ui")',
-            '"Modelfile.nexusgeo-qwen3-4b-v2"',
-            '"Modelfile.nexusgeo-qwen3-4b-v2-q4"',
+            'Copy-ModuloPublicavel (Join-Path $Raiz "app_pages")',
             'Join-Path "ui" "workstation_layout.py"',
             "_internal\\.streamlit\\config.toml",
             "recursesubdirs",
-            "Conferindo .streamlit, ui e finetuning no pacote onedir",
+            "Conferindo .streamlit, ui e app_pages no pacote onedir",
         ):
             self.assertIn(trecho, self.installer)
-
-
-class TestFlagIncludeCustomGGUF(unittest.TestCase):
-    """-IncludeCustomGGUF e opt-in e o pacote padrao continua leve.
-
-    Os testes de comportamento extraem as funcoes de GGUF do proprio
-    build_portatil.ps1 e as executam sobre um arquivo mock leve (~1 KB):
-    nenhum GGUF real de ~2,5 GB e copiado.
-    """
-
-    NOME = "nexusgeo-qwen3-4b-v2-Q4_K_M.gguf"
-    CACHE = r"D:\hf_cache"
-
-    def setUp(self):
-        self.codigo = ler(PACKAGING / "build_portatil.ps1")
-
-    @staticmethod
-    def _powershell():
-        for nome in ("pwsh", "powershell"):
-            caminho = shutil.which(nome)
-
-            if caminho:
-                return caminho
-
-        return None
-
-    @staticmethod
-    def _extrair_funcoes(codigo):
-        partes = []
-
-        for nome in ("Resolve-GgufCustom", "Copy-GgufCustomParaPacote"):
-            inicio = codigo.index(f"function {nome}")
-            fim = codigo.index("\n}\n", inicio) + 3
-            partes.append(codigo[inicio:fim])
-
-        return "\n".join(partes)
-
-    def _executar_copia(self, interpretador, raiz, cache, pacote):
-        script = raiz / "copia_gguf.ps1"
-        script.write_text(
-            self._extrair_funcoes(self.codigo)
-            + "\n$destino = Copy-GgufCustomParaPacote"
-            + f" -RaizProjeto '{raiz}'"
-            + f" -CacheAlternativo '{cache}'"
-            + f" -NomeArquivo '{self.NOME}'"
-            + f" -Pacote '{pacote}'\n"
-            + "Write-Output $destino\n",
-            encoding="utf-8",
-        )
-
-        return subprocess.run(
-            [
-                interpretador,
-                "-NoProfile",
-                "-NonInteractive",
-                "-ExecutionPolicy",
-                "Bypass",
-                "-File",
-                str(script),
-            ],
-            capture_output=True,
-            text=True,
-            timeout=120,
-            check=False,
-        )
-
-    def test_parametro_switch_documentado(self):
-        parametros = self.codigo[
-            self.codigo.index("param("):
-            self.codigo.index("$ErrorActionPreference")
-        ]
-
-        self.assertIn("[switch]$IncludeCustomGGUF", parametros)
-        self.assertIn(".PARAMETER IncludeCustomGGUF", self.codigo)
-
-    def test_procura_no_projeto_e_no_cache_hf(self):
-        self.assertIn(self.NOME, self.codigo)
-        self.assertIn(self.CACHE, self.codigo)
-        self.assertIn(
-            'Join-Path (Join-Path $RaizProjeto "models") $NomeArquivo',
-            self.codigo,
-        )
-        self.assertIn(
-            "Join-Path $CacheAlternativo $NomeArquivo",
-            self.codigo,
-        )
-
-    def test_sem_a_flag_o_pacote_continua_leve(self):
-        marcador = "if ($IncludeCustomGGUF) {"
-        self.assertIn(marcador, self.codigo)
-
-        bloco = self.codigo[self.codigo.index(marcador):]
-        bloco = bloco[:bloco.index("\nelse {")]
-
-        # A copia so existe dentro do bloco da flag; o caminho padrao
-        # apenas informa que o GGUF nao foi embutido.
-        chamada = "$ggufDestino = Copy-GgufCustomParaPacote"
-
-        self.assertIn(chamada, bloco)
-        self.assertNotIn(
-            chamada,
-            self.codigo[:self.codigo.index(marcador)],
-        )
-        self.assertIn("nao embutido", self.codigo)
-        self.assertIn("-IncludeCustomGGUF", self.codigo)
-
-    def test_copia_arquivo_mock_leve_do_projeto(self):
-        interpretador = self._powershell()
-
-        if not interpretador:
-            self.skipTest("PowerShell nao disponivel para executar a copia")
-
-        pasta = RAIZ / "build" / "_tmp_gguf_portatil"
-        projeto = pasta / "projeto"
-        cache = pasta / "hf_cache"
-        pacote = pasta / "pacote"
-
-        try:
-            (projeto / "models").mkdir(parents=True, exist_ok=True)
-            cache.mkdir(parents=True, exist_ok=True)
-            pacote.mkdir(parents=True, exist_ok=True)
-
-            origem = projeto / "models" / self.NOME
-            origem.write_bytes(b"GGUF" + b"\0" * 1021)
-
-            resultado = self._executar_copia(
-                interpretador, projeto, cache, pacote
-            )
-
-            self.assertEqual(resultado.returncode, 0, resultado.stderr)
-
-            destino = pacote / "models" / self.NOME
-
-            self.assertTrue(destino.is_file())
-            self.assertEqual(destino.read_bytes(), origem.read_bytes())
-        finally:
-            shutil.rmtree(pasta, ignore_errors=True)
-
-    def test_cai_para_o_cache_quando_o_projeto_nao_tem_o_gguf(self):
-        interpretador = self._powershell()
-
-        if not interpretador:
-            self.skipTest("PowerShell nao disponivel para executar a copia")
-
-        pasta = RAIZ / "build" / "_tmp_gguf_cache"
-        projeto = pasta / "projeto"
-        cache = pasta / "hf_cache"
-        pacote = pasta / "pacote"
-
-        try:
-            (projeto / "models").mkdir(parents=True, exist_ok=True)
-            cache.mkdir(parents=True, exist_ok=True)
-            pacote.mkdir(parents=True, exist_ok=True)
-
-            origem = cache / self.NOME
-            origem.write_bytes(b"GGUF" + b"\0" * 1021)
-
-            resultado = self._executar_copia(
-                interpretador, projeto, cache, pacote
-            )
-
-            self.assertEqual(resultado.returncode, 0, resultado.stderr)
-            self.assertTrue((pacote / "models" / self.NOME).is_file())
-        finally:
-            shutil.rmtree(pasta, ignore_errors=True)
-
-    def test_interrompe_sem_o_gguf_com_mensagem_clara(self):
-        interpretador = self._powershell()
-
-        if not interpretador:
-            self.skipTest("PowerShell nao disponivel para executar a copia")
-
-        pasta = RAIZ / "build" / "_tmp_gguf_ausente"
-        projeto = pasta / "projeto"
-        cache = pasta / "hf_cache"
-        pacote = pasta / "pacote"
-
-        try:
-            (projeto / "models").mkdir(parents=True, exist_ok=True)
-            cache.mkdir(parents=True, exist_ok=True)
-            pacote.mkdir(parents=True, exist_ok=True)
-
-            resultado = self._executar_copia(
-                interpretador, projeto, cache, pacote
-            )
-
-            self.assertNotEqual(resultado.returncode, 0)
-            self.assertIn("GGUF", resultado.stderr)
-            self.assertIn("-IncludeCustomGGUF", resultado.stderr)
-            self.assertFalse((pacote / "models" / self.NOME).exists())
-        finally:
-            shutil.rmtree(pasta, ignore_errors=True)
 
 
 class TestCertificadosTls(unittest.TestCase):
@@ -3808,7 +3596,7 @@ class TestFluxoUnicoSetupLlm(unittest.TestCase):
                 self.assertNotIn(proibido, codigo)
 
         self.assertIn(setup_llm.NOME_MODELO_LOCAL, codigo)
-        self.assertEqual(setup_llm.MODELO_TECNICO_FALLBACK, "qwen3:4b")
+        self.assertEqual(setup_llm.NOME_MODELO_LOCAL, "qwen3:4b")
 
     def test_cli_grava_modelo_oficial(self):
         saida = io.StringIO()
@@ -3850,8 +3638,6 @@ class TestFluxoUnicoSetupLlm(unittest.TestCase):
         with mock.patch.object(
             setup_llm, "modelo_local_registrado", return_value=False
         ), mock.patch.object(
-            setup_llm, "caminho_gguf_local", return_value=None
-        ), mock.patch.object(
             setup_llm, "tkinter_disponivel", return_value=False
         ), mock.patch.object(
             setup_llm, "executar_fluxo_cli", return_value=0
@@ -3866,8 +3652,6 @@ class TestFluxoUnicoSetupLlm(unittest.TestCase):
     def test_principal_cai_para_cli_quando_import_falha(self):
         with mock.patch.object(
             setup_llm, "modelo_local_registrado", return_value=False
-        ), mock.patch.object(
-            setup_llm, "caminho_gguf_local", return_value=None
         ), mock.patch.object(
             setup_llm, "tkinter_disponivel", return_value=True
         ), mock.patch.object(
@@ -3890,8 +3674,6 @@ class TestFluxoUnicoSetupLlm(unittest.TestCase):
         with mock.patch.object(
             setup_llm, "modelo_local_registrado", return_value=False
         ), mock.patch.object(
-            setup_llm, "caminho_gguf_local", return_value=None
-        ), mock.patch.object(
             setup_llm, "tkinter_disponivel", return_value=True
         ), mock.patch.object(
             setup_llm,
@@ -3907,8 +3689,6 @@ class TestFluxoUnicoSetupLlm(unittest.TestCase):
     def test_principal_mantem_erro_generico_sem_cli(self):
         with mock.patch.object(
             setup_llm, "modelo_local_registrado", return_value=False
-        ), mock.patch.object(
-            setup_llm, "caminho_gguf_local", return_value=None
         ), mock.patch.object(
             setup_llm, "tkinter_disponivel", return_value=True
         ), mock.patch.object(

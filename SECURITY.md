@@ -13,7 +13,7 @@
 
 - **Inferência e processamento locais:** síntese LLM (`Ollama`), embeddings (`bge-m3`), leitura visual (`qwen3-vl:4b`), OCR (`RapidOCR`) e armazenamento transacional (`SQLite WAL` com `PRAGMA secure_delete=ON`) rodam localmente na máquina do usuário.
 - **Neutralização de Formula Injection:** `services/exportacao_segura.py` sanitiza células iniciadas por `=`, `+`, `-`, `@`, tabulação, `CR` e `LF` em todas as exportações CSV, XLSX e GeoJSON.
-- **Proteção contra Path Traversal e Uploads Maliciosos:** validação de cabeçalho binário `%PDF-`, cotas de disco (`NEXUSGEO_DOCS_COTA_BYTES`), resolução estrita de caminhos dentro de `docs/` na renderização Base64 e verificação de SHA-256 no provisionamento do modelo GGUF (`setup_llm.py`).
+- **Proteção contra Path Traversal e Uploads Maliciosos:** validação de cabeçalho binário `%PDF-`, cotas de disco (`NEXUSGEO_DOCS_COTA_BYTES`), resolução estrita de caminhos dentro de `docs/` na renderização Base64 e validação de assinatura do instalador do Ollama (`setup_llm.py`).
 - **Isolamento de segredos no empacotamento:** `packaging/build_portatil.ps1` bloqueia a geração do `.zip` caso detecte `.env`, `secrets.toml`, chaves privadas, bancos `.db` locais ou caches de sessão.
 
 ### Como Reportar uma Vulnerabilidade
@@ -40,7 +40,7 @@ Inclua versão afetada (`APP_VERSION`), sistema operacional, passos mínimos de 
 
 - **Local inference and processing:** LLM synthesis (`Ollama`), embeddings (`bge-m3`), visual reading (`qwen3-vl:4b`), OCR (`RapidOCR`), and transactional storage (`SQLite WAL` with `PRAGMA secure_delete=ON`) run locally on the user's machine.
 - **Formula Injection neutralization:** `services/exportacao_segura.py` sanitizes cells starting with `=`, `+`, `-`, `@`, tab, `CR`, and `LF` in all CSV, XLSX, and GeoJSON exports.
-- **Protection against Path Traversal and Malicious Uploads:** validation of the `%PDF-` binary header, disk quotas (`NEXUSGEO_DOCS_COTA_BYTES`), strict path resolution inside `docs/` during Base64 rendering, and SHA-256 verification in GGUF model provisioning (`setup_llm.py`).
+- **Protection against Path Traversal and Malicious Uploads:** validation of the `%PDF-` binary header, disk quotas (`NEXUSGEO_DOCS_COTA_BYTES`), strict path resolution inside `docs/` during Base64 rendering, and signature validation of the Ollama installer (`setup_llm.py`).
 - **Secret isolation in packaging:** `packaging/build_portatil.ps1` blocks generation of the `.zip` if it detects `.env`, `secrets.toml`, private keys, local `.db` databases, or session caches.
 
 ### Reporting a Vulnerability

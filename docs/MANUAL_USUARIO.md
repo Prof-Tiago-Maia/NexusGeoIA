@@ -1,171 +1,234 @@
-# Manual do Usuário — NexusGeo IA (v1.0.1)
+# Guia & Tutorial — NexusGeo IA v1.0.1
 
 **Português (PT-BR)** | [English](USER_GUIDE.md)
 
-Manual operacional oficial do **NexusGeo IA v1.0.1**, estação de trabalho desktop *local-first* para integração de bases geocientíficas públicas, RAG documental híbrido e síntese auditável com modelos locais. Este guia descreve a operação das quatro páginas principais, dos controles unificados de fontes e motor e das ferramentas de verificação e exportação.
+Bem-vindo ao **NexusGeo IA v1.0.1**. Este guia foi escrito para quem está abrindo a ferramenta pela primeira vez: primeiro você faz uma consulta; depois aprende a ler os selos de governança, usar as outras páginas e exportar um parecer. Em vez de começar pela teoria, siga os **seis passos básicos** e consulte as seções de referência quando precisar.
+
+> **Objetivo:** sair da tela inicial e obter a primeira resposta auditável em poucos minutos.
+> **Tempo estimado:** 3 a 5 minutos para os seis passos básicos.
+> **Regra de ouro:** resposta sem selo de governança verificado não é conclusão — é um rascunho para revisão.
+
+## Legenda de cores: os campos da tela
+
+As cores abaixo são uma **legenda deste guia**. Elas não mudam o comportamento do aplicativo: servem para você localizar cada tipo de campo.
+
+| Cor | Campo | Exemplos na tela |
+| --- | --- | --- |
+| :blue-background[**AZUL · Navegação**] | As quatro páginas no topo. | `Consulta` · `Dossiê` · `Mapa` · `Dados` |
+| :green-background[**VERDE · Motor**] | Estado do Ollama, configurações e ajuda. | `Ollama · qwen3:4b` · `Configurações` · `Guia` |
+| :orange-background[**LARANJA · Fontes**] | Atalhos de fontes, ajustes e acervo local. | `Mineral` · `Hidro` · `Artigos` · `Completo` · `Ajustar · N fontes` · `Acervo` |
+| :violet-background[**VIOLETA · Análise**] | O que a resposta deve priorizar. | `Modo de análise` · `Fluxo de trabalho` |
+| :yellow-background[**AMARELO · Entrada**] | Onde você digita ou escolhe um alvo. | `Digite sua pergunta...` · `Latitude` · `Longitude` · `Folha CIM` |
+| :gray-background[**CINZA · Resultado**] | Leitura e conferência da resposta. | `Fontes ativas` · `Governança epistêmica` · `Rastreabilidade & Governança` |
+
+> **Vermelho** aparece apenas como alerta: por exemplo, `Ollama offline`, `HOLD` ou `FAIL`. Não é um campo de entrada.
+
+## Seu roteiro em seis passos
+
+1. **Passo 1 — Confira o motor Ollama.**
+2. **Passo 2 — Escolha as fontes** (e, se quiser, envie seus documentos para o `Acervo`).
+3. **Passo 3 — Defina o `Modo de análise` e o `Fluxo de trabalho`.**
+4. **Passo 4 — Faça a pergunta.**
+5. **Passo 5 — Leia a resposta e a governança.**
+6. **Passo 6 — Gere o parecer técnico.**
+
+### Mapa da tela Consulta
+
+![Tela inicial da Consulta com os campos principais numerados e coloridos](images/pt-br/01_workstation_home_guia.png)
+
+**Na imagem anotada:** :blue[**1**] navegação · :green[**2**] motor, idioma, `Configurações` e `Guia` · :orange[**3**] presets e `Ajustar` · :violet[**4**] `Modo de análise` e `Fluxo de trabalho` · :yellow[**5**] caixa de pergunta · :gray[**6**] `Rastreabilidade & Governança`.
 
 ---
 
-## Sumário
+## Passo 1 — Confira o motor Ollama
 
-1. [Visão Geral e Navegação Multipágina (`Consulta · Dossiê · Mapa · Dados`)](#1-visão-geral-e-navegação-multipágina-consulta--dossiê--mapa--dados)
-2. [Barra Lateral, Idioma e Modal Motor & System Prompt (`@st.dialog`)](#2-barra-lateral-idioma-e-modal-motor--system-prompt-stdialog)
-3. [Dossiê de Área em 10 Etapas (`/dossie`)](#3-dossiê-de-área-em-10-etapas-dossie)
-4. [Fontes de Dados, Presets do Rodapé e Base Documental Local (RAG RRF)](#4-fontes-de-dados-presets-do-rodapé-e-base-documental-local-rag-rrf)
-5. [Governança Epistêmica (`OBSERVED` / `DERIVED` / `INFERRED`) e Rastreabilidade](#5-governança-epistêmica-observed--derived--inferred-e-rastreabilidade)
-6. [Cartografia WFS 2.0, Coordenadas GMS e Mapa CIM (`/mapa`)](#6-cartografia-wfs-20-coordenadas-gms-e-mapa-cim-mapa)
-7. [Tabelas, Leitura Visual (`qwen3-vl:4b`), Sondagem De–Até e Parecer Técnico (`/dados`)](#7-tabelas-leitura-visual-qwen3-vl4b-sondagem-deaté-e-parecer-técnico-dados)
-8. [Histórico Transacional SQLite e Operação 100% Offline (`LOCAL_ONLY`)](#8-histórico-transacional-sqlite-e-operação-100-offline-local_only)
+Olhe o **canto inferior esquerdo da barra lateral**. O indicador mostra o estado do Ollama:
 
----
+- :green[**ponto verde + Ollama · qwen3:4b**] → o motor local está respondendo e o modelo ativo é o `qwen3:4b`.
+- :red[**ponto vermelho + Ollama offline**] → o motor não respondeu. Abra o Ollama e confirme que ele está em execução; se o problema continuar, use o atalho **Gerenciar Modelo Local** do instalador ou execute `setup_llm.py` no ambiente de desenvolvimento.
 
-## 1. Visão Geral e Navegação Multipágina (`Consulta · Dossiê · Mapa · Dados`)
-
-O **NexusGeo IA v1.0.1** executa inferência de linguagem, recuperação documental híbrida (RRF), OCR adaptativo, visão multimodal, validação epistêmica e persistência de sessões localmente na sua máquina, sem transmitir documentos privados para servidores externos.
-
-- **Motor Local via Ollama:** utiliza por padrão `qwen3:4b` (com `think=False`, `32.000` tokens de contexto e até `4.096` tokens de saída), mantendo o modelo fine-tuned `nexusgeo-qwen3-4b-v2-q4` (`GGUF Q4_K_M`, ~2,5 GB) instalado e selecionável. Embeddings densos utilizam `bge-m3` e a extração visual utiliza `qwen3-vl:4b`.
-- **Persistência SQLite WAL:** sessões, linhagem de evidências (`[E-...]`), schema de governança `v2` e pacotes espaciais por folha CIM residem em `data/nexusgeoia.db` (`journal_mode=WAL`, `foreign_keys=ON`).
-- **Navegação Superior por Tarefa (`st.navigation`):** o cabeçalho organiza o trabalho em quatro páginas independentes — **Consulta**, **Dossiê**, **Mapa** e **Dados** — dentro do layout adaptativo em tema escuro (*GIS Dark Mode D4*).
-
-![Visão geral da tela inicial da Workstation NexusGeo IA v1.0.1 em PT-BR](images/pt-br/01_workstation_home.png)
-
-### Como iniciar uma consulta na página Consulta (`/`)
-1. Verifique no rodapé da barra lateral o indicador de disponibilidade do **Ollama** e o modelo ativo.
-2. No rodapé unificado da página **Consulta**, escolha um pacote rápido de fontes (*Mineral*, *Hidro*, *Artigos* ou *Completo*) ou abra **Ajustar** para selecionar conectores individuais e regiões internacionais.
-3. Na mesma barra inferior, selecione o **Modo de análise** (perfil geocientífico) e o **Fluxo de trabalho**.
-4. Envie a pergunta no campo inferior, clique em um dos **4 cartões de exemplo** do perfil ativo ou acione o atalho **Gerar dossiê** para abrir diretamente a página **Dossiê**.
-
----
-
-## 2. Barra Lateral, Idioma e Modal Motor & System Prompt (`@st.dialog`)
-
-### Barra lateral enxuta e alternância instantânea PT-BR / EN
-A barra lateral concentra o botão **Nova conversa**, o expander **Histórico de Conversas** e o expander **Acervo**. No rodapé da barra lateral ficam:
-- **Seletor `PT-BR` / `EN`:** alterna instantaneamente toda a interface, rótulos cartográficos, mensagens de validação de sondagem e idioma de síntese do LLM, preservando a sessão ativa.
-- **Configurações (`Motor & System Prompt`):** abre o modal de configuração do motor Ollama e do prompt base.
-- **Guia:** abre este manual ilustrado em janela modal 100% offline (com imagens embutidas em Base64) e botão para download em `.md`.
-
-### Modos de Análise (8 Perfis Analíticos)
-Selecionáveis no rodapé da página **Consulta**, ajustam o enquadramento técnico do `System Prompt` mantendo todas as travas de governança:
-- **Geociências Geral (Padrão):** síntese multidisciplinar equilibrada com citação integral das fontes.
-- **Geologia Regional & Mapeamento Geológico:** foco em litoestratigrafia WFS 2.0, tectônica e articulação de folhas CIM.
-- **Exploração Mineral & Geoquímica:** foco em metalogenia, ocorrências GeoSGB, litogeoquímica e processos ANM/SIGMINE.
-- **Hidrogeologia & Recursos Hídricos:** prioriza aquíferos, poços SIAGAS/RIMAS e estações hidrometeorológicas ANA.
-- **Geotecnia & Geologia de Engenharia:** destaca maciços, perfis de alteração e furos de sondagem.
-- **Sensoriamento Remoto & Geofísica:** orienta análise estrutural de lineamentos e assinaturas geofísicas/espectrais.
-- **Licenciamento & Risco Ambiental:** avalia condicionantes, recursos hídricos, passivos e geossítios (GEOSSIT).
-- **Personalizado:** aplica integralmente o texto customizado no editor de System Prompt.
-
-### Modal Motor & System Prompt (`@st.dialog`)
+O botão :green-background[**Configurações**] abre o modal **Motor & System Prompt**:
 
 ![Modal Motor & System Prompt da v1.0.1 em PT-BR](images/pt-br/03_modal_motor_prompt.png)
 
-1. **Modelo Ollama:** alterna entre os modelos instalados localmente (`qwen3:4b` padrão até a v3; `nexusgeo-qwen3-4b-v2-q4` selecionável). O setup registra o fine-tuned como opção instalada, mas preserva o `modelo_padrao` existente e grava `qwen3:4b` quando o campo ainda não existe em `config_local.json`.
-2. **Limite de artigos do RIGeo (`3` a `10`) e Comunidade do SGB:** controla a profundidade e o recorte temático no repositório institucional do SGB.
-3. **Refinar termos de busca com o Ollama:** expande sinônimos geocientíficos antes da consulta bibliográfica.
-4. **Editar system prompt:** permite inspecionar, editar para a sessão atual, **Salvar como padrão** em `prompts/system_base.txt` ou **Restaurar original**.
-5. **Diagnóstico e encerramento:** exibe o diretório ativo de dados (`ASSISTENTE_DATA_DIR`) e o botão de encerramento limpo do servidor local.
+1. **Modelo Ollama** — seletor dos modelos instalados. O padrão oficial é `qwen3:4b`.
+2. **Limite de artigos do RIGeo** — de `3` a `10` resultados, controla a profundidade da busca bibliográfica.
+3. **Comunidade do SGB** — filtra o acervo RIGeo por comunidade geocientífica.
+4. **Refinar termos de busca com o Ollama** — quando ligado, expande sinônimos antes de consultar as fontes.
+5. **Editar system prompt** — edite o texto para a sessão atual, **Salvar como padrão** ou **Restaurar original**. Use `Ver prompt ativo` para conferir o texto em vigor.
+6. **Encerrar servidor / Sair** — encerra o servidor local e descarrega o modelo do Ollama para liberar memória.
+
+Ainda na barra lateral, os dois botões de bandeira trocam a interface entre **PT-BR** e **EN**. O botão :green-background[**Guia**] abre este texto em uma janela modal, com as imagens embutidas — funciona sem internet.
+
+> **Dica:** se você não alterou nada, deixe o `Modelo Ollama` em `qwen3:4b` e o system prompt no padrão. O caminho do prompt fica visível na parte inferior do modal (`ASSISTENTE_DATA_DIR`).
 
 ---
 
-## 3. Dossiê de Área em 10 Etapas (`/dossie`)
+## Passo 2 — Escolha as fontes
 
-A página **Dossiê** executa uma compilação espacial determinística e auditável para um alvo definido por **coordenada + raio (km)** ou por **código de folha CIM** (respeitando o teto operacional de uma folha `1:250.000`).
+No rodapé da página **Consulta**, a primeira linha contém os atalhos laranja (:orange-background[**Mineral**], :orange-background[**Hidro**], :orange-background[**Artigos**] e :orange-background[**Completo**]) e o botão :orange-background[**Ajustar · N fontes**]. O número em `N fontes` é o total de fontes ativas.
 
-![Página Dossiê de Área e barra lateral com Base de Documentos em PT-BR](images/pt-br/02_sidebar_fontes_docs.png)
+| Atalho | O que ele liga |
+| --- | --- |
+| :orange-background[**Mineral**] | Base local, SGB/RIGeo, GeoSGB (ocorrências), ANM/SIGMINE e Macrostrat. |
+| :orange-background[**Hidro**] | Base local, SGB/RIGeo, ANA/HidroWeb e SIAGAS/RIMAS. |
+| :orange-background[**Artigos**] | Base local, SGB/RIGeo, OpenAlex e busca na web. |
+| :orange-background[**Completo**] | Todas as fontes públicas e internacionais disponíveis, além da base local. |
 
-### Como operar o Dossiê de Área
-1. Informe o par `latitude, longitude` (decimal ou GMS) e o raio em quilômetros — ou um código de folha CIM (ex.: `SA.20-Z-D-III`) — e opcionalmente o município/UF de referência.
-2. Acione a compilação para executar os **10 passos reais** (resolução geodésica/CIM, litoestratigrafia oficial SGB via WFS 2.0, ocorrências minerais GeoSGB, processos ANM/SIGMINE, estações ANA, poços SIAGAS, busca local RAG, literatura RIGeo, síntese estruturada e inventário determinístico de lacunas).
-3. **Transparência de lacunas:** o dossiê gera 6 seções padronizadas. Quando uma etapa não dispõe de insumo prévio (por exemplo, município não identificado para filtro complementar), ela é registrada como `nao_executado` com motivo explícito, sem jamais confundir etapa não executada com ausência de registros na fonte.
-4. Exporte o pacote completo do alvo em **Markdown (`.md`)**, **GeoJSON (`.geojson`)** (polígonos e pontos para QGIS) e **JSONL de evidências (`.jsonl`)**.
+Use :orange-background[**Ajustar · N fontes**] para **ligar ou desligar fonte por fonte**. O popover agrupa os conectores em Geologia, Mineral, Hídricos e Literatura. Quando `Serviços internacionais` estiver marcado, aparece também o campo para escolher as regiões.
 
----
+### Use seus próprios documentos
 
-## 4. Fontes de Dados, Presets do Rodapé e Base Documental Local (RAG RRF)
+No bloco :orange-background[**Acervo**], da barra lateral, você envia arquivos `.pdf`, `.md` ou `.txt` para a base local. Páginas escaneadas e pranchas A0/A1 passam por OCR automático. Depois do upload, mantenha a fonte :orange-background[**Base local**] ligada para que a pergunta recupere esses trechos.
 
-### Presets rápidos e seletor Ajustar (Rodapé da Consulta)
-- **Mineral:** ativa Base Local, SGB/RIGeo, GeoSGB/WFS e ANM/SIGMINE.
-- **Hidro:** ativa Base Local, SIAGAS/RIMAS e ANA/HidroWeb.
-- **Artigos:** ativa Base Local, SGB/RIGeo e OpenAlex.
-- **Completo:** habilita simultaneamente a Base Local e todos os conectores públicos.
-- **Popover `Ajustar`:** permite ligar ou desligar individualmente cada conector e filtrar os **10 Serviços Geológicos Internacionais** por região.
-
-### Catálogo de conectores integrados
-| Macrodomínio | Conector | Escopo técnico |
-| --- | --- | --- |
-| **Geologia & Cartografia** | **SGB / RIGeo** | Relatórios técnicos, cartas geológicas, notas explicativas e teses do SGB/CPRM. |
-| **Geologia & Cartografia** | **SGB / WFS 2.0 Litoestratigráfico** | Polígonos oficiais `litoestratigrafia_1m` a `_25k` via `geoservicos.sgb.gov.br/geoserver/ows`. |
-| **Geologia & Cartografia** | **INDE / GEOSSIT** | Geossítios e sítios da geodiversidade brasileira. |
-| **Geologia & Cartografia** | **Macrostrat** | Unidades litoestratigráficas e idades geocronológicas em escala global. |
-| **Geologia & Cartografia** | **Serviços Geológicos Internacionais** | 10 serviços oficiais: OneGeology, USGS ScienceBase, NRCan, EGDI, GA/GSQ, GSJ, GeoNet, CGS/DE Africa, NGD e GSI/Bhukosh. |
-| **Recursos Minerais** | **SGB / GeoSGB (Ocorrências)** | Ocorrências e recursos minerais via WFS (substância, status, folha CIM e coordenadas). |
-| **Recursos Minerais** | **ANM / SIGMINE** | Processos minerários ativos (número, fase, titular, substância e área em ha). |
-| **Recursos Hídricos** | **ANA / HidroWeb** | Estações fluviométricas e pluviométricas (SNIRH/ANA) com cache persistente. |
-| **Recursos Hídricos** | **SIAGAS / RIMAS** | Poços tubulares, níveis estático/dinâmico, vazão e aquífero. |
-| **Literatura & Apoio** | **OpenAlex** e **Busca Web** | Produção científica internacional com DOI e busca complementar restrita opcionalmente a domínios institucionais. |
-
-### Base de Documentos Locais e Busca Híbrida RRF (`bge-m3`)
-No bloco **Acervo** da barra lateral:
-1. Envie arquivos `.pdf`, `.md` ou `.txt` (cota padrão de `500 MiB` via `NEXUSGEO_DOCS_COTA_BYTES`).
-2. Páginas escaneadas ou pranchas A0/A1 (até `5.000 pt` / `70 MP`) passam automaticamente pelo **RapidOCR** em CPU (`120`–`200 DPI` dinâmicos).
-3. A recuperação combina expansão bilíngue PT-BR/EN e fusão **Reciprocal Rank Fusion (RRF)** de três sinais: ranking lexical, bigramas técnicos e embeddings densos locais (`bge-m3`).
+- **Poucos documentos e foco regional?** Experimente `Mineral` ou `Hidro`.
+- **Quer amplitude máxima?** Use `Completo` — a resposta tende a ficar mais longa.
+- **Quer só seus arquivos e nenhuma fonte externa?** Desligue tudo em `Ajustar` e deixe apenas `Base local`: o app passa a operar em modo `LOCAL_ONLY`.
 
 ---
 
-## 5. Governança Epistêmica (`OBSERVED` / `DERIVED` / `INFERRED`) e Rastreabilidade
+## Passo 3 — Escolha o modo de análise e o fluxo
 
-Toda resposta passa pelo catálogo determinístico de evidências (`<= 8.000` tokens), pela validação de contrato (`core/governance.py`) e pelos dois verificadores da Fase F4 (`core/content_verifier.py` e `core/nli_verifier.py`).
+Na segunda linha do rodapé, os dois seletores de cor violeta dizem **como** a resposta deve ser construída:
+
+- :violet-background[**Modo de análise**] — é o perfil geocientífico. A opção inicial é **Geociências Geral (Padrão)**. As demais são: Geologia Regional & Mapeamento Geológico, Exploração Mineral & Geoquímica, Hidrogeologia & Recursos Hídricos, Geotecnia & Geologia de Engenharia, Sensoriamento Remoto & Geofísica, Licenciamento & Risco Ambiental e Personalizado. Trocar o perfil muda as prioridades do prompt, não as regras de governança.
+- :violet-background[**Fluxo de trabalho**] — é o objetivo da tarefa: **Consulta Direta**, **Triagem de Área / Viabilidade Mineral**, **Hidrogeologia** ou **Sondagem & Litologia**. Escolha, por exemplo, `Sondagem & Litologia` quando a pergunta envolver furos e intervalos De–Até.
+
+Os dois seletores ficam **acima da caixa de pergunta** e valem para o próximo envio. Se mudar de ideia, altere-os antes de enviar; o conteúdo da pergunta não muda.
+
+---
+
+## Passo 4 — Faça a pergunta
+
+A caixa :yellow-background[**Digite sua pergunta...**] fica na terceira linha do rodapé. Escreva em português ou inglês e pressione **Enter** (ou clique na seta). O aplicativo responde no idioma selecionado.
+
+Uma boa pergunta informa **onde**, **o que** e **para quê**:
+
+- **onde:** município, UF, coordenada ou folha CIM (ex.: `SA.20-Z-D-III`);
+- **o que:** litologia, aquífero, ocorrência mineral, processo minerário ou intervalo de sondagem;
+- **para quê:** resumir, comparar, listar fontes ou gerar um parecer.
+
+Se preferir, clique em **Usar esta pergunta** em um dos quatro cartões de exemplo. O cartão **Gerar dossiê** leva diretamente à página **Dossiê**.
+
+> **Enquanto a resposta é gerada:** acompanhe o progresso na tela e use **Cancelar** se precisar interromper. O trabalho roda em segundo plano, então a interface continua respondendo.
+
+---
+
+## Passo 5 — Leia a resposta e a governança
 
 ![Página Consulta com síntese ancorada em evidências e painel Rastreabilidade & Governança em PT-BR](images/pt-br/04_consulta_governanca.png)
 
-### Estados epistêmicos e vereditos
-| Rótulo | Significado técnico |
-| --- | --- |
-| **`OBSERVED`** | Fato ancorado em marcador `[E-...]` válido do catálogo e aprovado na verificação numérica/código e de implicação NLI. |
-| **`DERIVED`** | Valor calculado deterministicamente pelo código sobre registros observados (espessura `Até - De`, centroide CIM, contagens por raio). |
-| **`INFERRED`** | Interpretação ou hipótese técnica formulada pelo modelo sem vínculo factual direto. |
-| **`PASS`** | Contrato cumprido integralmente: todas as afirmações `OBSERVED` possuem `[E-...]` válido e zero divergência factual ou semântica. |
-| **`HOLD`** | Retenção obrigatória para revisão humana (afirmação sem evidência rebaixada para `INFERRED`, `divergencia_factual`, `contradicao_semantica`, resposta truncada ou texto livre). |
-| **`FAIL`** | Violação crítica bloqueante ou falha de execução. |
+Acima do texto aparecem **selos coloridos** e um **motivo objetivo**. Eles são a parte mais importante da resposta:
 
-Na gaveta direita **Rastreabilidade & Governança**, acompanhe as proporções epistêmicas, a lista ranqueada de evidências `[E-...]` e baixe o pacote de auditoria via **Exportar Governança (`.json`)**.
+- :green[**PASS**] — o contrato foi cumprido: as afirmações `OBSERVED` têm marcador `[E-...]` válido e não houve divergência factual ou semântica.
+- :orange[**HOLD**] — a resposta pede revisão humana. Leia o motivo (por exemplo, afirmação sem evidência, divergência factual ou contradição NLI) antes de usar a conclusão.
+- :red[**FAIL**] — houve violação bloqueante ou falha de execução; não use a resposta como parecer.
+
+Na coluna :gray-background[**Rastreabilidade & Governança**] você encontra as proporções dos estados epistêmicos, a lista ranqueada de evidências `[E-...]` e o botão :gray-background[**Exportar Governança (.json)**]. Clique em um marcador `[E-...]` para ver o trecho e a fonte que o sustentam. O botão `Critérios de classificação` mostra a explicação dos estados.
+
+### Os três estados epistêmicos
+
+| Selo | O que significa |
+| --- | --- |
+| :green[**OBSERVED**] | Fato ancorado em um marcador `[E-...]` válido e aprovado na verificação numérica/código e na implicação semântica (NLI). |
+| :blue[**DERIVED**] | Valor calculado pelo código a partir de registros observados: espessura `Até - De`, centroide CIM, contagens por raio. |
+| :orange[**INFERRED**] | Interpretação ou hipótese do modelo sem vínculo factual direto com uma evidência. |
+
+> **Não pule esta etapa.** Um selo `HOLD` não é erro de tela: é um aviso para conferir a fonte ou reformular a pergunta com mais contexto, área ou substância.
 
 ---
 
-## 6. Cartografia WFS 2.0, Coordenadas GMS e Mapa CIM (`/mapa`)
+## Passo 6 — Gere o parecer técnico
 
-A página **Mapa** consolida todas as feições espaciais da conversa e oferece ferramentas geodésicas completas em **WGS 84 / SIRGAS 2000** (`EPSG:4326`).
+Depois de qualquer resposta na página **Consulta**, expanda :gray-background[**Exportar Parecer Técnico**]. Você pode baixar:
+
+- **Word (.docx)** — relatório institucional com cabeçalho, análise, referências no padrão ABNT NBR 6023 e hash de rastreabilidade;
+- **Markdown (.md)** — a mesma estrutura em texto leve.
+
+O perfil analítico usado na resposta é preservado no parecer. A exportação é gerada sob demanda e não procura a resposta novamente.
+
+---
+
+## Guia por página
+
+### Dossiê — um alvo, dez passos
+
+![Página Dossiê de Área e barra lateral com Base de Documentos em PT-BR](images/pt-br/02_sidebar_fontes_docs.png)
+
+1. Abra :blue-background[**Dossiê**] no topo.
+2. Escolha a forma de entrada: :yellow-background[**Coordenada**] ou :yellow-background[**Folha CIM**].
+3. Se for coordenada, preencha :yellow-background[**Latitude**], :yellow-background[**Longitude**] e :yellow-background[**Raio (km)**]. O :yellow-background[**Município (opcional)**] e a :yellow-background[**UF**] refinam filtros complementares. Se for folha CIM, informe o código (ex.: `SA.20-Z-D-III`).
+4. Clique em **Gerar dossiê** e acompanhe o painel **Plano · 10 passos**.
+5. Leia as **6 seções** e confira as lacunas: um passo sem insumo aparece como `nao_executado` com o motivo, e não como zero registros.
+6. Baixe o pacote em **Markdown (.md)**, **GeoJSON (.geojson)** e **JSONL (.jsonl)**.
+
+O teto operacional é de uma folha `1:250.000`. Para ver os dez passos — da resolução geodésica/CIM à síntese e ao inventário de lacunas —, passe o olho na lista numérica à direita do formulário.
+
+### Mapa — do texto ao SIG
 
 ![Página Mapa exibindo polígono da folha CIM, pontos por camada e exportação vetorial em PT-BR](images/pt-br/05_mapa_espacial.png)
 
-- **Entradas aceitas:** graus decimais (`-3.1190, -60.0217` com detecção de inversão de eixos), GMS (`03°07'08"S 60°01'18"W`) e códigos CIM de `1:1.000.000` até `1:25.000` (`SA.20`, `SA.20-Z-D`, `SA.20-Z-D-III`).
-- **Ferramentas CIM e pacote offline:** calcula a hierarquia completa de folhas, centroide e *bounding box*, permitindo gravar e consultar pacotes espaciais offline no SQLite local.
-- **Exportação SIG sanitizada:** filtre camadas no mapa interativo `pydeck`, confira a prévia tabular e exporte em **CSV (QGIS)**, **XLSX** ou **GeoJSON (QGIS)**.
+- **Formatos aceitos:** graus decimais (`-3.1190, -60.0217`), GMS (`03°07'08"S 60°01'18"W`) e códigos CIM de `1:1.000.000` até `1:25.000` (`SA.20`, `SA.20-Z-D`, `SA.20-Z-D-III`).
+- **Pacote CIM:** a página calcula hierarquia, centroide e limites da folha e permite gravar/consultar pacotes espaciais offline no SQLite local.
+- **Exportação:** filtre as camadas no mapa, confira a prévia tabular e baixe **CSV (QGIS)**, **XLSX** ou **GeoJSON (QGIS)**. Todos os arquivos saem sanitizados contra fórmulas.
 
----
-
-## 7. Tabelas, Leitura Visual (`qwen3-vl:4b`), Sondagem De–Até e Parecer Técnico (`/dados`)
-
-A página **Dados** divide-se em duas sub-abas especializadas: **Tabelas & Exportação** e **Sondagem & Litologia**.
+### Dados — tabelas, figuras e sondagem
 
 ![Página Dados com Tabelas & Exportação, Leitura Visual multimodal e Sondagem De-Até em PT-BR](images/pt-br/06_dados_sondagem_export.png)
 
-### Sub-aba Tabelas & Exportação e Leitura Visual (`qwen3-vl:4b`)
-1. **Extração e estatística tabular:** inspecione tabelas extraídas de PDFs/Markdown e respostas da sessão, alterne entre visão tipada e bruta, filtre por texto ou faixa numérica, consulte estatísticas descritivas e baixe em **CSV (QGIS)** (`,` e `.`), **CSV Excel PT-BR** (`;` e `,`) ou **XLSX**.
-2. **Leitura Visual de Figuras e Tabelas (`qwen3-vl:4b`):** acione sob demanda a leitura multimodal de páginas com tabelas complexas ou figuras geológicas. A triagem de páginas é automática: imagens grandes, desenhos vetoriais relevantes e agrupamentos de formas entram na análise; texto puro, linhas finas e ruído decorativo ficam de fora. O resultado é cacheado em `data/cache_visao/` por SHA-256 e comparado ao OCR: sempre que a sobreposição lexical for `< 0,5`, houver desalinhamento de colunas ou baixa confiança, o item recebe o selo **`revisar`** com os motivos detalhados (desativável via `NEXUSGEO_VISAO=0`).
+A página **Dados** tem duas sub-abas: **Tabelas** e **Sondagem**.
 
-### Sub-aba Sondagem & Litologia (`services/sondagem.py`)
-1. Insira grades CSV/TSV de intervalos **De–Até** (em metros ou centímetros) e clique em **Analisar grade**.
-2. O validador converte unidades (`cm -> m`), calcula espessuras exatas (`DERIVED`), identifica **Intervalos válidos**, **Linhas inválidas**, **Sobreposições** e **Lacunas** por furo e disponibiliza download em **CSV sanitizado** e **XLSX sanitizado** (protegidos contra *formula injection* por `services/exportacao_segura.py`).
-
-### Emissão de Parecer Técnico (`.docx` e `.md`)
-Abaixo de qualquer resposta na página **Consulta**, expanda **Exportar Parecer Técnico** para gerar o relatório Word institucional (`.docx`, com referências formatadas pela **ABNT NBR 6023**) ou a versão estruturada em Markdown (`.md`) com hash de rastreabilidade.
+1. Em **Tabelas**, abra `Extração & Exploração de Dados` para inspecionar tabelas extraídas de PDFs, Markdown e respostas. Filtre por texto ou faixa numérica e baixe em **CSV (QGIS)**, **CSV Excel PT-BR** ou **XLSX**.
+2. Abra `Figuras e tabelas (leitura visual)` para acionar, sob demanda, o modelo `qwen3-vl:4b` em páginas com figuras ou tabelas complexas. A triagem é automática; o resultado fica em cache e é comparado ao OCR. Quando a confiança é baixa, a sobreposição lexical é menor que `0,5` ou as colunas estão desalinhadas, o item recebe o selo :orange[**revisar**].
+3. Em **Sondagem**, cole a grade CSV/TSV com intervalos **De–Até** (metros ou centímetros) e clique em **Analisar grade**. O validador converte `cm -> m`, calcula espessuras e separa **Intervalos válidos**, **Linhas inválidas**, **Sobreposições** e **Lacunas** por furo. Baixe em **CSV sanitizado** ou **XLSX sanitizado**.
 
 ---
 
-## 8. Histórico Transacional SQLite e Operação 100% Offline (`LOCAL_ONLY`)
+## Os campos, um por um
 
-- **Gestão de sessões:** no bloco **Histórico de Conversas** da barra lateral, alterne entre sessões salvas no SQLite WAL, renomeie títulos inline ou exclua conversas específicas / todo o histórico com confirmação explícita.
-- **Operação 100% Offline (`LOCAL_ONLY`):** no popover **Ajustar** do rodapé da página **Consulta**, desative os conectores externos mantendo apenas **Base Documental Local** ativa. A estação passa a operar integralmente desconectada da internet usando seus documentos indexados (`bge-m3` + RapidOCR), visão local (`qwen3-vl:4b`), motor Ollama, ferramentas de sondagem e o cache espacial por folha CIM persistido no SQLite.
-- **Encerramento limpo:** ao sair pelo botão **Encerrar servidor**, pelo `encerrar.bat`, pelo fechamento da última aba ou pelo fechamento do launcher, o modelo carregado no Ollama é descarregado (`keep_alive=0`) para liberar VRAM/RAM. O serviço `ollama.exe` pode permanecer ativo para outros usos, e o aplicativo não fecha o seu navegador.
+| Campo | Onde fica | Para que serve |
+| --- | --- | --- |
+| :blue-background[**Consulta**] | Topo | Chat técnico multi-fonte, ponto de partida do trabalho. |
+| :blue-background[**Dossiê**] | Topo | Compilação determinística de um alvo em 10 passos. |
+| :blue-background[**Mapa**] | Topo | Feições espaciais, folhas CIM e exportação SIG. |
+| :blue-background[**Dados**] | Topo | Tabelas, leitura visual e validação de sondagem. |
+| :orange-background[**Extração & Exploração de Dados**] | Dados > Tabelas | Inserir e explorar tabelas extraídas da sessão. |
+| :orange-background[**Acervo**] | Barra lateral | Enviar `.pdf`, `.md` ou `.txt` para a base local. |
+| :orange-background[**Ajustar · N fontes**] | Rodapé | Ligar/desligar cada conector e escolher regiões internacionais. |
+| :violet-background[**Modo de análise**] | Rodapé | Perfil geocientífico que orienta o system prompt. |
+| :violet-background[**Fluxo de trabalho**] | Rodapé | Objetivo da tarefa: direta, triagem, hidro, sondagem. |
+| :yellow-background[**Digite sua pergunta...**] | Rodapé | Caixa de envio da pergunta. |
+| :yellow-background[**Persistência**] | Configurações | Mostra o caminho de dados e a origem, por exemplo `origem: ASSISTENTE_DATA_DIR`. |
+| :gray-background[**Fontes ativas**] | Cartão superior | Quantas fontes estão ligadas neste momento. |
+| :gray-background[**Alvos / Folhas CIM**] | Cartão superior | Quantos alvos espaciais já foram detectados na sessão. |
+| :gray-background[**Governança epistêmica**] | Cartão superior | Proporção de `OBSERVED` e `INFERRED` da última resposta. |
+| :gray-background[**Rastreabilidade & Governança**] | Coluna direita | Evidências `[E-...]`, proporções e exportação da governança. |
+| :gray-background[**Exportar Parecer Técnico**] | Abaixo da resposta | Gera o parecer em `.docx` ou `.md`. |
+| :orange-background[**revisar**] | Leitura visual | Selo de alerta da extração visual; exige conferência no OCR. |
+
+---
+
+## Guia de bolso: problemas comuns
+
+| Sintoma | O que fazer |
+| --- | --- |
+| `Ollama offline` no rodapé | Abra o Ollama e confirme que está em execução. Use **Gerenciar Modelo Local** do instalador ou `setup_llm.py` se o modelo não estiver registrado. |
+| Resposta com :orange[**HOLD**] | Leia o motivo objetivo, clique nos marcadores `[E-...]` e confira as fontes. Reformule com mais área, substância ou contexto e tente de novo. |
+| Meus PDFs não aparecem na resposta | Envie-os no `Acervo` e verifique se a fonte **Base local (PDF/MD/TXT)** está marcada em `Ajustar`. |
+| A resposta ficou longa demais | Troque o `Fluxo de trabalho` para **Consulta Direta** e selecione um preset mais focado (`Mineral` ou `Hidro`). |
+| Item marcado como :orange[**revisar**] | A leitura visual diverge do OCR ou tem baixa confiança: abra a página no PDF original e confira a tabela ou figura. |
+| Quero trabalhar sem internet | Em `Ajustar`, desligue as fontes externas e deixe apenas `Base local`. O modo passa a ser `LOCAL_ONLY`. |
+| O mapa está vazio | A consulta ainda não gerou coordenadas ou folha CIM. Use o **Dossiê** ou informe uma coordenada na pergunta. |
+| O modelo ainda ocupa memória | Use **Encerrar servidor / Sair** em Configurações. O Ollama descarrega o modelo com `keep_alive=0`. |
+
+---
+
+## Privacidade, histórico e encerramento
+
+- **Seus dados ficam na máquina.** Sessões, evidências e pacotes CIM vivem em `data/nexusgeoia.db` (SQLite WAL). Documentos privados não são enviados a provedores externos; os conectores públicos só são acionados quando estão ligados.
+- **Histórico:** o bloco `Histórico de Conversas` da barra lateral guarda as sessões no SQLite. Você pode reabrir uma conversa, renomear um título ou usar **Apagar Todo o Histórico** (com confirmação). **Nova conversa** limpa a tela atual, mas preserva o acervo indexado.
+- **Encerramento limpo:** ao usar **Encerrar servidor / Sair**, `encerrar.bat` ou fechar o launcher, o modelo carregado no Ollama é descarregado (`keep_alive=0`) para liberar VRAM/RAM. O serviço `ollama.exe` pode continuar ativo para outros usos.
+
+## Próximo passo
+
+Faça uma pergunta curta com o preset `Mineral`, o modo **Geociências Geral (Padrão)** e o fluxo **Consulta Direta**. Depois, abra a aba `Dossiê` e experimente o mesmo alvo com coordenada e raio. Para o detalhamento técnico, consulte a [Metodologia Técnica](METODOLOGIA.md) e as [Referências Científicas](REFERENCIAS.md). Para começar de novo por outro caminho, este guia está sempre no botão `Guia` da barra lateral.

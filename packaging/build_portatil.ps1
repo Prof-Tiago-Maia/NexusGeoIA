@@ -23,16 +23,14 @@
     5. copia para o pacote --onedir os modulos e configuracoes da
        release: .streamlit\config.toml (tema escuro), ui\ (todos os
        modulos de apresentacao, inclusive workstation_layout.py) e
-       finetuning\Modelfile.nexusgeo-qwen3-4b-v2 (e o -q4, quando
-       presente). Com -IncludeCustomGGUF copia tambem o GGUF
-       customizado para models\ dentro do pacote gerado;
+       app_pages\;
     5.1 executa o self-test OBRIGATORIO do .exe compilado
        (NexusGeoIA.exe --self-test via packaging\smoke_exe.py) e
        interrompe o build se qualquer verificacao falhar;
     6. monta dist\NexusGeoIA_v1.0.1_Portatil com todo o conteudo de
        dist\NexusGeoIA\ (NexusGeoIA.exe e _internal\) ao lado de
        iniciar.bat, setup_llm.py, prompts\, .streamlit\, ui\,
-       finetuning\, README.md, PROTOCOLO_PESQUISA.md e LEIA-ME.txt
+       app_pages\, README.md, PROTOCOLO_PESQUISA.md e LEIA-ME.txt
        (bilingue PT-BR/EN), sem .dsh, .venv, .git, .ruff_cache,
        .pytest_cache, __pycache__, tests, estrutura.txt, .env ou
        segredos;
@@ -48,23 +46,17 @@
 
     O build termina com o self-test OBRIGATORIO do executavel
     (NexusGeoIA.exe --self-test via packaging\smoke_exe.py): importa
-    todos os modulos internos, confere .streamlit/prompts/ui/finetuning,
+    todos os modulos internos, confere .streamlit/prompts/ui/app_pages,
     inicializa o SQLite WAL em pasta temporaria, resolve o modelo oficial
-    nexusgeo-qwen3-4b-v2-q4 e faz o dry-run de app.py. Se qualquer
+    qwen3:4b e faz o dry-run de app.py. Se qualquer
     verificacao falhar, o .zip e o instalador NAO sao gerados.
 
     app.py, prompts\, .streamlit\ e o configurador do modelo local viajam
     dentro de _internal\ pelo .spec. As copias em disco na raiz do
     pacote portatil servem de referencia, deixam a montagem auditavel e
     permitem conferir a configuracao sem abrir o executavel. O mesmo
-    vale para ui\ e finetuning\Modelfile.*: os modulos ja vao
-    compilados em _internal\, e a copia em disco documenta a release e
-    acompanha os templates do modelo proprio.
-
-    O pacote padrao e LEVE: o GGUF de ~2,5 GB
-    (models\nexusgeo-qwen3-4b-v2-Q4_K_M.gguf) fica fora do .zip. Use
-    -IncludeCustomGGUF para embuti-lo, procurando primeiro em
-    models\ do projeto e depois no cache D:\hf_cache.
+    vale para ui\ e app_pages\: os modulos ja vao compilados em
+    _internal\, e a copia em disco documenta a release.
 
 .PARAMETER PythonExe
     python.exe usado no build. Padrao: .venv\Scripts\python.exe.
@@ -76,14 +68,6 @@
 .PARAMETER SemZip
     Monta a pasta portatil e nao gera o .zip.
 
-.PARAMETER IncludeCustomGGUF
-    Embute o GGUF customizado no pacote portatil. Procura
-    models\nexusgeo-qwen3-4b-v2-Q4_K_M.gguf no projeto e, se nao
-    existir, D:\hf_cache\nexusgeo-qwen3-4b-v2-Q4_K_M.gguf; copia o
-    arquivo para models\ dentro do pacote gerado. Sem o arquivo, o
-    build e interrompido com mensagem clara. Sem esta flag o pacote
-    continua leve, sem os ~2,5 GB do GGUF.
-
 .PARAMETER Limpar
     Remove o executavel, o .zip e o instalador anteriores antes de
     compilar (build do zero). Sem esta opcao os artefatos finais sao
@@ -94,9 +78,6 @@
 
 .EXAMPLE
     powershell -ExecutionPolicy Bypass -File packaging\build_portatil.ps1 -Limpar
-
-.EXAMPLE
-    powershell -ExecutionPolicy Bypass -File packaging\build_portatil.ps1 -IncludeCustomGGUF
 #>
 
 [CmdletBinding()]
@@ -106,8 +87,6 @@ param(
     [switch]$SemTestes,
 
     [switch]$SemZip,
-
-    [switch]$IncludeCustomGGUF,
 
     [switch]$Limpar
 )
@@ -164,20 +143,6 @@ $Spec = Join-Path $ScriptDir "assistente.spec"
 $ColetaInterna = Join-Path $ScriptDir "coleta_interna.py"
 $SmokeExePython = Join-Path $ScriptDir "smoke_exe.py"
 $ManifestoModulos = Join-Path $Build "modulos_internos.json"
-
-# Templates do modelo proprio que acompanham a release. O -q4 e opcional:
-# o loop de copia ignora quando o arquivo nao existe.
-$ModelfilePrincipal = "Modelfile.nexusgeo-qwen3-4b-v2"
-$ModelfilesNexusGeo = @(
-    $ModelfilePrincipal,
-    "Modelfile.nexusgeo-qwen3-4b-v2-q4"
-)
-
-# GGUF opcional (-IncludeCustomGGUF). O pacote padrao continua leve: sem
-# a flag nada e procurado nem copiado. A ordem de busca e models\ do
-# projeto e, depois, o cache do Hugging Face em D:\hf_cache.
-$NomeGgufCustom = "nexusgeo-qwen3-4b-v2-Q4_K_M.gguf"
-$CacheGgufCustom = "D:\hf_cache"
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -294,16 +259,11 @@ function Copy-PastaPublicavel {
 
 # Copia os modulos e configuracoes da release para o pacote --onedir.
 #
-# A partir da v1.0.0 a distribuicao leva, alem de app.py e prompts\, os
-# modulos de apresentacao (ui\, incluindo workstation_layout.py) e os
-# templates do modelo proprio (finetuning\Modelfile.*). O pacote
-# --onedir e a fonte unica dessa copia: o staging do portatil herda a
-# pasta publicada e o build_installer.ps1 embute
+# A distribuicao leva, alem de app.py e prompts\, os modulos de
+# apresentacao (ui\, incluindo workstation_layout.py) e as paginas de
+# app_pages\. O pacote --onedir e a fonte unica dessa copia: o staging
+# do portatil herda a pasta publicada e o build_installer.ps1 embute
 # dist\NexusGeoIA\* recursivamente no Setup.
-#
-# De finetuning\ viajam apenas os Modelfile: adaptadores, datasets,
-# relatorios e __pycache__ do pacote de avaliacao ficam fora da
-# distribuicao.
 function Copy-ModulosDeDistribuicao {
     param([string]$Destino)
 
@@ -311,89 +271,7 @@ function Copy-ModulosDeDistribuicao {
 
     Copy-PastaPublicavel (Join-Path $Raiz "ui") (Join-Path $Destino "ui")
     Copy-PastaPublicavel (Join-Path $Raiz "app_pages") (Join-Path $Destino "app_pages")
-
-    $pastaFinetuning = Join-Path $Destino "finetuning"
-
-    New-Item -ItemType Directory -Force -Path $pastaFinetuning | Out-Null
-
-    foreach ($modelfile in $ModelfilesNexusGeo) {
-        $origemModelfile = Join-Path $Raiz (Join-Path "finetuning" $modelfile)
-
-        if (Test-Path -LiteralPath $origemModelfile -PathType Leaf) {
-            Copy-Item -LiteralPath $origemModelfile -Destination (Join-Path $pastaFinetuning $modelfile) -Force
-        }
-    }
 }
-
-# Procura o GGUF customizado, nesta ordem, em models\ do projeto e no
-# cache D:\hf_cache. Devolve o caminho encontrado ou $null. Recebe todos
-# os caminhos por parametro para poder ser testada isoladamente por
-# tests/test_packaging_offline.py com um arquivo mock leve.
-function Resolve-GgufCustom {
-    param(
-        [string]$RaizProjeto,
-        [string]$CacheAlternativo,
-        [string]$NomeArquivo
-    )
-
-    $candidatos = @(
-        (Join-Path (Join-Path $RaizProjeto "models") $NomeArquivo),
-        (Join-Path $CacheAlternativo $NomeArquivo)
-    )
-
-    foreach ($candidato in $candidatos) {
-        if (Test-Path -LiteralPath $candidato -PathType Leaf) {
-            return $candidato
-        }
-    }
-
-    return $null
-}
-
-# Copia o GGUF customizado para models\ dentro do pacote portatil.
-# Interrompe o build com mensagem clara quando o arquivo nao existe em
-# nenhuma das origens: um .zip publicado sem o GGUF prometido seria pior
-# que a falha antecipada.
-function Copy-GgufCustomParaPacote {
-    param(
-        [string]$RaizProjeto,
-        [string]$CacheAlternativo,
-        [string]$NomeArquivo,
-        [string]$Pacote
-    )
-
-    $origem = Resolve-GgufCustom -RaizProjeto $RaizProjeto -CacheAlternativo $CacheAlternativo -NomeArquivo $NomeArquivo
-
-    if (-not $origem) {
-        throw @"
-GGUF do modelo customizado nao encontrado para -IncludeCustomGGUF.
-
-Procurei em:
-  $(Join-Path (Join-Path $RaizProjeto "models") $NomeArquivo)
-  $(Join-Path $CacheAlternativo $NomeArquivo)
-
-Baixe o arquivo para models\ na raiz do projeto ou rode o build sem
--IncludeCustomGGUF (pacote leve, sem os ~2,5 GB do GGUF).
-"@
-    }
-
-    $tamanho = (Get-Item -LiteralPath $origem).Length
-
-    if ($tamanho -le 0) {
-        throw "GGUF vazio ou ilegivel: $origem"
-    }
-
-    $pastaModelos = Join-Path $Pacote "models"
-
-    New-Item -ItemType Directory -Force -Path $pastaModelos | Out-Null
-
-    $destino = Join-Path $pastaModelos $NomeArquivo
-
-    Copy-Item -LiteralPath $origem -Destination $destino -Force
-
-    return $destino
-}
-
 # Compacta uma pasta em .zip preservando a pasta raiz dentro do arquivo.
 #
 # Preferencia pelo tar.exe (bsdtar) que acompanha o Windows 10 1803+ e o
@@ -504,12 +382,10 @@ Assert-Arquivo (Join-Path $Raiz "iniciar.bat") "iniciar.bat"
 Assert-Arquivo (Join-Path $Raiz "encerrar.bat") "encerrar.bat"
 
 # Modulos e configuracoes da release: sem estes arquivos a montagem
-# sairia incompleta (tema escuro, layout da workstation e templates do
-# modelo proprio).
+# sairia incompleta (tema escuro e layout da workstation).
 Assert-Arquivo (Join-Path $Raiz ".streamlit\config.toml") ".streamlit\config.toml"
 Assert-Arquivo (Join-Path $Raiz "ui\workstation_layout.py") "ui\workstation_layout.py"
 Assert-Arquivo (Join-Path $Raiz "app_pages\consulta.py") "app_pages\consulta.py"
-Assert-Arquivo (Join-Path $Raiz "finetuning\$ModelfilePrincipal") "finetuning\$ModelfilePrincipal"
 
 Assert-Arquivo $Spec "assistente.spec"
 
@@ -933,8 +809,8 @@ foreach ($recursoInterno in @("app.py", "prompts\system_base.txt", ".streamlit\c
     }
 }
 
-# ui\ e finetuning\ tambem precisam existir em _internal: o launcher faz
-# chdir para sys._MEIPASS e o setup resolve o Modelfile por
+# ui\ e app_pages\ tambem precisam existir em _internal: o launcher faz
+# chdir para sys._MEIPASS e le esses recursos por
 # config.diretorio_do_projeto(). O manifesto e lido pelo --self-test.
 foreach ($recursoModuloInterno in @(
     "ui\workstation_layout.py",
@@ -942,7 +818,6 @@ foreach ($recursoModuloInterno in @(
     "app_pages\dossie.py",
     "app_pages\mapa.py",
     "app_pages\dados.py",
-    "finetuning\Modelfile.nexusgeo-qwen3-4b-v2",
     "modulos_internos.json"
 )) {
     $caminhoModuloInterno = Join-Path $PastaInterna $recursoModuloInterno
@@ -957,7 +832,7 @@ foreach ($recursoModuloInterno in @(
 # ---------------------------------------------------------------------------
 #
 # O pacote publica ui\ (workstation_layout.py e demais modulos) e
-# finetuning\Modelfile.* ao lado do executavel. O staging do portatil
+# app_pages\ ao lado do executavel. O staging do portatil
 # copia esta pasta inteira e o build_installer.ps1 embute
 # dist\NexusGeoIA\* recursivamente, entao a mesma copia serve aos dois
 # artefatos da release. O .streamlit\config.toml ja vem do .spec em
@@ -968,7 +843,7 @@ Write-Etapa "Copiando modulos e configuracoes da release para o pacote"
 Copy-ModulosDeDistribuicao $PastaApp
 
 Write-Host "    ui\ (incluindo workstation_layout.py): OK"
-Write-Host "    finetuning\Modelfile.*: OK"
+Write-Host "    app_pages\: OK"
 
 # Assinatura MZ: confirma que o PyInstaller gerou um PE valido e nao um
 # arquivo truncado (o que passaria apenas pelo teste de existencia).
@@ -995,8 +870,8 @@ Write-Host "    Pacote onedir: $PastaApp ($tamanhoPastaAppMb MB com _internal)"
 # O build so conclui quando o binario compilado passa 100% no
 # autodiagnostico: import de TODOS os modulos internos (config,
 # setup_llm, core.*, services.*, ui.*, adapters.*, utils.*), recursos de
-# runtime (.streamlit, prompts, ui e finetuning), SQLite WAL em pasta
-# temporaria, resolucao do modelo oficial nexusgeo-qwen3-4b-v2-q4 e
+# runtime (.streamlit, prompts, ui e app_pages), SQLite WAL em pasta
+# temporaria, resolucao do modelo oficial qwen3:4b e
 # dry-run de app.py.
 #
 # Sem esta etapa um ModuleNotFoundError como core.governance so
@@ -1142,10 +1017,6 @@ Conteudo do pacote:
   docs\           manuais ilustrados bilingues (PT-BR e EN) e capturas.
   ui\             modulos de apresentacao (workstation_layout.py e demais).
   app_pages\      paginas registradas em st.navigation (consulta, dossie, mapa, dados).
-  finetuning\     templates Modelfile do modelo NexusGeo Qwen3 4B v2.
-
-O GGUF do modelo proprio (~2,5 GB) so acompanha o pacote quando o build
-roda com -IncludeCustomGGUF; nesse caso ele fica em models\.
 
 Para reconfigurar o modelo oficial depois:
     NexusGeoIA.exe --setup-modelo
@@ -1186,10 +1057,6 @@ Conteudo do pacote (English):
   docs\           bilingual illustrated user guides (PT-BR and EN) and screenshots.
   ui\             presentation modules (workstation_layout.py and others).
   app_pages\      pages registered in st.navigation (consulta, dossie, mapa, dados).
-  finetuning\     Modelfile templates for the NexusGeo Qwen3 4B v2 model.
-
-The custom model GGUF (~2.5 GB) only ships when the build runs with
--IncludeCustomGGUF; in that case it is stored under models\.
 
 To reconfigure the official model later:
     NexusGeoIA.exe --setup-modelo
@@ -1201,44 +1068,7 @@ To check package integrity (no window and no browser):
 
 Set-Content -LiteralPath (Join-Path $Staging "LEIA-ME.txt") -Value $leiaMe -Encoding ASCII
 
-# ---------------------------------------------------------------------------
-# GGUF customizado (opcional, -IncludeCustomGGUF)
-# ---------------------------------------------------------------------------
-#
-# O pacote padrao e leve: o GGUF de ~2,5 GB do modelo proprio fica fora
-# do .zip para manter a distribuicao baixavel e o build rapido. Com
-# -IncludeCustomGGUF o build procura models\nexusgeo-qwen3-4b-v2-Q4_K_M.gguf
-# no projeto e, se nao existir, D:\hf_cache\nexusgeo-qwen3-4b-v2-Q4_K_M.gguf;
-# o arquivo e copiado para models\ dentro do pacote gerado. Sem o
-# arquivo, o build para com mensagem clara (nunca publica um pacote
-# "com GGUF" vazio).
 
-$ggufDestino = $null
-
-if ($IncludeCustomGGUF) {
-    Write-Etapa "Embutindo o GGUF customizado (-IncludeCustomGGUF)"
-
-    # Splat de hashtable: no Windows PowerShell 5.1 o splat de array
-    # entregaria os elementos como argumentos posicionais.
-    $parametrosGguf = @{
-        RaizProjeto = $Raiz
-        CacheAlternativo = $CacheGgufCustom
-        NomeArquivo = $NomeGgufCustom
-        Pacote = $Staging
-    }
-
-    $ggufDestino = Copy-GgufCustomParaPacote @parametrosGguf
-
-    $ggufMb = [math]::Round((Get-Item -LiteralPath $ggufDestino).Length / 1MB, 1)
-
-    Write-Host "    GGUF: $ggufDestino ($ggufMb MB)"
-}
-else {
-    Write-Etapa "GGUF do modelo customizado: nao embutido (pacote leve)"
-
-    Write-Host "    O .zip padrao nao carrega os ~2,5 GB do GGUF."
-    Write-Host "    Para embutir models\$NomeGgufCustom, use -IncludeCustomGGUF."
-}
 
 # ---------------------------------------------------------------------------
 # Validacoes da montagem
@@ -1259,13 +1089,8 @@ $conteudoEsperado = @(
     ".streamlit",
     "docs",
     "ui",
-    "app_pages",
-    "finetuning"
+    "app_pages"
 )
-
-if ($IncludeCustomGGUF) {
-    $conteudoEsperado += "models"
-}
 
 foreach ($item in $conteudoEsperado) {
     $caminhoItem = Join-Path $Staging $item
@@ -1286,10 +1111,9 @@ foreach ($recursoPortatil in @("app.py", "prompts\system_base.txt", ".streamlit\
     }
 }
 
-# Modulos e configuracoes da release: o tema escuro (.streamlit), os
-# modulos de apresentacao (ui\) e os templates do modelo proprio
-# (finetuning\Modelfile.*) precisam estar na raiz do pacote. O Modelfile
-# -q4 e opcional: so e exigido quando existe no projeto.
+# Modulos e configuracoes da release: o tema escuro (.streamlit) e os
+# modulos de apresentacao (ui\) e as paginas (app_pages\) precisam
+# estar na raiz do pacote portatil.
 foreach ($recursoGate3 in @(
     (Join-Path ".streamlit" "config.toml"),
     (Join-Path "ui" "__init__.py"),
@@ -1303,20 +1127,6 @@ foreach ($recursoGate3 in @(
 
     if (-not (Test-Path -LiteralPath $caminhoGate3 -PathType Leaf)) {
         throw "Recurso da release ausente no pacote portatil: $caminhoGate3"
-    }
-}
-
-foreach ($modelfile in $ModelfilesNexusGeo) {
-    $origemModelfile = Join-Path $Raiz (Join-Path "finetuning" $modelfile)
-
-    if (-not (Test-Path -LiteralPath $origemModelfile -PathType Leaf)) {
-        continue
-    }
-
-    $caminhoModelfile = Join-Path $Staging (Join-Path "finetuning" $modelfile)
-
-    if (-not (Test-Path -LiteralPath $caminhoModelfile -PathType Leaf)) {
-        throw "Template do modelo ausente no pacote portatil: $caminhoModelfile"
     }
 }
 
@@ -1458,13 +1268,6 @@ Write-Host "  Versao: $VersaoApp"
 Write-Host "  Executavel: $ExeApp ($exeMb MB)"
 Write-Host "  Pacote onedir: $PastaApp ($tamanhoPastaAppMb MB)"
 Write-Host "  Pasta: $Staging ($tamanhoStagingMb MB)"
-
-if ($ggufDestino) {
-    Write-Host "  GGUF: $ggufDestino ($ggufMb MB)" -ForegroundColor Green
-}
-else {
-    Write-Host "  GGUF: nao embutido (pacote leve; use -IncludeCustomGGUF)"
-}
 
 if ($zipMb) {
     Write-Host "  Zip: $ZipFinal ($zipMb MB) [$motorZip]" -ForegroundColor Green

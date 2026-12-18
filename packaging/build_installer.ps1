@@ -8,11 +8,11 @@
     2. executa packaging\build_portatil.ps1, que roda a suite offline,
        compila o pacote --onedir (dist\NexusGeoIA\NexusGeoIA.exe +
        dist\NexusGeoIA\_internal\) com PyInstaller, copia os modulos e
-       configuracoes da release (.streamlit\, ui\ com
-       workstation_layout.py e finetuning\Modelfile.*) e monta o .zip
-       portatil (use -SemPortatil para reaproveitar o pacote atual);
-    3. confere no pacote --onedir o .streamlit\config.toml, ui\ e os
-       Modelfile; com -SemPortatil recompoe o que faltar a partir do
+       configuracoes da release (.streamlit\, ui\ e app_pages\) e
+       monta o .zip portatil (use -SemPortatil para reaproveitar o
+       pacote atual);
+    3. confere no pacote --onedir o .streamlit\config.toml, ui\ e
+       app_pages\; com -SemPortatil recompoe o que faltar a partir do
        projeto, porque o Inno Setup embute dist\NexusGeoIA\* e um
        pacote antigo geraria um instalador sem esses arquivos;
     4. localiza o compilador do Inno Setup (ISCC.exe) no PATH, nos
@@ -134,7 +134,7 @@ function Assert-Arquivo {
 # Copia uma pasta publicavel para o pacote --onedir com a mesma higiene
 # do build portatil: sem __pycache__, caches, estado local nem segredos.
 # Usada apenas quando -SemPortatil reaproveita um pacote antigo que ainda
-# nao tem ui ou finetuning\Modelfile.*.
+# nao tem ui, app_pages ou .streamlit.
 function Copy-ModuloPublicavel {
     param([string]$Origem, [string]$DestinoPasta)
 
@@ -361,18 +361,13 @@ else {
 #
 # O Inno Setup embute dist\NexusGeoIA\* recursivamente: tudo o que estiver
 # no pacote onedir entra no Setup. O .streamlit\config.toml vem do .spec
-# para _internal\.streamlit\; ui\ e finetuning\Modelfile.* sao copiados
-# pelo build portatil. Com -SemPortatil o pacote pode ser de um build
-# antigo: o instalador recompoe o que faltar a partir do projeto e falha
-# antes do ISCC se continuar ausente, em vez de publicar um Setup sem os
-# modulos da release.
+# para _internal\.streamlit\; ui\ e app_pages\ sao copiados pelo build
+# portatil. Com -SemPortatil o pacote pode ser de um build antigo: o
+# instalador recompoe o que faltar a partir do projeto e falha antes do
+# ISCC se continuar ausente, em vez de publicar um Setup sem os modulos
+# da release.
 
-Write-Etapa "Conferindo .streamlit, ui e finetuning no pacote onedir"
-
-$ModelfilesNexusGeo = @(
-    "Modelfile.nexusgeo-qwen3-4b-v2",
-    "Modelfile.nexusgeo-qwen3-4b-v2-q4"
-)
+Write-Etapa "Conferindo .streamlit, ui e app_pages no pacote onedir"
 
 $ConfigStreamlitPacote = Join-Path $PastaApp "_internal\.streamlit\config.toml"
 
@@ -387,7 +382,6 @@ novamente (packaging\build_portatil.ps1) e confira a entrada
 }
 
 $pastaUiPacote = Join-Path $PastaApp "ui"
-$pastaFinetuningPacote = Join-Path $PastaApp "finetuning"
 
 if (-not (Test-Path -LiteralPath (Join-Path $pastaUiPacote "workstation_layout.py") -PathType Leaf)) {
     Write-Host "    ui\ ausente no pacote; copiando do projeto..."
@@ -403,17 +397,6 @@ if (-not (Test-Path -LiteralPath (Join-Path $pastaAppPagesPacote "consulta.py") 
     Copy-ModuloPublicavel (Join-Path $Raiz "app_pages") $pastaAppPagesPacote
 }
 
-foreach ($modelfile in $ModelfilesNexusGeo) {
-    $origemModelfile = Join-Path $Raiz "finetuning\$modelfile"
-    $destinoModelfile = Join-Path $pastaFinetuningPacote $modelfile
-
-    if (-not (Test-Path -LiteralPath $destinoModelfile -PathType Leaf) -and
-        (Test-Path -LiteralPath $origemModelfile -PathType Leaf)) {
-        New-Item -ItemType Directory -Force -Path $pastaFinetuningPacote | Out-Null
-        Copy-Item -LiteralPath $origemModelfile -Destination $destinoModelfile -Force
-    }
-}
-
 # Validacao final: sem esses arquivos o Setup sairia incompleto.
 foreach ($arquivoModulo in @(
     (Join-Path "ui" "__init__.py"),
@@ -421,8 +404,7 @@ foreach ($arquivoModulo in @(
     (Join-Path "app_pages" "consulta.py"),
     (Join-Path "app_pages" "dossie.py"),
     (Join-Path "app_pages" "mapa.py"),
-    (Join-Path "app_pages" "dados.py"),
-    (Join-Path "finetuning" "Modelfile.nexusgeo-qwen3-4b-v2")
+    (Join-Path "app_pages" "dados.py")
 )) {
     $caminhoModulo = Join-Path $PastaApp $arquivoModulo
 
@@ -431,21 +413,7 @@ foreach ($arquivoModulo in @(
     }
 }
 
-foreach ($modelfile in $ModelfilesNexusGeo) {
-    $origemModelfile = Join-Path $Raiz "finetuning\$modelfile"
-
-    if (-not (Test-Path -LiteralPath $origemModelfile -PathType Leaf)) {
-        continue
-    }
-
-    $caminhoModelfile = Join-Path $pastaFinetuningPacote $modelfile
-
-    if (-not (Test-Path -LiteralPath $caminhoModelfile -PathType Leaf)) {
-        throw "Template do modelo ausente no pacote --onedir: $caminhoModelfile"
-    }
-}
-
-Write-Host "    .streamlit\config.toml, ui\ e finetuning\Modelfile.*: OK"
+Write-Host "    .streamlit\config.toml, ui\ e app_pages\: OK"
 
 # ---------------------------------------------------------------------------
 # Instalador
@@ -585,7 +553,7 @@ if (Test-Path -LiteralPath $ZipPortatil -PathType Leaf) {
     Write-Host "  Portatil:   $ZipPortatil ($zipMb MB)"
 }
 
-Write-Host "  Modulos:    .streamlit\, ui\ e finetuning\Modelfile.* conferidos"
+Write-Host "  Modulos:    .streamlit\, ui\ e app_pages\ conferidos"
 
 Write-Host "  Instalador: $SetupFinal ($setupMb MB)" -ForegroundColor Green
 Write-Host ""

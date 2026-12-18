@@ -464,9 +464,9 @@ datas += [
     (str(RAIZ / "launcher_desktop.py"), "."),
     (str(RAIZ / "prompts"), "prompts"),
     (str(RAIZ / ".streamlit"), ".streamlit"),
-    # ui/ e os Modelfile também viajam em _internal: o launcher faz
-    # chdir para _MEIPASS e o setup_llm.resolve caminho pelo
-    # config.diretorio_do_projeto(), que no bundle aponta para _internal.
+    # ui/ também viaja em _internal: o launcher faz chdir para
+    # _MEIPASS e resolve os recursos por config.diretorio_do_projeto(),
+    # que no bundle aponta para _internal.
     (str(RAIZ / "ui"), "ui"),
     # As páginas de app_pages/ são lidas por caminho pelo st.Page em
     # ui/pages/shell.py; no pacote congelado o caminho é relativo a
@@ -478,12 +478,6 @@ datas += [
     # data URI) — sem ela o app cai na fonte do sistema, nunca quebra.
     (str(RAIZ / "assets"), "assets"),
 ]
-
-# finetuning/ é grande (datasets, adaptadores, relatórios). Só os
-# templates Modelfile.* são recursos de runtime; o restante não entra no
-# bundle nem no pacote portátil.
-for _modelfile in sorted((RAIZ / "finetuning").glob("Modelfile.*")):
-    datas.append((str(_modelfile), "finetuning"))
 
 # O manifesto de módulos gerado pelo build também viaja em _internal:
 # o --self-test do executável o usa para importar TODO módulo do projeto

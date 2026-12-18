@@ -37,13 +37,11 @@ Bibliografia técnica, bases governamentais, serviços geológicos internacionai
 ## 3. Modelos de Linguagem, Visão, Embeddings e Recuperação da Informação
 
 19. **Qwen3 Technical Report.** Qwen Team (Alibaba Cloud). *Qwen3: Think Deeper, Act Faster*. Modelo base `Qwen/Qwen3-4B` (Apache-2.0), 2025. Disponível em: https://huggingface.co/Qwen/Qwen3-4B.
-20. **NexusGeo Qwen3-4B v2 (QLoRA GGUF).** MAIA, T. F. A. *tiagotmaia/nexusgeo-qwen3-4b-v2-GGUF* (`Q4_K_M`, Apache-2.0), 2026. Disponível em: https://huggingface.co/tiagotmaia/nexusgeo-qwen3-4b-v2-GGUF.
-21. **Qwen3-VL / Qwen-VL Series.** Qwen Team. Modelo multimodal local `qwen3-vl:4b` utilizado na extração visual sob demanda de tabelas e figuras via Ollama.
-22. **BGE-M3.** CHEN, J. et al. *BGE M3-Embedding: Multi-Lingual, Multi-Functionality, Multi-Granularity Text Embeddings Through Self-Knowledge Distillation*. arXiv:2402.03216, 2024. (`BAAI/bge-m3`).
-23. **QLoRA.** DETTMERS, T.; PAGNONI, A.; HOLTZMAN, A.; ZETTLEMOYER, L. *QLoRA: Efficient Finetuning of Quantized LLMs*. Advances in Neural Information Processing Systems (NeurIPS), v. 36, 2023. arXiv:2305.14314.
-24. **Reciprocal Rank Fusion (RRF).** CORMACK, G. V.; CLARKE, C. L. A.; BUETTCHER, S. *Reciprocal rank fusion outperforms condorcet and individual rank learning methods*. In: Proceedings of the 32nd International ACM SIGIR Conference, p. 758–759, 2009.
-25. **RapidOCR.** RapidAI. Motor de reconhecimento óptico de caracteres em CPU baseado em ONNX Runtime / PaddleOCR. Disponível em: https://github.com/RapidAI/RapidOCR.
-26. **Mitigação de Viés e Avaliação por LLMs:**
+20. **Qwen3-VL / Qwen-VL Series.** Qwen Team. Modelo multimodal local `qwen3-vl:4b` utilizado na extração visual sob demanda de tabelas e figuras via Ollama.
+21. **BGE-M3.** CHEN, J. et al. *BGE M3-Embedding: Multi-Lingual, Multi-Functionality, Multi-Granularity Text Embeddings Through Self-Knowledge Distillation*. arXiv:2402.03216, 2024. (`BAAI/bge-m3`).
+22. **Reciprocal Rank Fusion (RRF).** CORMACK, G. V.; CLARKE, C. L. A.; BUETTCHER, S. *Reciprocal rank fusion outperforms condorcet and individual rank learning methods*. In: Proceedings of the 32nd International ACM SIGIR Conference, p. 758–759, 2009.
+23. **RapidOCR.** RapidAI. Motor de reconhecimento óptico de caracteres em CPU baseado em ONNX Runtime / PaddleOCR. Disponível em: https://github.com/RapidAI/RapidOCR.
+24. **Mitigação de Viés e Avaliação por LLMs:**
     - PANICKSSERY, A.; BOWMAN, S. R.; FENG, S. *LLM Evaluators Recognize and Favor Their Own Generations*. arXiv:2404.13076, 2024.
     - ZHENG, L. et al. *Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena*. Advances in Neural Information Processing Systems (NeurIPS), 2023. arXiv:2306.05685.
 
@@ -51,7 +49,7 @@ Bibliografia técnica, bases governamentais, serviços geológicos internacionai
 
 ## 4. Normas Geodésicas, Cartográficas e Documentais
 
-27. **IBGE — SIRGAS 2000 & Articulação CIM.** Instituto Brasileiro de Geografia e Estatística. Sistema de Referência Geocêntrico para as Américas (`SIRGAS 2000`) e articulação sistemática de folhas da Carta Internacional do Mundo ao Milionésimo (`1:1.000.000` a `1:25.000`).
-28. **EPSG Geodetic Parameter Dataset — EPSG:4326 (WGS 84).** International Association of Oil & Gas Producers (IOGP). Sistema geodésico global adotado na serialização GeoJSON e CSV espacial.
-29. **OGC Web Feature Service (WFS) 2.0 Interface Standard (ISO 19142).** Open Geospatial Consortium. Padrão de consulta vetorial utilizado no conector litoestratigráfico.
-30. **ABNT NBR 6023:2018.** Associação Brasileira de Normas Técnicas. *Informação e documentação — Referências — Elaboração*. Padrão aplicado à geração de referências nos pareceres `.docx` e `.md`.
+25. **IBGE — SIRGAS 2000 & Articulação CIM.** Instituto Brasileiro de Geografia e Estatística. Sistema de Referência Geocêntrico para as Américas (`SIRGAS 2000`) e articulação sistemática de folhas da Carta Internacional do Mundo ao Milionésimo (`1:1.000.000` a `1:25.000`).
+26. **EPSG Geodetic Parameter Dataset — EPSG:4326 (WGS 84).** International Association of Oil & Gas Producers (IOGP). Sistema geodésico global adotado na serialização GeoJSON e CSV espacial.
+27. **OGC Web Feature Service (WFS) 2.0 Interface Standard (ISO 19142).** Open Geospatial Consortium. Padrão de consulta vetorial utilizado no conector litoestratigráfico.
+28. **ABNT NBR 6023:2018.** Associação Brasileira de Normas Técnicas. *Informação e documentação — Referências — Elaboração*. Padrão aplicado à geração de referências nos pareceres `.docx` e `.md`.

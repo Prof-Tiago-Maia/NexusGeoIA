@@ -378,7 +378,7 @@ class TestCancelamentoAppTest(unittest.TestCase):
             side_effect=responder_lento,
         ), mock.patch(
             "services.llm_service.listar_modelos_locais",
-            return_value=["nexusgeo-qwen3-4b-v2-q4"],
+            return_value=["qwen3:4b"],
         ), mock.patch(
             "services.llm_service.garantir_ollama_ativo",
             return_value=True,

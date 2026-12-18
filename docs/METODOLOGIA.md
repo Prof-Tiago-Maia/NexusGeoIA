@@ -18,7 +18,7 @@ flowchart LR
     Q["Consulta / Alvo Espacial"] --> R["Roteamento e Filtros (smart_router / source_router)"]
     R --> P["Coleta Paralela 11 Fontes + WFS 2.0 + RAG Híbrido RRF"]
     P --> C["Catálogo de Evidências <= 8.000 tokens (evidence_catalog)"]
-    C --> S["Síntese Local think=False (Ollama qwen3:4b / v2-q4)"]
+    C --> S["Síntese Local think=False (Ollama qwen3:4b)"]
     S --> V1["Contrato [E-...] + Estados OBSERVED / DERIVED / INFERRED"]
     V1 --> V2["Verificador Factual Determinístico (content_verifier)"]
     V2 --> V3["Verificador de Implicação NLI Local (nli_verifier)"]
@@ -32,7 +32,7 @@ flowchart LR
 - **Armazenamento transacional (`services/db_service.py`, `services/history_db.py`):** banco único em `data/nexusgeoia.db` (schema `v2` com migração retrocompatível `v1 -> v2`), operando com `PRAGMA journal_mode=WAL`, `foreign_keys=ON`, `busy_timeout=30000` (30 s) e `secure_delete=ON` em exclusões.
 - **Resolução de caminho:** precedência estrita `NEXUSGEO_DB_PATH` > `ASSISTENTE_DATA_DIR` > `config.DATA_DIR` (`%LOCALAPPDATA%\NexusGeoIA` no instalador; pasta extraída no pacote portátil quando gravável).
 - **Compactação assíncrona:** `VACUUM` físico desacoplado do caminho síncrono da interface via `compactar_banco()`, controlado por `NEXUSGEO_COMPACTAR_AUTO` (padrão `0`).
-- **Guarda de integridade (`DB_INTOCADO=True`):** suítes de teste e rotinas de `finetuning/` verificam o hash SHA-256 do banco principal e dos sidecars `-wal`/`-shm` antes e depois da execução, operando exclusivamente sobre bancos temporários isolados.
+- **Guarda de integridade (`DB_INTOCADO=True`):** suítes de teste verificam o hash SHA-256 do banco principal e dos sidecars `-wal`/`-shm` antes e depois da execução, operando exclusivamente sobre bancos temporários isolados.
 
 ---
 
@@ -98,18 +98,10 @@ A precedência é estritamente monotônica: `FAIL` > `HOLD` > `PASS`. Respostas 
 
 ---
 
-## 7. Motor Local e Avaliação Comportamental Reproduzível (`finetuning/`)
-
-> [!WARNING]
-> As métricas abaixo medem **aderência comportamental** (roteamento de workflow, extração De–Até e esquema JSON de governança) em conjunto sintético controlado (`split=teste`, 50 casos / 25 pares bilíngues, `seed=42`), e **não** acurácia factual geológica em campo.
+## 7. Motor Local
 
 - **Configuração de inferência (`services/llm_service.py`):** síntese executada com `think=False`, `OLLAMA_NUM_CTX = 32000` (`4096` em tarefas auxiliares curtas) e `OLLAMA_NUM_PREDICT = 4096`.
-- **Política do modelo padrão (`config.py`, `setup_llm.py`, desde 2026-12-18):** o `modelo_padrao` explícito em `config_local.json` é preservado. Sem escolha explícita, a prioridade dos modelos instalados (`qwen3:4b` primeiro) vence o último `modelo_ollama`; ao registrar um modelo, o setup grava `qwen3:4b` se o campo não existir e não promove o fine-tuned a padrão.
-- **Resultados auditados (Fase F1, 2026-12-12, template Jinja corrigido):**
-  - `qwen3:4b` (base, **modelo padrão do sistema até a v3**): **56,00%** de acurácia global (28/50; governança 4/14, sondagem 12/18, workflow 12/18) e **96,00%** de conformidade de esquema.
-  - `nexusgeo-qwen3-4b-v2-q4` (QLoRA `r=8`, `alpha=16`, NF4 4-bit, GGUF `Q4_K_M`, selecionável): **52,00%** de acurácia global (26/50; governança 4/14, sondagem 8/18, workflow 14/18) e **98,00%** de conformidade de esquema JSON.
-  - `nexusgeo-qwen3-4b-v2-f16`: **52,00%** (26/50), demonstrando que a diferença frente à base decorre do ajuste comportamental em conversão `cm -> m`, e não da quantização `Q4_K_M`.
-  - O resultado histórico anterior de `62,00%` (obtido com template pré-correção em `2026-11-25`) não se reproduz sob decodificação padronizada e teve a alegação de `+4 p.p.` formalmente retirada.
+- **Modelo oficial (`config.py`, `setup_llm.py`):** o único modelo de síntese provisionado é `qwen3:4b`. O `modelo_padrao` explícito em `config_local.json` é preservado; sem escolha explícita, prevalece `qwen3:4b` quando instalado. O setup grava `qwen3:4b` quando o campo não existe.
 
 ---
 

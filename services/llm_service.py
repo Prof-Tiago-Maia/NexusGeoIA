@@ -49,15 +49,10 @@ cliente = Client(
 # Único ponto do projeto que limita o histórico enviado ao modelo.
 LIMITE_HISTORICO = 8
 
-# Modelos locais na ordem de preferência do sistema. O primeiro é a base
-# qwen3:4b (56% no split de teste da F1), padrão do app até a v3; o
-# fine-tuned nexusgeo-qwen3-4b-v2-q4 (52%) continua instalado e
-# selecionável. Nenhum número de 62% aqui: ele não se reproduz com o
-# template corrigido (ver auditoria/2026-12-12-f1.md).
+# Modelo local preferido do sistema: a base qwen3:4b. É o único modelo
+# de síntese provisionado pelo setup.
 PREFERRED_LOCAL_MODELS = (
     "qwen3:4b",
-    "nexusgeo-qwen3-4b-v2-q4",
-    "nexusgeo-qwen3-4b-v2",
 )
 
 # Tempo limite (em segundos) da consulta a /api/tags usada na resolução
@@ -843,8 +838,8 @@ def listar_modelos_locais(timeout=3.0):
     """Lista os nomes dos modelos já baixados no Ollama local.
 
     A lista alimenta o seletor da barra lateral, que permite alternar
-    entre o modelo oficial fine-tuned (``nexusgeo-qwen3-4b-v2-q4``) e
-    qualquer outro modelo já instalado, sem reiniciar a aplicação.
+    entre o modelo oficial (``qwen3:4b``) e qualquer outro modelo já
+    instalado, sem reiniciar a aplicação.
     Quando o Ollama está offline ou devolve uma lista vazia, a função
     cai no modelo padrão de ``config.py`` para que a interface continue
     abrindo normalmente.
@@ -887,7 +882,7 @@ def listar_modelos_locais(timeout=3.0):
 
 
 # ---------------------------------------------------------------------------
-# Resolução do modelo padrão (modelo fine-tuned local preferencial)
+# Resolução do modelo padrão
 # ---------------------------------------------------------------------------
 
 # Cache do modelo padrão resolvido neste processo. A consulta a
@@ -1036,7 +1031,7 @@ def _escolher_modelo_preferido(instalados, configured_model=None):
 
     Compara o nome exato ou a base antes de ":" (assim qwen3:4b casa
     com qwen3:4b:latest). Sem correspondência, devolve
-    ``MODELO_FALLBACK`` (a base ``qwen3:4b`` até a v3).
+    ``MODELO_FALLBACK`` (``qwen3:4b``).
     """
 
     configurado = str(configured_model or "").strip()
@@ -1090,8 +1085,7 @@ def _modelo_configurado_explicitamente():
 
     config.OLLAMA_MODEL já aplica a precedência config_local.json >
     variável OLLAMA_MODEL > fallback. Quando o valor é apenas o
-    fallback de fábrica, nenhuma escolha explícita foi feita e o
-    modelo fine-tuned local pode assumir a preferência; qualquer
+    fallback de fábrica, nenhuma escolha explícita foi feita; qualquer
     outro valor é respeitado como escolha do usuário.
     """
 
@@ -1539,8 +1533,7 @@ def gerar_resposta(
         "messages": mensagens,
         # Desliga o raciocínio interno na síntese. O Qwen3 gasta o
         # num_predict inteiro em message.thinking e devolve content
-        # vazio; o template corrigido do v2 mascarava isso, mas a base
-        # qwen3:4b (padrão até a v3) usa o template original do Ollama.
+        # vazio; a base qwen3:4b usa o template original do Ollama.
         "think": False,
         "options": {
             "num_ctx": OLLAMA_NUM_CTX,

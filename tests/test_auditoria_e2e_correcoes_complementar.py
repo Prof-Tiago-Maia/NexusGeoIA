@@ -111,7 +111,7 @@ class TesteAuditoriaE2ECorrecoesComplementar(unittest.TestCase):
         )
 
         self.assertEqual(
-            keep_alive_do_modelo("nexusgeo-qwen3-4b-v2-q4"),
+            keep_alive_do_modelo("qwen3:4b"),
             OLLAMA_KEEP_ALIVE,
         )
         self.assertEqual(

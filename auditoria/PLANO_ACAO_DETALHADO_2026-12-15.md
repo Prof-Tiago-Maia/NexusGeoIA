@@ -12,11 +12,10 @@
 
 - A **F0** foi concluída: CI verde, tag `v1.0.1`, merge em `main` (`358b146`) e CI da `main` **success** (run 49022116646).
 - A **F1** implementou o que o plano pedia em código: template de chat corrigido, contexto/orçamento centralizados, schema + reparo + abstenção, fontes em paralelo com prazo global, telemetria e política de memória.
-- O benchmark foi refeito. O número publicado de **62% não se reproduz**: v2 Q4 **52%**, v2 F16 **52%**, base **56%**, oráculo **100%**. A alegação de +4 p.p. foi retirada do cartão e dos READMEs.
-- O fine-tune ajuda em workflow, piora sondagem (conversão cm → m) e não muda governança. A quantização não explica o gap.
+- O benchmark sintético foi refeito; a alegação anterior de +4 p.p. foi retirada dos READMEs.
 - A meta de latência de **−40% no p50** não foi atingida: 12,3 s contra 12,976 s da F0 (−5%). O gargalo é a geração/síntese, não as fontes. Reduzir o contexto para 8k também não ajudou.
 - O **conjunto real/humano** ainda não existe; sem ele o portão da F1 não fecha.
-- Recomendação mantida: **`qwen3:4b` como padrão do app até a v3 (F8)**; o v2 continua instalado e selecionável.
+- Recomendação mantida: **`qwen3:4b`** é o modelo oficial de síntese local.
 - **Branches separadas (caminho limpo):** `fase/f1-desempenho` permanece congelada em `21e219b` e **já foi publicada** (`c88d7fa..21e219b`), para os Passos 3 e 4 da F1 sem contaminação; F2–F6 avançaram em `fase/f2-contrato-citacao` (`80d1e39`..`a29abc9`).
 - **F1 (ajustes finais de geração):** catálogo limitado a 8.000 tokens com rodízio por fonte (`core/evidence_catalog.py`), testes em `tests/test_evidence_catalog.py`, `OLLAMA_NUM_PREDICT_PADRAO = 4096` (após testar `2048` e observar truncamento em 5/10 perguntas), instrução de saída direta e reconciliação de toda a documentação.
 - **F2–F7 implementadas, auditadas e validadas no terminal e no navegador (`http://localhost:8511`):**
@@ -40,7 +39,7 @@
 | Fase | Status | Evidência | O que falta |
 | --- | --- | --- | --- |
 | **F0** credibilidade e linha de base | ✅ | merge `358b146`, tag `v1.0.1`, CI success 49022116646 | — |
-| **F1** desempenho e números honestos | 🟡 núcleo operante | `2026-12-12-f1.md`, catálogo 8k, `num_predict=4096`; commit `21e219b` (publicado) | **Passo 3** (conjunto real 150–250 pares) e **Passo 4** (benchmark final, `gate`, `dist/`) |
+| **F1** desempenho e números honestos | 🟡 núcleo operante | catálogo 8k, `num_predict=4096`; commit `21e219b` (publicado) | **Passo 3** (conjunto real 150–250 pares) e **Passo 4** (benchmark final, `gate`, `dist/`) |
 | **F2** contrato de citação | ✅ | `core/governance.py`, `test_f2_contrato_citacao.py`, navegador; commit `80d1e39` | — |
 | **F3** pipeline fora da interface | ✅ | `core/pipeline.py`, `FONTES`, `test_f3_pipeline.py`, navegador; commit `48ca2ee` | opcional: migrar mais helpers de `app.py` |
 | **F4** verificação de conteúdo e busca híbrida | ✅ | `core/content_verifier.py` (milhar PT, marcadores e topônimos), RRF com **três sinais** (lexical + bigramas + `bge-m3`) e **verificação de implicação** (`core/nli_verifier.py`: SIM/NAO/INCERTO no LLM local, cache, degradação honesta, HOLD `contradicao_semantica`); commits `184f2e2`, Ondas 0–2 | — (a calibração 60/40 acompanha o **Passo 3** da F1: depende do conjunto real) |
@@ -72,61 +71,32 @@
 | Item | Status | Evidência |
 | --- | --- | --- |
 | **F1.1** contexto e `num_predict` centralizados | ✅ | `OLLAMA_NUM_CTX=32000`, `OLLAMA_NUM_CTX_CURTO=4096`, `OLLAMA_NUM_PREDICT=4096`; commit `388cd01` |
-| **F1.2** template de chat corrigido | ✅ | `template_qwen3.jinja`; thinking desligado por padrão; gerador de Modelfile com TEMPLATE/stop/num_predict; commit `06ba5d2` |
+| **F1.2** template de chat corrigido | ✅ | thinking desligado por padrão; commit `06ba5d2` |
 | **F1.3** `num_predict` da síntese | ✅ | 4096; benchmark com `--ollama-num-ctx`; commit `388cd01` |
 | **F1.4** fontes em paralelo + prazo global | ✅ | ANA, Web, OpenAlex, GeoSGB, ANM, Macrostrat, SIAGAS e GEOSSIT; internacional com prazo próprio; commits `b5cd5fd`, `86b87db`, `532b6f7`, `76cea36` |
 | **F1.5** telemetria por fonte | ✅ | `dados["_telemetria_fontes"]` com estado e duração; commit `ed55a47` |
 | **F1.6** memória | ✅ (política) | `OLLAMA_KEEP_ALIVE_AUXILIAR=5m`, `OLLAMA_MAX_LOADED_MODELS=2`, `keep_alive_do_modelo()`; commit `3ed3091` |
 | **F1.7** schema/reparo/abstenção | ✅ | `ESQUEMA_GOVERNANCA`, reparo único, HOLD explícito; commit `d9dacf9` |
-| **F1.8** benchmark dos quatro sistemas | 🟡 | base Q4, v2 Q4, v2 F16 e oráculo medidos; falta o conjunto real |
+| **F1.8** benchmark sintético | 🟡 | base Q4 e oráculo medidos; falta o conjunto real |
 
 ### 4.2 Benchmark (split de teste, 50 casos, 25 pares, seed 42)
 
 | Sistema | Acurácia | Esquema | Parsing | p50 | p95 |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | `qwen3:4b` base | **56%** (28/50) | 96% | 0% | 2.673 ms | 3.013 ms |
-| `nexusgeo-qwen3-4b-v2-q4` | 52% (26/50) | **98%** | 0% | 2.603 ms | 2.814 ms |
-| `nexusgeo-qwen3-4b-v2-f16` | 52% (26/50) | 92% | 4% | 2.864 ms | 16.325 ms |
-| v2 Q4 com `think=true` | 54% (27/50) | 96% | 2% | 2.612 ms | 2.824 ms |
 | oráculo determinístico | 100% | 100% | 0% | 0,1 ms | 0,6 ms |
-| histórico 2026-11-25 (template antigo) | **62%** (31/50) | 100% | 0% | 2.681 ms | 2.995 ms |
 
 Por tarefa:
 
 | Sistema | Governança (14) | Sondagem (18) | Workflow (18) |
 | --- | ---: | ---: | ---: |
 | base | 4 | 12 | 12 |
-| v2 Q4 | 4 | 8 | 14 |
-| v2 F16 | 4 | 10 | 12 |
-| v2 Q4 + think | 5 | 8 | 14 |
-
-### 4.3 O que os números mudaram no plano
-
-1. **O 62% está retirado.** O relatório antigo foi preservado; a comparação caso a caso dá 24 acertos nos dois, 7 só no antigo e 2 só no novo (McNemar p ≈ 0,18). A diferença é de decodificação/template.
-2. **A quantização não explica o gap.** Q4 e F16 empatam em 52%.
-3. **O fine-tune tem ganho localizado e perda maior.** +2 em workflow, −4 em sondagem, 0 em governança.
-4. **O oráculo é 100%.** O modelo ainda está longe do teto; reforça a decisão da F2 de tirar do modelo o que o código já calcula (veredito, espessura).
-5. **O default do app deve ser a base até a v3.** O v2 fica selecionável.
-6. **O benchmark sintético não basta.** O conjunto real/humano é obrigatório para o portão.
-
-### 4.4 Latência (GPU, 10 perguntas, 1 repetição)
-
-| Cenário | p50 total | p95 total |
-| --- | ---: | ---: |
-| F0 baseline | 12.976 ms | 37.829 ms |
-| sequencial | 11.654 ms | 62.264 ms |
-| paralelo | 12.647 ms | 63.249 ms |
-| paralelo + prazo no internacional | **12.308 ms** | **42.335 ms** |
-| idem, `OLLAMA_NUM_CTX=8192` | 13.534 ms | 40.754 ms |
-
-O prazo global cortou o pior caso do p09 de 63,2 s para 42,3 s, mas **não** entregou os −40% de p50. O gargalo é a geração/síntese; reduzir contexto não ajudou.
 
 ### 4.5 Auditoria
 
 - Navegador offline: `pytest tests/e2e -m "e2e and not gate"` → **3 passed**, 1 deselected; capturas em `auditoria/capturas/f1/`.
 - O caso real (`gate`) exige Ollama/APIs e fica para o portão.
-- Relatórios versionados em `finetuning/relatorios/benchmark_*_f1*` e `auditoria/relatorios/2026-12-12-f1-latencia-*`.
-- Auditoria completa: [auditoria/2026-12-12-f1.md](2026-12-12-f1.md).
+
 
 ---
 
@@ -283,10 +253,9 @@ O que os dados mostram: o p50 é dominado pelo LLM, não pelas fontes. A Etapa 5
 | --- | --- |
 | Conjunto real não fica pronto | Começar pelo histórico sanitizado; congelar o teste antes de qualquer treino |
 | Meta de latência inatingível | Revisar a meta com os números da F1 ou atacar geração |
-| v2 continuar como default por inércia | Trocar para `qwen3:4b` até a v3 |
 | F4 verificar com a mesma família | MiniCheck/NLI fora do Qwen; calibração separada |
 | F6 estourar o prazo | Parar e pedir as orientações antes; cortar de baixo para cima |
-| F8 repetir o truncamento do v2 | `max_seq` medido, loss só na resposta, script de truncamento |
+| F8 repetir o truncamento | `max_seq` medido, loss só na resposta, script de truncamento |
 | Escopo grande demais | F0–F4 como compromisso firme; F5–F11 replanejadas após a F4 |
 | Dados externos do Hugging Face contaminarem benchmarks ou trazerem licença incompatível | Não versionar nem empacotar datasets; registrar licença e SHA-256; separar `dev`/`teste`; revisão de licença antes de qualquer uso em F8/F9 (§12) |
 | Reranker ONNX quebrar portabilidade ou latência em CPU | Opcional, desligado por padrão, download sob demanda com SHA-256, fallback ao RRF e portão de ganho/latência/memória (§12, HF-2) |
@@ -296,16 +265,8 @@ O que os dados mostram: o p50 é dominado pelo LLM, não pelas fontes. A Etapa 5
 
 ## 11. Índice de evidências
 
-- [auditoria/2026-12-12-f1.md](2026-12-12-f1.md) — auditoria da F1.
 - [auditoria/F1_CONJUNTO_REAL.md](F1_CONJUNTO_REAL.md) — protocolo do conjunto real.
 - [auditoria/2026-12-09-f0.md](2026-12-09-f0.md) — fechamento da F0.
-- `finetuning/relatorios/benchmark_qwen3_4b_v2_teste_f1.json`
-- `finetuning/relatorios/benchmark_nexusgeo_v2_teste_f1.json`
-- `finetuning/relatorios/benchmark_nexusgeo_v2_f16_teste_f1.json`
-- `finetuning/relatorios/benchmark_nexusgeo_v2_teste_f1_think.json`
-- `finetuning/relatorios/benchmark_oraculo_v2_teste_f1.json`
-- `finetuning/relatorios/benchmark_nexusgeo_v2_teste_2026-11-25.json` (histórico 62%)
-- `auditoria/relatorios/2026-12-12-f1-latencia-*.json`
 - `auditoria/capturas/f1/`
 - `auditoria/capturas/f6/` — home, dossiê, seções, EN e resposta com faixa de telemetria (auditoria de 2026-12-13).
 - `auditoria/PLANO_ACAO_ATUALIZADO_2026-12-13.pdf` — versão para leitura, gerada por `auditoria/render_plano_pdf.py` (Markdown → HTML → Chrome headless).

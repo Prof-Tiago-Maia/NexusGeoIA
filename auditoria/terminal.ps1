@@ -6,12 +6,10 @@
 # Uso:
 #   powershell -ExecutionPolicy Bypass -File .\auditoria\terminal.ps1 -Fase f1
 #   powershell -ExecutionPolicy Bypass -File .\auditoria\terminal.ps1 -Fase f0 -ComOllama
-#   powershell -ExecutionPolicy Bypass -File .\auditoria\terminal.ps1 -Fase f1 -ComOllama -Benchmark
 
 param(
     [string]$Fase = "f0",
     [switch]$ComOllama,
-    [switch]$Benchmark,
     [string]$Saida = ""
 )
 
@@ -79,9 +77,6 @@ if (-not (Invocar-Etapa "Lint (ruff F, E9, B)" {
     & $Python -m ruff check --select F,E9,B .
 })) { $Falhas++ }
 
-if (-not (Invocar-Etapa "Dataset e guarda do banco" {
-    & $Python -m finetuning.auditoria
-})) { $Falhas++ }
 
 $ArquivoLatencia = ""
 
@@ -93,11 +88,6 @@ if ($ComOllama) {
     })) { $Falhas++ }
 }
 
-if ($Benchmark) {
-    if (-not (Invocar-Etapa "Benchmark comportamental" {
-        & $Python -m finetuning.benchmark --preditor ollama
-    })) { $Falhas++ }
-}
 
 $Agora = Get-Date
 $Relatorio = [pscustomobject]@{
@@ -105,7 +95,6 @@ $Relatorio = [pscustomobject]@{
     gerado_em = $Agora.ToString("yyyy-MM-dd HH:mm:ss")
     python = (& $Python --version)
     com_ollama = [bool]$ComOllama
-    com_benchmark = [bool]$Benchmark
     banco = $env:NEXUSGEO_DB_PATH
     etapas = $Etapas
     falhas = $Falhas

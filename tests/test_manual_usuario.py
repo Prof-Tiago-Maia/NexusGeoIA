@@ -61,6 +61,32 @@ class TestManualUsuarioBilíngue(unittest.TestCase):
             )
             self.assertEqual(len(imgs_html), 6)
 
+    def test_guias_tem_cores_de_campos_e_seis_passos_numerados(self):
+        marcadores = {
+            "pt": ("Legenda de cores", "Passo {} —", "Mapa da tela Consulta"),
+            "en": ("Colour legend", "Step {} —", "Query screen map"),
+        }
+        for idioma, (legenda, passo, mapa) in marcadores.items():
+            with self.subTest(idioma=idioma):
+                caminho = ui_sidebar.caminho_manual_usuario(idioma)
+                texto = caminho.read_text(encoding="utf-8")
+
+                self.assertIn(legenda, texto)
+                self.assertIn(mapa, texto)
+                for numero in range(1, 7):
+                    self.assertIn(passo.format(numero), texto)
+
+                cores = re.findall(
+                    r":(blue|green|orange|violet|yellow|gray)-background\[",
+                    texto,
+                )
+                self.assertGreaterEqual(len(cores), 20)
+                for cor in ("blue", "green", "orange", "violet", "yellow", "gray"):
+                    self.assertIn(cor, cores)
+
+                for selo in ("PASS", "HOLD", "FAIL", "OBSERVED", "DERIVED", "INFERRED"):
+                    self.assertIn(selo, texto)
+
     def test_protecao_contra_path_traversal(self):
         with tempfile.TemporaryDirectory() as tmp:
             base = Path(tmp) / "docs"

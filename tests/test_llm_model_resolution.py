@@ -1,8 +1,7 @@
 """Testes da resolução do modelo padrão do Ollama.
 
-Cobrem a prioridade da base qwen3:4b (padrão até a v3), o fine-tuned
-nexusgeo-qwen3-4b-v2-q4 como segunda opção, o fallback silencioso para
-a base (inclusive quando /api/tags falha) e o respeito a um modelo
+Cobrem a prioridade do modelo oficial qwen3:4b, o fallback silencioso
+para a base (inclusive quando /api/tags falha) e o respeito a um modelo
 explicitamente configurado. Offline: nenhuma chamada real é feita ao
 Ollama.
 """
@@ -44,7 +43,7 @@ class TestListInstalledOllamaModels(unittest.TestCase):
         with mock.patch(
             "urllib.request.urlopen",
             return_value=RespostaTagsFalsa(
-                _tags("nexusgeo-qwen3-4b-v2-q4", "qwen3:4b")
+                _tags("llama3:8b", "qwen3:4b")
             ),
         ) as urlopen:
             nomes = llm_service.list_installed_ollama_models(
@@ -53,7 +52,7 @@ class TestListInstalledOllamaModels(unittest.TestCase):
 
         self.assertEqual(
             nomes,
-            ["nexusgeo-qwen3-4b-v2-q4", "qwen3:4b"],
+            ["llama3:8b", "qwen3:4b"],
         )
         self.assertEqual(
             urlopen.call_args.args[0],
@@ -120,7 +119,7 @@ class TestResolveDefaultOllamaModel(unittest.TestCase):
         with mock.patch.object(
             llm_service,
             "list_installed_ollama_models",
-            return_value=["llama3:8b", "nexusgeo-qwen3-4b-v2-q4", "qwen3:4b"],
+            return_value=["llama3:8b", "qwen3:4b"],
         ):
             self.assertEqual(
                 llm_service.resolve_default_ollama_model(),
@@ -131,22 +130,22 @@ class TestResolveDefaultOllamaModel(unittest.TestCase):
         with mock.patch.object(
             llm_service,
             "list_installed_ollama_models",
-            return_value=["qwen3:4b:latest", "nexusgeo-qwen3-4b-v2-q4"],
+            return_value=["qwen3:4b:latest", "llama3:8b"],
         ):
             self.assertEqual(
                 llm_service.resolve_default_ollama_model(),
                 "qwen3:4b",
             )
 
-    def test_cai_para_v2_quando_base_ausente(self):
+    def test_sem_base_instalada_usa_o_fallback(self):
         with mock.patch.object(
             llm_service,
             "list_installed_ollama_models",
-            return_value=["nexusgeo-qwen3-4b-v2-q4", "nexusgeo-qwen3-4b-v2"],
+            return_value=["llama3:8b", "mistral:7b"],
         ):
             self.assertEqual(
                 llm_service.resolve_default_ollama_model(),
-                "nexusgeo-qwen3-4b-v2-q4",
+                "qwen3:4b",
             )
 
     def test_fallback_base_quando_nenhum_preferido(self):
@@ -175,7 +174,7 @@ class TestResolveDefaultOllamaModel(unittest.TestCase):
         with mock.patch.object(
             llm_service,
             "list_installed_ollama_models",
-            return_value=["nexusgeo-qwen3-4b-v2-q4"],
+            return_value=["llama3:8b"],
         ) as listar:
             self.assertEqual(
                 llm_service.resolve_default_ollama_model(
@@ -205,7 +204,7 @@ class TestModeloPadraoDoSistema(unittest.TestCase):
     def tearDown(self):
         llm_service.limpar_cache_modelo_padrao()
 
-    def test_v2_assume_quando_so_ele_esta_instalado(self):
+    def test_modelo_nao_preferido_nao_assume(self):
         with mock.patch.object(
             llm_service,
             "OLLAMA_MODEL",
@@ -213,13 +212,13 @@ class TestModeloPadraoDoSistema(unittest.TestCase):
         ), mock.patch.object(
             llm_service,
             "list_installed_ollama_models",
-            return_value=["nexusgeo-qwen3-4b-v2-q4"],
+            return_value=["llama3:8b"],
         ):
             llm_service.limpar_cache_modelo_padrao()
 
             self.assertEqual(
                 llm_service.modelo_padrao_do_sistema(),
-                "nexusgeo-qwen3-4b-v2-q4",
+                "qwen3:4b",
             )
 
     def test_modelo_configurado_explicitamente_e_respeitado(self):
@@ -230,7 +229,7 @@ class TestModeloPadraoDoSistema(unittest.TestCase):
         ), mock.patch.object(
             llm_service,
             "list_installed_ollama_models",
-            return_value=["nexusgeo-qwen3-4b-v2-q4"],
+            return_value=["llama3:8b"],
         ) as listar:
             self.assertEqual(
                 llm_service.modelo_padrao_do_sistema(),
@@ -283,8 +282,8 @@ class TestListarModelosLocaisCache(unittest.TestCase):
     def test_lista_alimenta_cache_com_o_modelo_preferido(self):
         resposta = SimpleNamespace(
             models=[
+                SimpleNamespace(model="qwen3:4b"),
                 SimpleNamespace(model="llama3:8b"),
-                SimpleNamespace(model="nexusgeo-qwen3-4b-v2-q4"),
             ]
         )
 
@@ -306,11 +305,11 @@ class TestListarModelosLocaisCache(unittest.TestCase):
 
             self.assertEqual(
                 nomes,
-                ["llama3:8b", "nexusgeo-qwen3-4b-v2-q4"],
+                ["llama3:8b", "qwen3:4b"],
             )
             self.assertEqual(
                 llm_service.modelo_padrao_do_sistema(),
-                "nexusgeo-qwen3-4b-v2-q4",
+                "qwen3:4b",
             )
 
     def test_sem_consulta_de_rede_usa_o_fallback(self):
@@ -344,7 +343,7 @@ class TestDescarregarModelosOllama(unittest.TestCase):
                 {
                     "models": [
                         {"name": "qwen3:4b"},
-                        {"model": "nexusgeo-qwen3-4b-v2-q4"},
+                        {"model": "llama3:8b"},
                     ]
                 }
             ),
@@ -373,7 +372,7 @@ class TestDescarregarModelosOllama(unittest.TestCase):
             enviados,
             [
                 {"model": "qwen3:4b", "keep_alive": 0},
-                {"model": "nexusgeo-qwen3-4b-v2-q4", "keep_alive": 0},
+                {"model": "llama3:8b", "keep_alive": 0},
             ],
         )
 
@@ -411,14 +410,7 @@ class TestConstantes(unittest.TestCase):
     """A ordem dos modelos preferidos é a documentada."""
 
     def test_ordem_de_preferencia(self):
-        self.assertEqual(
-            llm_service.PREFERRED_LOCAL_MODELS,
-            (
-                "qwen3:4b",
-                "nexusgeo-qwen3-4b-v2-q4",
-                "nexusgeo-qwen3-4b-v2",
-            ),
-        )
+        self.assertEqual(llm_service.PREFERRED_LOCAL_MODELS, ("qwen3:4b",))
 
 
 if __name__ == "__main__":

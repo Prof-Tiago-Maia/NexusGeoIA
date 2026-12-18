@@ -406,9 +406,9 @@ ENV_RELATORIO_SELFTEST = "ASSISTENTE_SELFTEST_REPORT"
 # Pacotes internos cujos .py precisam ser importáveis dentro do bundle.
 PACOTES_INTERNOS_SELFTEST = ("core", "services", "ui", "adapters", "utils")
 
-# Modelo oficial fine-tuned da v1.0.0. A string aparece aqui de propósito:
-# o smoke test do executável falha se o bundle resolver outro modelo.
-MODELO_OFICIAL = "nexusgeo-qwen3-4b-v2-q4"
+# Modelo oficial de síntese. O autodiagnóstico falha se o bundle resolver
+# outro modelo.
+MODELO_OFICIAL = config.MODELO_FALLBACK
 
 
 def recursos_ausentes():
@@ -2292,11 +2292,10 @@ def verificar_modulos_internos(base=None):
 
 
 def verificar_recursos_runtime(base=None):
-    """Confere .streamlit, prompts/, ui/ e finetuning/ no bundle.
+    """Confere .streamlit, prompts/, ui/ e app_pages/ no bundle.
 
-    O launcher faz chdir para _MEIPASS e o setup resolve o Modelfile por
-    config.diretorio_do_projeto(); por isso as quatro pastas precisam
-    existir tanto em desenvolvimento quanto dentro do executável.
+    O launcher faz chdir para _MEIPASS; por isso as pastas de recursos
+    precisam existir tanto em desenvolvimento quanto dentro do executável.
     """
 
     base = Path(base or diretorio_recursos()).resolve()
@@ -2329,28 +2328,6 @@ def verificar_recursos_runtime(base=None):
                     f"{pasta_app_pages / nome_pagina}"
                 )
 
-    pasta_finetuning = base / "finetuning"
-    modelfile_principal = (
-        pasta_finetuning / "Modelfile.nexusgeo-qwen3-4b-v2"
-    )
-
-    if not modelfile_principal.is_file():
-        problemas.append(
-            f"finetuning/Modelfile.nexusgeo-qwen3-4b-v2 ausente: "
-            f"{modelfile_principal}"
-        )
-
-    modelfiles = (
-        sorted(pasta_finetuning.glob("Modelfile.*"))
-        if pasta_finetuning.is_dir()
-        else []
-    )
-
-    if not modelfiles:
-        problemas.append(
-            f"nenhum template Modelfile.* em {pasta_finetuning}"
-        )
-
     if problemas:
         raise FileNotFoundError("; ".join(problemas))
 
@@ -2360,8 +2337,6 @@ def verificar_recursos_runtime(base=None):
         "prompts": str(base / "prompts"),
         "ui": str(pasta_ui),
         "app_pages": str(pasta_app_pages),
-        "finetuning": str(pasta_finetuning),
-        "modelfiles": [caminho.name for caminho in modelfiles],
     }
 
 
@@ -2427,7 +2402,7 @@ def verificar_banco_sqlite_wal():
 
 
 def verificar_modelo_oficial():
-    """Valida a resolução do modelo oficial nexusgeo-qwen3-4b-v2-q4."""
+    """Valida a resolução do modelo oficial qwen3:4b."""
 
     import setup_llm
     from services import llm_service
@@ -2466,16 +2441,8 @@ def verificar_modelo_oficial():
             f"{resolvido_servico!r}"
         )
 
-    modelfile = Path(setup_llm.caminho_modelfile_local())
-
-    if not modelfile.is_file():
-        raise FileNotFoundError(
-            f"Modelfile do modelo oficial ausente: {modelfile}"
-        )
-
     return {
         "modelo": MODELO_OFICIAL,
-        "modelfile": str(modelfile),
         "config_local": str(config.caminho_config_local()),
     }
 
@@ -2566,12 +2533,12 @@ def autodiagnostico(relatorio=None):
     Executa, sem abrir janela, servidor ou navegador:
 
     1. recursos de runtime (.streamlit/config.toml, prompts/, ui/ e
-       finetuning/Modelfile.*);
+       app_pages/);
     2. import de TODOS os módulos de config, setup_llm, core.*,
        services.*, ui.*, adapters.* e utils.*;
     3. banco SQLite em pasta temporária com journal_mode=wal,
        foreign_keys=ON e busy_timeout;
-    4. resolução do modelo oficial nexusgeo-qwen3-4b-v2-q4;
+    4. resolução do modelo oficial qwen3:4b;
     5. dry-run de app.py (sintaxe e imports de topo);
     6. certificados TLS da cadeia ollama/httpx.
 

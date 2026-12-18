@@ -24,7 +24,7 @@ A v1.0.1 está funcional e pode ser usada hoje. “F1 aberta” significa que ai
 | Frente | Situação | Leitura honesta |
 | --- | --- | --- |
 | F0 — base, CI e linha de base | entregue | CI configurada, versão canônica v1.0.1, documentação e auditoria estática. |
-| F1 — desempenho e números honestos | aberta | Benchmark sintético refeito: base 56%, v2 Q4 52%, oráculo 100%; o 62% antigo foi retirado. Falta só o piloto real (Passo 3) e o relatório final (Passo 4). A meta de −40% de p50 não foi atingida. |
+| F1 — desempenho e números honestos | aberta | Benchmark sintético refeito; o 62% antigo foi retirado. Falta só o piloto real (Passo 3) e o relatório final (Passo 4). A meta de −40% de p50 não foi atingida. |
 | F2 — contrato de citação | entregue | Marcadores [E-...], classes OBSERVED/DERIVED/INFERRED e veredito calculado pelo código. |
 | F3 — pipeline | entregue | 11 fontes registradas, worker assíncrono fora de st.session_state. |
 | F4 — verificação de conteúdo | implementado; não fechado | Verificador determinístico e NLI local operando. A calibração 60/40 depende do piloto real. |
@@ -43,8 +43,8 @@ A v1.0.1 está funcional e pode ser usada hoje. “F1 aberta” significa que ai
 1. **A v1.0.1 é um protótipo de pesquisa pessoal, funcional e utilizável.** O portão F1 em aberto limita apenas o que se pode afirmar sobre generalização e acurácia; não limita o uso.
 2. **O portão F1 vira um piloto solo.** 20–30 perguntas reais julgadas por você já valem como teste de sanidade. Os 150–250 pares com dupla anotação e kappa ≥ 0,6 saem da condição de pronto e passam a ser uma meta opcional de publicação, só se um dia houver segundo revisor.
 3. **Latência:** aceitar p50 ≈ 12,3 s e p95 ≈ 42,3 s (GPU, 10 perguntas) como linha de base medida da v1.0.1 e aposentar a meta antiga de −40%. Isso não é promessa de SLO para qualquer máquina. Reabrir otimização só se virar incômodo de uso real.
-4. **Padrões mantidos:** qwen3:4b como modelo padrão; v2 selecionável; reranker desligado; sem novos modelos ou datasets nesta fase.
-5. **Setup não troca o padrão (aplicado em 2026-12-18):** `setup_llm.persistir_modelo` preserva o `modelo_padrao` existente; quando o campo não existe, grava explicitamente `qwen3:4b`. `config.modelo_padrao_do_config` aplica `PRIORIDADE_MODELOS_PADRAO` sobre `modelos_instalados` antes de cair em `modelo_ollama`. O v2 continua selecionável.
+4. **Padrões mantidos:** `qwen3:4b` como único modelo oficial; reranker desligado; sem novos modelos ou datasets nesta fase.
+5. **Setup não troca o padrão (aplicado em 2026-12-18):** `setup_llm.persistir_modelo` preserva o `modelo_padrao` existente; quando o campo não existe, grava explicitamente `qwen3:4b`. `config.modelo_padrao_do_config` aplica `PRIORIDADE_MODELOS_PADRAO` sobre `modelos_instalados` antes de cair em `modelo_ollama`.
 6. **Status sem ambiguidade:** “implementado”, “validado” e “adotado” são colunas diferentes. Portão aberto não recebe ✅.
 7. **Sem prazos e sem culpa:** o único recurso escasso é tempo livre. O plano se adapta ao tempo disponível, não o contrário.
 

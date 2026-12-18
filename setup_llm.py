@@ -1,8 +1,7 @@
-"""Assistente de configuração do modelo LLM local do NexusGeo IA v1.0.0.
+"""Assistente de configuração do modelo LLM local do NexusGeo IA.
 
-Este script roda **antes da primeira abertura** do aplicativo e mantém o
-fluxo único da release v1.0.0: o único modelo oficial é
-``nexusgeo-qwen3-4b-v2-q4`` (``nexusgeo-qwen3-4b-v2-Q4_K_M.gguf``).
+Este script roda **antes da primeira abertura** do aplicativo e provisiona
+o único modelo de síntese local no Ollama: a base ``qwen3:4b``.
 
 1. Garante o Ollama instalado e respondendo em ``/api/tags``; quando o
    executável não existe, baixa o ``OllamaSetup.exe`` oficial, exige
@@ -10,24 +9,16 @@ fluxo único da release v1.0.0: o único modelo oficial é
    (``/VERYSILENT /NORESTART``). Em seguida inclui
    ``%LOCALAPPDATA%\\Programs\\Ollama`` no ``PATH`` da sessão e sobe
    ``ollama serve`` em segundo plano quando necessário.
-2. Aplica o fluxo automático do modelo oficial:
-   a. se ``nexusgeo-qwen3-4b-v2-q4`` (ou ``:latest``) já está
-      registrado no Ollama, grava o ``config_local.json`` e encerra com
-      código ``0`` sem abrir janela (salvo ``--forcar``);
-   b. se o GGUF local existe em ``models\\`` ou no cache
-      ``D:\\hf_cache``, registra via
-      ``ollama create nexusgeo-qwen3-4b-v2-q4 -f <Modelfile>``,
-      grava o ``config_local.json`` e conclui;
-   c. se o GGUF não existe (pacote portátil leve), abre uma janela
-      minimalista de progresso (PT-BR/EN) que baixa o GGUF oficial dos
-      GitHub Releases para ``models\\`` e o registra no Ollama;
-   d. em falha de rede/download, aplica o fallback técnico único
-      ``ollama pull qwen3:4b``.
-3. Grava ``modelo_ollama`` e ``modelos_instalados`` no
+2. Se ``qwen3:4b`` já está registrado no Ollama, grava o
+   ``config_local.json`` e encerra com código ``0`` sem abrir janela
+   (salvo ``--forcar``).
+3. Caso contrário, abre a janela minimalista de progresso (PT-BR/EN) e
+   baixa o modelo pelo próprio Ollama (``/api/pull``), gravando
+   ``config_local.json`` ao final.
+4. Grava ``modelo_ollama`` e ``modelos_instalados`` no
    ``config_local.json`` do diretório de dados do aplicativo. O campo
    ``modelo_padrao`` é escolha explícita do usuário: quando já existe,
-   é preservado; quando ainda não existe, grava a base ``qwen3:4b``.
-   O setup não transforma o fine-tuned em padrão.
+   é preservado; quando ainda não existe, grava ``qwen3:4b``.
 
 Não existe catálogo de múltiplos modelos, detecção de RAM nem
 checkboxes de seleção. A dependência de interface é apenas o
@@ -40,7 +31,7 @@ Uso:
     python setup_llm.py
     python setup_llm.py --forcar
 
-``--forcar`` reexecuta a verificação e o registro mesmo quando o
+``--forcar`` reexecuta a verificação e o download mesmo quando o
 modelo já está configurado (é o que o atalho *Gerenciar Modelo Local*
 do instalador executa).
 """
@@ -48,7 +39,6 @@ do instalador executa).
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import os
 import queue
@@ -149,39 +139,12 @@ IDIOMAS = ("pt", "en")
 
 
 # ---------------------------------------------------------------------------
-# Modelo fine-tuned local (GGUF Q4_K_M)
+# Modelo oficial local
 # ---------------------------------------------------------------------------
 
-# Nome com que o modelo fine-tuned validado é registrado no Ollama.
-# O GGUF fica fora do pacote (centenas de MB) e é referenciado pelo
-# Modelfile temporário gerado a partir do template versionado.
-NOME_MODELO_LOCAL = "nexusgeo-qwen3-4b-v2-q4"
-ARQUIVO_GGUF_LOCAL = "nexusgeo-qwen3-4b-v2-Q4_K_M.gguf"
-PASTA_GGUF_LOCAL = "models"
-MODELFILE_LOCAL = Path("finetuning") / f"Modelfile.{NOME_MODELO_LOCAL}"
-GGUF_CACHE_PADRAO = Path(r"D:\hf_cache") / ARQUIVO_GGUF_LOCAL
-
-# Tempo máximo do ``ollama create`` (importação do GGUF e escrita das
-# camadas no armazenamento local do Ollama).
-TEMPO_LIMITE_CRIACAO_MODELO = 900.0
-
-
-
-# ---------------------------------------------------------------------------
-# Modelo oficial único da v1.0.0
-# ---------------------------------------------------------------------------
-
-# GGUF oficial publicado nos GitHub Releases da release v1.0.0. É a única
-# origem de download do modelo fine-tuned; o pacote portátil leve não o
-# embute.
-URL_GGUF_OFICIAL = (
-    "https://github.com/Prof-Tiago-Maia/NexusGeoIA/releases/download/"
-    "v1.0.0/nexusgeo-qwen3-4b-v2-Q4_K_M.gguf"
-)
-
-# Fallback técnico único quando o download do GGUF oficial falha por rede
-# ou quando o ``ollama create`` não consegue registrar o modelo local.
-MODELO_TECNICO_FALLBACK = "qwen3:4b"
+# Único modelo de síntese instalado pelo assistente. O download é feito
+# pelo próprio Ollama (``/api/pull``).
+NOME_MODELO_LOCAL = "qwen3:4b"
 
 
 def formatar_mb(valor_bytes, idioma=IDIOMA_PADRAO):
@@ -206,22 +169,11 @@ def nome_base_modelo(nome):
     return str(nome or "").strip().split(":")[0]
 
 
-def caminho_gguf_destino():
-    """Destino oficial do GGUF dentro do pacote (``models\\...``)."""
-
-    return (
-        Path(config.diretorio_do_projeto())
-        / PASTA_GGUF_LOCAL
-        / ARQUIVO_GGUF_LOCAL
-    )
-
-
 def modelo_local_registrado(host=HOST_OLLAMA_PADRAO):
     """Diz se o modelo oficial já está registrado no Ollama.
 
-    Aceita a tag exata (``nexusgeo-qwen3-4b-v2-q4``) e a variante
-    ``:latest``, comparando o nome sem a tag. Falha de rede devolve
-    ``False`` para o fluxo continuar pelo GGUF local.
+    Aceita a tag exata (``qwen3:4b``) e a variante ``:latest``. Falha de
+    rede devolve ``False`` para o fluxo seguir para o download.
     """
 
     try:
@@ -229,11 +181,10 @@ def modelo_local_registrado(host=HOST_OLLAMA_PADRAO):
     except (OSError, RuntimeError, ValueError):
         return False
 
-    base_oficial = nome_base_modelo(NOME_MODELO_LOCAL)
+    aceitos = {NOME_MODELO_LOCAL, f"{NOME_MODELO_LOCAL}:latest"}
 
-    return any(
-        nome_base_modelo(nome) == base_oficial for nome in instalados
-    )
+    return any(nome in aceitos for nome in instalados)
+
 
 
 
@@ -1440,316 +1391,6 @@ def baixar_modelos(
     return resultado
 
 
-# ---------------------------------------------------------------------------
-# Registro do modelo fine-tuned local (GGUF)
-# ---------------------------------------------------------------------------
-
-SHA256_GGUF_OFICIAL = "4a7aa87e922af40fd238599d2bb06a859bdbfe5e49f0d839ef5fbbc2c8932d05"
-
-
-def obter_sha256_gguf_esperado():
-    """Retorna o SHA-256 esperado do GGUF (override via NEXUSGEO_GGUF_SHA256 ou hash oficial)."""
-    override = str(os.environ.get("NEXUSGEO_GGUF_SHA256", "")).strip().lower()
-    return override or SHA256_GGUF_OFICIAL
-
-
-_CACHE_SHA256_GGUF = {}
-
-
-def calcular_sha256_arquivo(caminho):
-    """Calcula o SHA-256 de um arquivo em streaming, com cache por (caminho, size, mtime_ns)."""
-    caminho_path = Path(caminho)
-    try:
-        st = caminho_path.stat()
-        chave = (str(caminho_path.resolve()), st.st_size, st.st_mtime_ns)
-    except OSError:
-        chave = None
-
-    if chave is not None and chave in _CACHE_SHA256_GGUF:
-        return _CACHE_SHA256_GGUF[chave]
-
-    hasher = hashlib.sha256()
-    with open(caminho_path, "rb") as arq:
-        while True:
-            bloco = arq.read(TAMANHO_BLOCO_DOWNLOAD)
-            if not bloco:
-                break
-            hasher.update(bloco)
-    digest = hasher.hexdigest().lower()
-    if chave is not None:
-        _CACHE_SHA256_GGUF[chave] = digest
-    return digest
-
-
-def verificar_sha256_gguf(caminho, sha256_esperado=None):
-    """Valida o SHA-256 de um arquivo GGUF, falhando fechado se ausente ou divergente."""
-    esperado = str(sha256_esperado or obter_sha256_gguf_esperado()).strip().lower()
-    if not esperado:
-        raise ErroDownload("SHA-256 esperado do GGUF não configurado (NEXUSGEO_GGUF_SHA256)")
-    calculado = calcular_sha256_arquivo(caminho)
-    if calculado != esperado:
-        raise ErroDownload(
-            f"SHA-256 divergente para {Path(caminho).name}: esperado {esperado[:12]}..., obtido {calculado[:12]}..."
-        )
-    return calculado
-
-
-def caminho_gguf_local():
-    r"""Caminho do GGUF fine-tuned disponível, ou None.
-
-    A busca segue a ordem models/nexusgeo-qwen3-4b-v2-Q4_K_M.gguf
-    (relativa à raiz do projeto) e o cache do ambiente de treino em
-    D:\hf_cache. Nenhum caminho é criado: apenas verificado.
-    """
-
-    raiz = Path(config.diretorio_do_projeto())
-    candidatos = (
-        raiz / PASTA_GGUF_LOCAL / ARQUIVO_GGUF_LOCAL,
-        GGUF_CACHE_PADRAO,
-    )
-
-    for candidato in candidatos:
-        try:
-            if candidato.is_file():
-                verificar_sha256_gguf(candidato)
-                return candidato
-        except (OSError, ErroDownload):
-            continue
-
-    return None
-
-
-def caminho_modelfile_local():
-    """Caminho do template Modelfile do modelo fine-tuned."""
-
-    return Path(config.diretorio_do_projeto()) / MODELFILE_LOCAL
-
-
-def _modelfile_com_gguf(caminho_modelfile, caminho_gguf):
-    """Devolve o template com apenas a linha FROM apontando o GGUF."""
-
-    # utf-8-sig remove o BOM que o template versionado carrega; sem
-    # isso a primeira linha não casaria com FROM.
-    texto = Path(caminho_modelfile).read_text(encoding="utf-8-sig")
-    linhas = texto.splitlines(keepends=True)
-
-    for indice, linha in enumerate(linhas):
-        if linha.lstrip().upper().startswith("FROM "):
-            final = "\r\n" if linha.endswith("\r\n") else "\n"
-            linhas[indice] = f"FROM {Path(caminho_gguf).resolve()}{final}"
-            return "".join(linhas)
-
-    raise ValueError("O Modelfile não possui uma linha FROM")
-
-
-def registrar_modelo_local(
-    host=HOST_OLLAMA_PADRAO,
-    ao_progresso=None,
-    gguf=None,
-    modelfile=None,
-    executavel=None,
-):
-    """Registra o GGUF fine-tuned no Ollama via ollama create.
-
-    Só age quando o GGUF e o template existem; sem eles devolve None
-    e o fluxo normal de ollama pull continua. O Modelfile enviado é
-    temporário (apenas a linha FROM trocada pelo caminho absoluto do
-    GGUF) e é removido ao final, com sucesso ou falha. Devolve o nome
-    registrado ou None quando não foi possível concluir.
-    """
-
-    caminho_gguf = Path(gguf) if gguf else caminho_gguf_local()
-    caminho_template = (
-        Path(modelfile) if modelfile else caminho_modelfile_local()
-    )
-
-    if caminho_gguf is None or not caminho_gguf.is_file():
-        return None
-
-    if not caminho_template.is_file():
-        return None
-
-    executavel = executavel or localizar_ollama()
-
-    if not executavel:
-        return None
-
-    try:
-        conteudo = _modelfile_com_gguf(caminho_template, caminho_gguf)
-    except (OSError, ValueError) as erro:
-        _emitir_progresso(
-            ao_progresso,
-            {
-                "tipo": "modelo_local",
-                "etapa": "erro",
-                "modelo": NOME_MODELO_LOCAL,
-                "mensagem": f"{type(erro).__name__}: {erro}",
-            },
-        )
-        return None
-
-    _emitir_progresso(
-        ao_progresso,
-        {
-            "tipo": "modelo_local",
-            "etapa": "registrando",
-            "modelo": NOME_MODELO_LOCAL,
-        },
-    )
-
-    pasta = Path(tempfile.mkdtemp(prefix="nexusgeo_modelfile_"))
-    modelfile_temporario = pasta / "Modelfile"
-
-    try:
-        modelfile_temporario.write_text(conteudo, encoding="utf-8")
-
-        ambiente = os.environ.copy()
-        servidor = str(host or HOST_OLLAMA_PADRAO).strip()
-        servidor = servidor.split("://")[-1].rstrip("/")
-        ambiente.setdefault("OLLAMA_HOST", servidor)
-
-        resultado = subprocess.run(
-            [
-                str(executavel),
-                "create",
-                NOME_MODELO_LOCAL,
-                "-f",
-                str(modelfile_temporario),
-            ],
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            timeout=TEMPO_LIMITE_CRIACAO_MODELO,
-            env=ambiente,
-            check=False,
-        )
-    except (OSError, subprocess.SubprocessError) as erro:
-        _emitir_progresso(
-            ao_progresso,
-            {
-                "tipo": "modelo_local",
-                "etapa": "erro",
-                "modelo": NOME_MODELO_LOCAL,
-                "mensagem": f"{type(erro).__name__}: {erro}",
-            },
-        )
-        return None
-    finally:
-        shutil.rmtree(pasta, ignore_errors=True)
-
-    if resultado.returncode != 0:
-        detalhe = (resultado.stderr or resultado.stdout or "").strip()
-        _emitir_progresso(
-            ao_progresso,
-            {
-                "tipo": "modelo_local",
-                "etapa": "erro",
-                "modelo": NOME_MODELO_LOCAL,
-                "mensagem": detalhe[:500] or "ollama create falhou",
-            },
-        )
-        return None
-
-    _emitir_progresso(
-        ao_progresso,
-        {
-            "tipo": "modelo_local",
-            "etapa": "registrado",
-            "modelo": NOME_MODELO_LOCAL,
-        },
-    )
-
-    return NOME_MODELO_LOCAL
-
-
-
-# ---------------------------------------------------------------------------
-# Download do GGUF oficial (GitHub Releases)
-# ---------------------------------------------------------------------------
-
-def baixar_gguf_oficial(
-    url=URL_GGUF_OFICIAL,
-    destino=None,
-    ao_progresso=None,
-    abrir=None,
-    timeout=TIMEOUT_DOWNLOAD_OLLAMA,
-    sha256_esperado=None,
-):
-    """Baixa o GGUF oficial para ``models\\`` com progresso em MB.
-
-    A gravação é atômica: os bytes vão para ``.part`` e só substituem o
-    destino final depois do download completo. Qualquer falha de rede ou
-    disco remove o parcial e levanta :class:`ErroDownload`.
-    """
-
-    destino = Path(destino) if destino is not None else caminho_gguf_destino()
-    parcial = destino.with_name(destino.name + ".part")
-    abrir = abrir or (lambda endereco: _abrir_url(endereco, timeout=timeout))
-
-    baixado = 0
-    hasher = hashlib.sha256()
-
-    try:
-        destino.parent.mkdir(parents=True, exist_ok=True)
-
-        with abrir(url) as resposta:
-            total = _tamanho_download(resposta)
-
-            with open(parcial, "wb") as arquivo:
-                while True:
-                    bloco = resposta.read(TAMANHO_BLOCO_DOWNLOAD)
-
-                    if not bloco:
-                        break
-
-                    arquivo.write(bloco)
-                    hasher.update(bloco)
-                    baixado += len(bloco)
-
-                    _emitir_progresso(
-                        ao_progresso,
-                        {
-                            "tipo": "progresso",
-                            "baixado_bytes": baixado,
-                            "total_bytes": total,
-                            "percentual": calcular_percentual(
-                                baixado,
-                                total,
-                            ),
-                        },
-                    )
-
-        if baixado <= 0:
-            raise ErroDownload("O download do GGUF retornou vazio")
-
-        esperado = str(sha256_esperado or obter_sha256_gguf_esperado()).strip().lower()
-        if not esperado:
-            raise ErroDownload("SHA-256 esperado do GGUF não configurado (NEXUSGEO_GGUF_SHA256)")
-        calculado = hasher.hexdigest().lower()
-        if calculado != esperado:
-            raise ErroDownload(
-                f"SHA-256 divergente no download do GGUF: esperado {esperado[:12]}..., obtido {calculado[:12]}..."
-            )
-
-        os.replace(parcial, destino)
-    except ErroDownload:
-        try:
-            parcial.unlink()
-        except OSError:
-            pass
-        raise
-    except Exception as erro:
-        try:
-            parcial.unlink()
-        except OSError:
-            pass
-        raise ErroDownload(
-            f"Falha ao baixar o GGUF oficial: {type(erro).__name__}: {erro}"
-        ) from erro
-
-    return destino
-
 
 # ---------------------------------------------------------------------------
 # Persistência no config_local.json
@@ -1771,15 +1412,14 @@ def modelos_ja_instalados(caminho=None):
     return config.normalizar_lista_modelos(dados.get("modelos_instalados"))
 
 
-def persistir_modelo(modelo=NOME_MODELO_LOCAL, caminho=None, sha256_gguf=None):
+def persistir_modelo(modelo=NOME_MODELO_LOCAL, caminho=None):
     """Registra um modelo instalado e garante a base como padrão inicial.
 
     Escreve ``modelo_ollama`` e ``modelos_instalados``; a lista acumula
     o que já estava gravado, sempre com o modelo desta execução na
     primeira posição. Se ``modelo_padrao`` já existir, permanece: é a
-    escolha explícita do usuário. Se não existir, grava a base
-    ``qwen3:4b`` (``config.MODELO_FALLBACK``); registrar o fine-tuned
-    não o torna padrão.
+    escolha explícita do usuário. Se não existir, grava
+    ``config.MODELO_FALLBACK`` (``qwen3:4b``).
     """
 
     modelo = str(modelo or "").strip()
@@ -1807,7 +1447,6 @@ def persistir_modelo(modelo=NOME_MODELO_LOCAL, caminho=None, sha256_gguf=None):
             "modelo_ollama": modelo,
             "modelos_instalados": acumulados,
             "modelo_padrao": modelo_padrao,
-            **({"sha256_gguf": sha256_gguf} if sha256_gguf else {}),
             "atualizado_em": datetime.now(timezone.utc)
             .replace(microsecond=0)
             .isoformat(),
@@ -1834,63 +1473,6 @@ def _resultado_fluxo(modelo, origem, dados):
     }
 
 
-def _aplicar_fallback_tecnico(
-    motivo,
-    host=HOST_OLLAMA_PADRAO,
-    idioma=IDIOMA_PADRAO,
-    emitir=None,
-):
-    """Fallback técnico único: ``ollama pull qwen3:4b``."""
-
-    emitir = emitir or (lambda _evento: None)
-
-    emitir(
-        {
-            "tipo": "status",
-            "etapa": "fallback",
-            "modelo": MODELO_TECNICO_FALLBACK,
-            "mensagem": str(motivo or ""),
-        }
-    )
-
-    def _progresso(evento):
-        tipo = evento.get("tipo")
-
-        if tipo == "inicio":
-            emitir(
-                {
-                    "tipo": "status",
-                    "etapa": "fallback_andamento",
-                    "modelo": MODELO_TECNICO_FALLBACK,
-                }
-            )
-        elif tipo == "progresso":
-            emitir(evento)
-
-    try:
-        baixar_modelo(
-            MODELO_TECNICO_FALLBACK,
-            host=host,
-            ao_progresso=_progresso,
-        )
-    except Exception as erro:
-        raise ErroDownload(
-            "Falha no fallback técnico "
-            f"({MODELO_TECNICO_FALLBACK}): {type(erro).__name__}: {erro}"
-        ) from erro
-
-    dados = persistir_modelo(MODELO_TECNICO_FALLBACK)
-    resultado = _resultado_fluxo(
-        MODELO_TECNICO_FALLBACK,
-        "fallback",
-        dados,
-    )
-
-    emitir({"tipo": "finalizado", "resultado": resultado})
-
-    return resultado
-
-
 def garantir_modelo_oficial(
     forcar=False,
     host=HOST_OLLAMA_PADRAO,
@@ -1899,9 +1481,9 @@ def garantir_modelo_oficial(
 ):
     """Executa o fluxo único do modelo oficial e devolve o resultado.
 
-    Ordem: modelo já registrado -> GGUF local -> download do GGUF oficial
-    -> fallback técnico ``qwen3:4b``. ``forcar=True`` ignora o atalho
-    do modelo já registrado e refaz o registro/download.
+    Ordem: modelo já registrado -> download pelo Ollama (``/api/pull``).
+    ``forcar=True`` ignora o atalho do modelo já registrado e refaz o
+    download.
     """
 
     def emitir(evento):
@@ -1919,9 +1501,9 @@ def garantir_modelo_oficial(
 
     emitir({"tipo": "status", "etapa": "verificando"})
 
-    # Garante o Ollama instalado e respondendo antes de registrar ou
-    # baixar qualquer coisa. Sem isso o fluxo falharia no primeiro uso
-    # de uma máquina que ainda não tem o serviço.
+    # Garante o Ollama instalado e respondendo antes de baixar o modelo.
+    # Sem isso o fluxo falharia no primeiro uso de uma máquina que ainda
+    # não tem o serviço.
     servico = garantir_servico_ollama(
         host,
         callback_progresso=ao_progresso,
@@ -1933,46 +1515,34 @@ def garantir_modelo_oficial(
             f"{servico.get('mensagem') or 'serviço não respondeu'}"
         )
 
-    gguf = caminho_gguf_local()
+    emitir({"tipo": "status", "etapa": "baixando"})
 
-    if gguf is None:
-        emitir({"tipo": "status", "etapa": "baixando_gguf"})
-
-        try:
-            gguf = baixar_gguf_oficial(ao_progresso=ao_progresso)
-        except ErroDownload as erro:
-            return _aplicar_fallback_tecnico(
-                erro,
-                host=host,
-                idioma=idioma,
-                emitir=emitir,
-            )
-
-    emitir({"tipo": "status", "etapa": "registrando"})
-
-    registrado = registrar_modelo_local(
-        host=host,
-        ao_progresso=ao_progresso,
-        gguf=gguf,
-    )
-
-    if registrado:
-        sha_gguf = calcular_sha256_arquivo(gguf) if gguf is not None else None
-        dados = persistir_modelo(NOME_MODELO_LOCAL, sha256_gguf=sha_gguf)
-        resultado = _resultado_fluxo(
+    try:
+        baixar_modelo(
             NOME_MODELO_LOCAL,
-            "gguf",
-            dados,
+            host=host,
+            ao_progresso=ao_progresso,
         )
-        emitir({"tipo": "finalizado", "resultado": resultado})
-        return resultado
+    except ErroDownload as erro:
+        raise ErroDownload(mensagem_de_download(str(erro), idioma)) from erro
+    except Exception as erro:
+        raise ErroDownload(
+            mensagem_de_download(
+                f"Falha ao baixar {NOME_MODELO_LOCAL}: "
+                f"{type(erro).__name__}: {erro}",
+                idioma,
+            )
+        ) from erro
 
-    return _aplicar_fallback_tecnico(
-        "ollama create não registrou o GGUF local",
-        host=host,
-        idioma=idioma,
-        emitir=emitir,
+    dados = persistir_modelo(NOME_MODELO_LOCAL)
+    resultado = _resultado_fluxo(
+        NOME_MODELO_LOCAL,
+        "ollama",
+        dados,
     )
+    emitir({"tipo": "finalizado", "resultado": resultado})
+    return resultado
+
 
 
 
@@ -1986,25 +1556,17 @@ TEXTOS = {
             f"{config.APP_NAME} v{config.APP_VERSION} — Modelo Local"
         ),
         "subtitulo": (
-            "Configuração do modelo oficial nexusgeo-qwen3-4b-v2-q4 "
-            "(GGUF Q4_K_M). O download pode levar alguns minutos."
+            "Configuração do modelo local qwen3:4b (Ollama). "
+            "O download pode levar alguns minutos."
         ),
         "idioma": "Idioma / Language:",
         "status_iniciando": "Preparando a configuração do modelo oficial...",
         "status_verificando": "Verificando o modelo oficial no Ollama...",
-        "status_baixando_gguf": (
+        "status_baixando_modelo": (
             "Baixando o modelo oficial ({baixado} de {total})..."
         ),
-        "status_baixando_gguf_sem_total": (
+        "status_baixando_modelo_sem_total": (
             "Baixando o modelo oficial: {baixado}..."
-        ),
-        "status_registrando": "Registrando o modelo oficial no Ollama...",
-        "status_fallback": (
-            "Download indisponível; aplicando o fallback técnico "
-            "{modelo}..."
-        ),
-        "status_fallback_andamento": (
-            "Baixando o fallback técnico {modelo} pelo Ollama..."
         ),
         "status_concluido": "Modelo configurado: {modelo}",
         "sucesso_titulo": "Modelo pronto",
@@ -2023,7 +1585,7 @@ TEXTOS = {
         ),
         "ja_configurado": (
             "Modelo oficial já configurado. Use --forcar para refazer "
-            "a verificação e o registro."
+            "a verificação e o download."
         ),
         "sem_interface": (
             "Não foi possível abrir a interface gráfica (Tkinter). "
@@ -2089,25 +1651,17 @@ TEXTOS = {
             f"{config.APP_NAME} v{config.APP_VERSION} — Local Model"
         ),
         "subtitulo": (
-            "Configuration of the official nexusgeo-qwen3-4b-v2-q4 model "
-            "(Q4_K_M GGUF). The download may take a few minutes."
+            "Configuration of the local qwen3:4b model (Ollama). "
+            "The download may take a few minutes."
         ),
         "idioma": "Language / Idioma:",
         "status_iniciando": "Preparing the official model configuration...",
         "status_verificando": "Checking the official model in Ollama...",
-        "status_baixando_gguf": (
+        "status_baixando_modelo": (
             "Downloading the official model ({baixado} of {total})..."
         ),
-        "status_baixando_gguf_sem_total": (
+        "status_baixando_modelo_sem_total": (
             "Downloading the official model: {baixado}..."
-        ),
-        "status_registrando": "Registering the official model in Ollama...",
-        "status_fallback": (
-            "Download unavailable; applying the technical fallback "
-            "{modelo}..."
-        ),
-        "status_fallback_andamento": (
-            "Downloading the technical fallback {modelo} through Ollama..."
         ),
         "status_concluido": "Model configured: {modelo}",
         "sucesso_titulo": "Model ready",
@@ -2126,7 +1680,7 @@ TEXTOS = {
         ),
         "ja_configurado": (
             "The official model is already configured. Use --forcar to "
-            "rerun the check and registration."
+            "rerun the check and download."
         ),
         "sem_interface": (
             "The graphical interface (Tkinter) could not be opened. "
@@ -2356,7 +1910,7 @@ def abrir_interface(forcar=False, oculta=False):
         elif estado["total_bytes"]:
             status_var.set(
                 texto(
-                    "status_baixando_gguf",
+                    "status_baixando_modelo",
                     idioma,
                     baixado=formatar_mb(estado["baixado_bytes"], idioma),
                     total=formatar_mb(estado["total_bytes"], idioma),
@@ -2457,35 +2011,13 @@ def abrir_interface(forcar=False, oculta=False):
 
             if etapa == "verificando":
                 status_var.set(texto("status_verificando", idioma))
-            elif etapa == "baixando_gguf":
+            elif etapa == "baixando":
                 barra_progresso["value"] = 0.0
                 status_var.set(
                     texto(
-                        "status_baixando_gguf_sem_total",
+                        "status_baixando_modelo_sem_total",
                         idioma,
                         baixado=formatar_mb(0, idioma),
-                    )
-                )
-            elif etapa == "registrando":
-                barra_progresso["value"] = 100.0
-                status_var.set(texto("status_registrando", idioma))
-            elif etapa == "fallback":
-                barra_progresso["value"] = 0.0
-                status_var.set(
-                    texto(
-                        "status_fallback",
-                        idioma,
-                        modelo=evento.get("modelo")
-                        or MODELO_TECNICO_FALLBACK,
-                    )
-                )
-            elif etapa == "fallback_andamento":
-                status_var.set(
-                    texto(
-                        "status_fallback_andamento",
-                        idioma,
-                        modelo=evento.get("modelo")
-                        or MODELO_TECNICO_FALLBACK,
                     )
                 )
             return
@@ -2496,13 +2028,13 @@ def abrir_interface(forcar=False, oculta=False):
             if percentual is not None:
                 barra_progresso["value"] = float(percentual)
 
-            estado["baixado_bytes"] = evento.get("baixado_bytes") or 0
-            estado["total_bytes"] = evento.get("total_bytes")
+            estado["baixado_bytes"] = evento.get("completed") or 0
+            estado["total_bytes"] = evento.get("total")
 
             if estado["total_bytes"]:
                 status_var.set(
                     texto(
-                        "status_baixando_gguf",
+                        "status_baixando_modelo",
                         idioma,
                         baixado=formatar_mb(
                             estado["baixado_bytes"],
@@ -2517,7 +2049,7 @@ def abrir_interface(forcar=False, oculta=False):
             else:
                 status_var.set(
                     texto(
-                        "status_baixando_gguf_sem_total",
+                        "status_baixando_modelo_sem_total",
                         idioma,
                         baixado=formatar_mb(
                             estado["baixado_bytes"],
@@ -2710,44 +2242,30 @@ def _texto_status_cli(evento, idioma):
 
         if etapa == "verificando":
             return texto("status_verificando", idioma)
-        if etapa == "baixando_gguf":
+        if etapa == "baixando":
             return texto(
-                "status_baixando_gguf_sem_total",
+                "status_baixando_modelo_sem_total",
                 idioma,
                 baixado=formatar_mb(0, idioma),
-            )
-        if etapa == "registrando":
-            return texto("status_registrando", idioma)
-        if etapa == "fallback":
-            return texto(
-                "status_fallback",
-                idioma,
-                modelo=evento.get("modelo") or MODELO_TECNICO_FALLBACK,
-            )
-        if etapa == "fallback_andamento":
-            return texto(
-                "status_fallback_andamento",
-                idioma,
-                modelo=evento.get("modelo") or MODELO_TECNICO_FALLBACK,
             )
 
         return ""
 
     if tipo == "progresso":
-        total = evento.get("total_bytes")
+        total = evento.get("total")
 
         if total:
             return texto(
-                "status_baixando_gguf",
+                "status_baixando_modelo",
                 idioma,
-                baixado=formatar_mb(evento.get("baixado_bytes") or 0, idioma),
+                baixado=formatar_mb(evento.get("completed") or 0, idioma),
                 total=formatar_mb(total, idioma),
             )
 
         return texto(
-            "status_baixando_gguf_sem_total",
+            "status_baixando_modelo_sem_total",
             idioma,
-            baixado=formatar_mb(evento.get("baixado_bytes") or 0, idioma),
+            baixado=formatar_mb(evento.get("completed") or 0, idioma),
         )
 
     return ""
@@ -2818,12 +2336,11 @@ def executar_fluxo_cli(idioma=IDIOMA_PADRAO, forcar=False):
 # ---------------------------------------------------------------------------
 
 def principal(argv=None):
-    """Ponto de entrada do fluxo único da v1.0.0.
+    """Ponto de entrada do fluxo único do modelo local.
 
     Sem ``--forcar``, o modelo oficial já registrado no Ollama grava o
-    ``config_local.json`` e encerra sem abrir janela. GGUF local é
-    registrado automaticamente; só a ausência do arquivo abre a janela
-    de download.
+    ``config_local.json`` e encerra sem abrir janela. Caso contrário,
+    abre a janela de progresso do download do ``qwen3:4b``.
     """
 
     analisador = argparse.ArgumentParser(
@@ -2837,7 +2354,7 @@ def principal(argv=None):
         "--forcar",
         action="store_true",
         help=(
-            "refaz a verificação e o registro mesmo quando o modelo "
+            "refaz a verificação e o download mesmo quando o modelo "
             "oficial já está configurado"
         ),
     )
@@ -2849,24 +2366,6 @@ def principal(argv=None):
         persistir_modelo(NOME_MODELO_LOCAL)
         _imprimir(texto("ja_configurado"))
         return 0
-
-    gguf = caminho_gguf_local()
-
-    if gguf is not None:
-        registrado = registrar_modelo_local(host=host, gguf=gguf)
-
-        if registrado:
-            sha_gguf = calcular_sha256_arquivo(gguf) if gguf is not None else None
-            persistir_modelo(NOME_MODELO_LOCAL, sha256_gguf=sha_gguf)
-            _imprimir(
-                texto(
-                    "cli_sucesso",
-                    IDIOMA_PADRAO,
-                    config=str(config.caminho_config_local()),
-                    modelo=NOME_MODELO_LOCAL,
-                )
-            )
-            return 0
 
     if not tkinter_disponivel():
         _imprimir(texto("sem_interface"))

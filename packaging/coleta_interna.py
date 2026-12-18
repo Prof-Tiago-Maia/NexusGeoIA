@@ -36,7 +36,7 @@ MODULOS_RAIZ = ("config", "setup_llm")
 # Pastas de recursos lidas por caminho em tempo de execução. Além de
 # irem para _internal pelo .spec, elas são copiadas para a raiz do
 # pacote portátil pelo build_portatil.ps1.
-DIRETORIOS_DADOS = ("prompts", ".streamlit", "ui", "app_pages", "finetuning", "assets")
+DIRETORIOS_DADOS = ("prompts", ".streamlit", "ui", "app_pages", "assets")
 
 VERSAO_MANIFESTO = 1
 

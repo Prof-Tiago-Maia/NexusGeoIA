@@ -48,7 +48,7 @@ class TestCorrecoesAuditoriaE2E(unittest.TestCase):
                 "observed_pct": 100.0,
                 "inferred_pct": 0.0,
             },
-            modelo="nexusgeo-qwen3-4b-v2-q4",
+            modelo="qwen3:4b",
             online=True,
             fontes_externas_ativas=False,
         )
@@ -57,7 +57,7 @@ class TestCorrecoesAuditoriaE2E(unittest.TestCase):
         self.assertEqual(dados["modo_operacao"], "offline_rag_local")
         self.assertTrue(dados["ollama_online"])
         self.assertFalse(dados["fontes_externas_ativas"])
-        self.assertEqual(dados["modelo"], "nexusgeo-qwen3-4b-v2-q4")
+        self.assertEqual(dados["modelo"], "qwen3:4b")
         self.assertEqual(dados["evidencias_ranqueadas"][0]["evidence_id"], "DOC-1")
 
     def test_geossit_ignora_termos_genericos_de_sondagem_e_documentos(self):
