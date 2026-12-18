@@ -38,7 +38,7 @@ from pathlib import Path
 # que precise exibir a identidade do produto deve importar estas
 # constantes em vez de repetir literais.
 APP_NAME = "NexusGeo IA"
-APP_VERSION = "1.0.0"
+APP_VERSION = "1.0.1"
 APP_DISPLAY_NAME = f"{APP_NAME} v{APP_VERSION}"
 
 # Nome sem espaços usado em ``%LOCALAPPDATA%`` e nos atalhos do instalador.
@@ -277,20 +277,19 @@ def salvar_config_local(dados, caminho=None):
 def modelo_padrao_do_config(dados):
     """Escolhe o modelo padrão a partir do conteúdo do ``config_local.json``.
 
-    Vale primeiro o campo ``modelo_padrao``; quando ele está ausente ou
-    vazio, usa ``modelo_ollama`` (gravado pelo ``setup_llm.py``) e, por
-    fim, aplica ``PRIORIDADE_MODELOS_PADRAO`` (``qwen3:4b`` >
+    Vale primeiro o campo explícito ``modelo_padrao``. Sem ele, aplica
+    ``PRIORIDADE_MODELOS_PADRAO`` (``qwen3:4b`` >
     ``nexusgeo-qwen3-4b-v2-q4`` > ``nexusgeo-qwen3-4b-v2``) sobre
-    ``modelos_instalados``. Sem nenhum modelo conhecido, tenta o
-    primeiro item da lista.
+    ``modelos_instalados``: com a base e o v2 instalados, vale a base,
+    mesmo que ``modelo_ollama`` (último registro do ``setup_llm.py``)
+    aponte para o v2. Sem preferido instalado, usa ``modelo_ollama``;
+    sem nenhum modelo conhecido, o primeiro item de ``modelos_instalados``.
     """
 
     if not isinstance(dados, dict):
         return ""
 
-    padrao = str(
-        dados.get("modelo_padrao") or dados.get("modelo_ollama") or ""
-    ).strip()
+    padrao = str(dados.get("modelo_padrao") or "").strip()
 
     if padrao:
         return padrao
@@ -300,6 +299,11 @@ def modelo_padrao_do_config(dados):
     for preferido in PRIORIDADE_MODELOS_PADRAO:
         if preferido in instalados:
             return preferido
+
+    modelo_ollama = str(dados.get("modelo_ollama") or "").strip()
+
+    if modelo_ollama:
+        return modelo_ollama
 
     return instalados[0] if instalados else ""
 

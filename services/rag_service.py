@@ -2354,6 +2354,20 @@ def consultar_documentos(
         if pontuacoes_lexicais
         else {}
     )
+    # HF-2: segunda etapa opcional (desligada por padrão) sobre o topo do RRF.
+    # Qualquer falha do reranker devolve a ordem original com motivo.
+    try:
+        from services import reranker_service
+
+        pontuacoes, reranker_info = reranker_service.aplicar_reranker(
+            texto_pergunta, indice, pontuacoes
+        )
+    except Exception as erro:  # noqa: BLE001 - reranker jamais derruba a busca
+        reranker_info = {
+            "ativo": False,
+            "ok": False,
+            "motivo": f"reranker_indisponivel:{str(erro)[:120]}",
+        }
     pedido_amplo = pergunta_ampla(texto_pergunta)
     fraca = _busca_fraca(pontuacoes_lexicais)
 
@@ -2418,6 +2432,7 @@ def consultar_documentos(
         # True quando o ranking semântico (bge-m3) entrou no RRF; a UI e a
         # telemetria usam o campo para explicar a ausência em modo degradado.
         "busca_semantica": bool(ranking_semantico),
+        "reranker": reranker_info,
     }
 
     # Telemetria leve: aparece no console do Streamlit e ajuda a

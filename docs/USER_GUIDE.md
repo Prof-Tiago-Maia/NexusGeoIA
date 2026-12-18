@@ -1,198 +1,170 @@
-# User Guide — NexusGeo IA (v1.0.0)
+# User Guide — NexusGeo IA (v1.0.1)
 
-**🌐 Language / Idioma:** [🇧🇷 Português (BR)](MANUAL_USUARIO.md) · [🇬🇧 English](USER_GUIDE.md)
+[Português (PT-BR)](MANUAL_USUARIO.md) | **English**
 
-Welcome to the official user guide for **NexusGeo IA v1.0.0**, an integrated geoscientific data and Local-First Artificial Intelligence workstation. This manual explains what each tool does, when to use it, and how to operate it step by step with real screenshots of the interface.
+Official operational guide for **NexusGeo IA v1.0.1**, a *local-first* desktop workstation for public geoscientific data integration, hybrid document RAG, and auditable synthesis powered by local models. This manual covers the four task pages, unified source and engine controls, epistemic verification tools, and sanitized GIS/report exports.
 
 ---
 
 ## Table of Contents
 
-1. [Overview & Local-First Architecture](#1-overview--local-first-architecture)
-2. [Language Control, Analysis Modes & Engine (`@st.dialog`)](#2-language-control-analysis-modes--engine-stdialog)
-3. [Geological Data Sources & Presets (`st.pills`)](#3-geological-data-sources--presets-stpills)
-4. [Local Document Base, OCR & RAG](#4-local-document-base-ocr--rag)
-5. [Spatial Queries, DMS Coordinates & CIM Map](#5-spatial-queries-dms-coordinates--cim-map)
-6. [Epistemic Governance & Traceability](#6-epistemic-governance--traceability)
-7. [Table Extraction & Technical Report Generation](#7-table-extraction--technical-report-generation)
-8. [Conversation History & Offline Mode (`LOCAL_ONLY`)](#8-conversation-history--offline-mode-local_only)
+1. [Overview and Multipage Navigation (`Query · Dossier · Map · Data`)](#1-overview-and-multipage-navigation-query--dossier--map--data)
+2. [Sidebar, Language Switcher, and Engine & System Prompt Modal (`@st.dialog`)](#2-sidebar-language-switcher-and-engine--system-prompt-modal-stdialog)
+3. [10-Step Area Dossier (`/dossie`)](#3-10-step-area-dossier-dossie)
+4. [Data Sources, Footer Presets, and Local Document Base (Hybrid RRF RAG)](#4-data-sources-footer-presets-and-local-document-base-hybrid-rrf-rag)
+5. [Epistemic Governance (`OBSERVED` / `DERIVED` / `INFERRED`) and Traceability](#5-epistemic-governance-observed--derived--inferred-and-traceability)
+6. [WFS 2.0 Cartography, DMS Coordinates, and IMW/CIM Map (`/mapa`)](#6-wfs-20-cartography-dms-coordinates-and-imwcim-map-mapa)
+7. [Tables, Visual Reading (`qwen3-vl:4b`), From–To Boreholes, and Technical Reports (`/dados`)](#7-tables-visual-reading-qwen3-vl4b-fromto-boreholes-and-technical-reports-dados)
+8. [Transactional SQLite History and 100% Air-Gapped Operation (`LOCAL_ONLY`)](#8-transactional-sqlite-history-and-100-air-gapped-operation-local_only)
 
 ---
 
-## 1. Overview & Local-First Architecture
+## 1. Overview and Multipage Navigation (`Query · Dossier · Map · Data`)
 
-**NexusGeo IA v1.0.0** is built on a **Local-First** architecture: language inference, document parsing (RAG/OCR), epistemic validation, and session persistence all run locally on your machine without sending confidential files to third-party cloud APIs.
+**NexusGeo IA v1.0.1** runs language inference, hybrid document retrieval (RRF), adaptive OCR, multimodal vision, epistemic verification, and session persistence entirely on your local machine without transmitting confidential files to external cloud servers.
 
-- **Local AI Engine:** defaults to `qwen3:4b` (until v3; the custom `nexusgeo-qwen3-4b-v2-q4` model, QLoRA fine-tuned and quantized to GGUF `Q4_K_M`, ~2.5 GB, remains selectable) served locally through **Ollama**.
-- **SQLite WAL Persistence:** conversations, evidence lineage (`evidence_id`), spatial cache, and offline CIM sheet packages are stored in `data/nexusgeoia.db` using transactional WAL mode (`journal_mode=WAL`, `foreign_keys=ON`).
-- **Workstation GIS Dark Mode:** the workspace adapts dynamically between the clean initial view and the active workstation layout featuring 3 horizontal metric cards (*Active sources*, *CIM targets / sheets*, and *Epistemic governance*), four task tabs (*Query*, *Dossier*, *Map*, and *Data*), and the right-hand *Traceability & Governance* panel. The footer groups *Presets*, *Adjust* (sources + international regions), *Analysis mode*, *Workflow*, and the question input.
+- **Local Ollama Engine:** defaults to `qwen3:4b` (`think=False`, `32,000`-token context window, up to `4,096` output tokens), while keeping the QLoRA fine-tuned `nexusgeo-qwen3-4b-v2-q4` (`GGUF Q4_K_M`, ~2.5 GB) registered and selectable. Dense embeddings use `bge-m3` and page-level visual extraction uses `qwen3-vl:4b`.
+- **SQLite WAL Persistence:** conversations, `[E-...]` evidence lineage, governance schema `v2`, and offline IMW/CIM spatial packages are stored in `data/nexusgeoia.db` (`journal_mode=WAL`, `foreign_keys=ON`).
+- **Top Task Navigation (`st.navigation`):** the top bar organizes work into four dedicated pages — **Query**, **Dossier**, **Map**, and **Data** — inside an adaptive dark GIS layout (*GIS Dark Mode D4*).
 
-![NexusGeo IA Workstation overview in English](images/en/01_workstation_home.png)
+![Overview of the NexusGeo IA v1.0.1 Workstation home screen in English](images/en/01_workstation_home.png)
 
-### Starting a query from the home screen
-1. Check the sidebar for the Ollama status and conversation title; active sources live in the footer under *Presets* / *Adjust*.
-2. Choose the **Analysis mode** and **Workflow** in the footer, on the same line as the question input.
-3. Type your question in the bottom input or use one of the home-screen example cards; the **Generate dossier** card opens the *Dossier* tab.
-4. Click **New conversation** at the top of the sidebar to start a fresh session without deleting saved history.
+### Starting a query on the Query page (`/`)
+1. Confirm the **Ollama** availability dot and active model tag at the bottom of the left sidebar.
+2. In the unified footer bar on the **Query** page, pick a source preset (*Mineral*, *Hydro*, *Papers*, or *Full*) or open **Adjust** to toggle individual connectors and international regions.
+3. On the same footer row, select the **Analysis Mode** (analytical profile) and **Workflow**.
+4. Submit your question in the chat input, click one of the **4 profile starter cards**, or click the **Generate Dossier** shortcut card to jump straight to the **Dossier** page.
 
 ---
 
-## 2. Language Control, Analysis Modes & Engine (`@st.dialog`)
+## 2. Sidebar, Language Switcher, and Engine & System Prompt Modal (`@st.dialog`)
 
-### Instant PT-BR / EN Switching
-At the very top of the sidebar, the SVG flags **PT-BR** and **EN** switch the entire UI, table headers, drilling filters, and the assistant's technical response language immediately while preserving messages and the active tab.
+### Streamlined sidebar and instant PT-BR / EN switching
+The left sidebar houses the **New conversation** button, the **Conversation History** expander, and the **Library** expander. Its footer provides:
+- **`PT-BR` / `EN` Switcher:** switches the entire UI, map layer labels, borehole validation codes, and LLM output language instantaneously while keeping the active conversation intact.
+- **Settings (`Engine & System Prompt`):** opens the Ollama engine and base system prompt modal.
+- **Guide:** opens this illustrated user guide in a 100% offline modal (with Base64-embedded screenshots) and a `.md` download button.
 
-### Analysis Modes (Analytical Profiles)
-Right below the Ollama status line, the **Analysis mode** selector tunes the technical focus of the `System Prompt` without weakening governance rules:
-- **General Geosciences (Default):** balanced technical synthesis with bibliographic rigor and full source citations.
-- **Regional Geology & Geological Mapping:** emphasizes lithostratigraphic units, tectonic domains, and CIM sheets.
-- **Mineral Exploration & Geochemistry:** focuses on metallogeny, anomalies, GeoSGB occurrences, and ANM/SIGMINE tenements.
-- **Hydrogeology & Water Resources:** prioritizes aquifers, SIAGAS/RIMAS wells, and ANA hydrological stations.
-- **Geotechnics & Engineering Geology:** highlights rock masses, weathering profiles, and borehole logs.
-- **Remote Sensing & Geophysics:** guides interpretation of lineaments, spectral signatures, and geophysical surveys.
-- **Environmental Licensing & Risk:** evaluates environmental liabilities, protected areas, geosites, and constraints.
-- **Custom:** uses the exact text edited manually in the System Prompt editor.
+### Analysis Modes (8 Analytical Profiles)
+Selected in the **Query** footer, analytical profiles steer domain framing in the `System Prompt` while keeping all epistemic governance checks enforced:
+- **General Geosciences (Default):** balanced multidisciplinary synthesis citing all active sources.
+- **Regional Geology & Geological Mapping:** emphasizes WFS 2.0 lithostratigraphy, tectonic domains, and IMW/CIM map sheets.
+- **Mineral Exploration & Geochemistry:** focuses on metallogeny, GeoSGB mineral occurrences, lithogeochemistry, and ANM/SIGMINE tenements.
+- **Hydrogeology & Water Resources:** prioritizes aquifers, SIAGAS/RIMAS tubular wells, and ANA hydrometeorological stations.
+- **Geotechnics & Engineering Geology:** highlights rock mass conditions, weathering profiles, and borehole logs.
+- **Remote Sensing & Geophysics:** guides structural lineament and geophysical/spectral interpretation.
+- **Environmental Licensing & Risk:** evaluates environmental constraints, water resources, liabilities, and geosites (GEOSSIT).
+- **Custom:** uses your manually edited System Prompt text verbatim.
 
 ### Engine & System Prompt Modal (`@st.dialog`)
-At the bottom of the sidebar, clicking **Engine & System Prompt** opens a dedicated modal dialog for local engine configuration:
 
-![Engine & System Prompt modal in English](images/en/03_modal_motor_prompt.png)
+![Engine & System Prompt modal in v1.0.1 in English](images/en/03_modal_motor_prompt.png)
 
-1. **Ollama model:** lists models installed locally in Ollama (current default: `qwen3:4b` until v3; `nexusgeo-qwen3-4b-v2-q4` remains selectable).
-2. **RIGeo article limit:** slider from **3 to 10** records retrieved per query from the SGB repository.
-3. **SGB community:** filters RIGeo searches by thematic community or searches *All communities*.
-4. **Refine search terms with Ollama:** when enabled, uses the local SLM to expand technical search terms prior to querying RIGeo.
-5. **Edit system prompt:** reveals the prompt editor backed by `prompts/system_base.txt`. Changes apply immediately to subsequent queries; click **Save as default** to persist to disk or **Restore original** to revert.
-6. **Technical footer:** displays the resolved persistence directory (`ASSISTENTE_DATA_DIR`) and a clean local server shutdown button.
+1. **Ollama Model:** switches across locally installed Ollama models (`qwen3:4b` default until v3; `nexusgeo-qwen3-4b-v2-q4` selectable). Setup registers the fine-tuned model as an installed option but preserves an existing `modelo_padrao` and writes `qwen3:4b` when the field is absent from `config_local.json`.
+2. **RIGeo Article Limit (`3` to `10`) and SGB Community:** controls retrieval depth and thematic filtering in the Brazilian Geological Survey repository.
+3. **Refine search terms with Ollama:** expands geoscientific synonyms prior to bibliographic retrieval.
+4. **Edit system prompt:** inspect, edit for the current session, **Save as default** to `prompts/system_base.txt`, or **Restore original**.
+5. **Diagnostics & shutdown:** displays the resolved data path (`ASSISTENTE_DATA_DIR`) and provides a clean local server shutdown button.
 
 ---
 
-## 3. Geological Data Sources & Presets (`st.pills`)
+## 3. 10-Step Area Dossier (`/dossie`)
 
-The sidebar groups all external connectors into four macro-domains inside **Data Sources**, alongside the **Local Document Base (PDF/MD/TXT)**. Only explicitly enabled sources are queried—nothing is silently enabled or skipped without your consent.
+The **Dossier** page executes a deterministic, auditable spatial compilation for any target defined by **coordinates + radius (km)** or by an **IMW/CIM sheet code** (bounded by a `1:250,000` sheet ceiling).
 
-![Sidebar showing Conversation History, Data Sources, and Document Base in English](images/en/02_sidebar_fontes_docs.png)
+![Area Dossier page and sidebar Document Base in English](images/en/02_sidebar_fontes_docs.png)
 
-### Quick Presets (`st.pills`)
-At the top of *Data Sources*, pill buttons activate entire domain bundles in one click:
-- **Mineral Pack:** enables Local Base, SGB/RIGeo, GeoSGB, and ANM/SIGMINE.
-- **Hydro Pack:** enables Local Base, SIAGAS/RIMAS, and ANA/HidroWeb.
-- **Literature:** enables Local Base, SGB/RIGeo, and OpenAlex.
-- **All Sources:** enables the Local Base and every external connector simultaneously.
+### Operating the Area Dossier
+1. Enter a `latitude, longitude` pair (decimal degrees or DMS) and search radius in kilometers — or an IMW/CIM sheet code (e.g., `SA.20-Z-D-III`) — plus an optional reference municipality/state.
+2. Run the compilation to execute all **10 real steps** (geodetic/CIM resolution, official SGB WFS 2.0 lithostratigraphy, GeoSGB mineral occurrences, ANM/SIGMINE tenements, ANA stations, SIAGAS wells, local RAG search, RIGeo literature, structured synthesis, and deterministic gap inventory).
+3. **Transparent gap reporting:** the dossier outputs 6 standardized sections. Whenever a step lacks a prerequisite input (e.g., municipality could not be inferred for a municipal filter), code records it as `nao_executado` with an explicit reason — never conflating an unexecuted step with a zero-record query.
+4. Export the compiled area package as **Markdown (`.md`)**, **GeoJSON (`.geojson`)** (polygons and points ready for QGIS), and **Evidence JSONL (`.jsonl`)**.
 
-### Connector Catalog
-| Macro-Domain | Connector | Coverage and when to use |
+---
+
+## 4. Data Sources, Footer Presets, and Local Document Base (Hybrid RRF RAG)
+
+### Quick presets and Adjust popover (Query Footer)
+- **Mineral:** enables Local Base, SGB/RIGeo, GeoSGB/WFS, and ANM/SIGMINE.
+- **Hydro:** enables Local Base, SIAGAS/RIMAS, and ANA/HidroWeb.
+- **Papers:** enables Local Base, SGB/RIGeo, and OpenAlex.
+- **Full:** enables Local Base alongside all public connectors simultaneously.
+- **`Adjust` Popover:** toggles individual connectors on/off and filters the **10 International Geological Surveys** by geographic region.
+
+### Integrated connector catalog
+| Macro-domain | Connector | Technical scope |
 | --- | --- | --- |
-| **Geology & Geophysics** | **SGB / RIGeo** | Institutional Geoscience Repository of the Geological Survey of Brazil (reports, maps, and theses). |
-| **Geology & Geophysics** | **INDE / GEOSSIT** | Brazilian Geosites and Geodiversity registry (category, scientific/touristic relevance, coordinates). |
-| **Geology & Geophysics** | **Macrostrat** | Global lithostratigraphic units, geological ages, and depositional environments (resolved via query or document coordinates). |
-| **Geology & Geophysics** | **International Geological Surveys** | Unified group of 10 open geological surveys (**OneGeology**, **USGS ScienceBase**, **NRCan**, **EGDI**, **GA/GSQ**, **GSJ**, **GeoNet**, **CGS / Digital Earth Africa**, **NGD**, and **GSI/Bhukosh**) with a dedicated regional filter. |
-| **Mineral Resources & ANM** | **SGB / Mineral Occurrences (GeoSGB)** | Mineral occurrences registered by SGB via WFS (commodity, status, municipality/state, CIM sheet, coordinates). |
-| **Mineral Resources & ANM** | **ANM / Mining Processes (SIGMINE)** | Regulatory mining tenement registry (process ID, year, phase, holder, commodity, area in hectares). Regulatory counterpart to GeoSGB. |
-| **Hydrogeology & Water** | **ANA / HidroWeb** | Public inventory of fluviometric and pluviometric stations (SNIRH/ANA), with local cache fallback. |
-| **Hydrogeology & Water** | **SIAGAS / RIMAS** | Water wells registered by SGB (depth, static/dynamic water levels, discharge, aquifer, coordinates). |
-| **Literature & Support** | **OpenAlex** | International peer-reviewed scientific articles and bibliographic metadata (title, authors, year, DOI). |
-| **Literature & Support** | **Search the Web** | Optional open web search (DuckDuckGo), with an option to restrict to technical and institutional domains. |
+| **Geology & Cartography** | **SGB / RIGeo** | Technical reports, geological maps, explanatory notes, and theses from SGB/CPRM. |
+| **Geology & Cartography** | **SGB / WFS 2.0 Lithostratigraphy** | Official `litoestratigrafia_1m` to `_25k` vector polygons via `geoservicos.sgb.gov.br/geoserver/ows`. |
+| **Geology & Cartography** | **INDE / GEOSSIT** | Brazilian geosites and geodiversity inventory. |
+| **Geology & Cartography** | **Macrostrat** | Global lithostratigraphic units, ages, and depositional settings. |
+| **Geology & Cartography** | **International Geological Surveys** | 10 official services: OneGeology, USGS ScienceBase, NRCan, EGDI, GA/GSQ, GSJ, GeoNet, CGS/DE Africa, NGD, and GSI/Bhukosh. |
+| **Mineral Resources** | **SGB / GeoSGB (Occurrences)** | Mineral occurrences and deposits via WFS (commodity, status, CIM sheet, coordinates). |
+| **Mineral Resources** | **ANM / SIGMINE** | Active Brazilian mining tenements (number, phase, holder, commodity, area in ha). |
+| **Water Resources** | **ANA / HidroWeb** | Stream-gauge and rainfall station inventory (SNIRH/ANA) with persistent local fallback cache. |
+| **Water Resources** | **SIAGAS / RIMAS** | Tubular groundwater wells, static/dynamic water levels, flow rates, and aquifers. |
+| **Literature & Support** | **OpenAlex** & **Web Search** | Peer-reviewed international papers with DOIs plus optional institutional-only web search. |
 
-### Automatic Suppression of Brazilian Connectors in International Queries
-When a query provides **coordinates explicitly outside Brazil** and does not reference Brazil or Brazilian agencies (SGB, RIGeo, ANM, SIGMINE, SIAGAS, ANA, GeoSGB, GEOSSIT), the orchestrator (`core/assistant.py`) automatically suppresses exclusively Brazilian connectors to avoid empty calls and keep focus on international sources (*Macrostrat*, *International Geological Surveys*, and *OpenAlex*).
-
----
-
-## 4. Local Document Base, OCR & RAG
-
-The **Document Base** section in the sidebar lets you index private technical documents for hybrid Retrieval-Augmented Generation (RAG):
-
-1. **File upload:** select one or more `.txt`, `.md`, or `.pdf` files (up to 100 MB each) and save/index them.
-2. **Markdown conversion & local OCR:** native PDFs are parsed with `PyMuPDF`/`pypdf`; scanned image pages without a text layer are processed automatically on CPU via **RapidOCR**, 100% offline.
-3. **Empty-text protection:** if a scanned PDF yields no legible text even after OCR, the UI displays an explicit warning rather than silently indexing an empty document.
-4. **Preview & download (`.md`):** expand **Preview & download (.md)** to inspect the extracted Markdown and download a clean `.md` copy.
-5. **Clear Document Base:** the deletion popover asks for explicit confirmation before removing local files and caches.
+### Local Document Base and Hybrid RRF Search (`bge-m3`)
+Inside the sidebar **Library** expander:
+1. Upload `.pdf`, `.md`, or `.txt` files (default `500 MiB` quota controlled by `NEXUSGEO_DOCS_COTA_BYTES`).
+2. Scanned pages and large-format A0/A1 map plates (up to `5,000 pt` / `70 MP`) automatically run through offline CPU **RapidOCR** (`120`–`200` dynamic DPI).
+3. Retrieval combines bilingual PT-BR/EN query expansion with three-signal **Reciprocal Rank Fusion (RRF)**: lexical ranking, technical bigrams, and local dense embeddings (`bge-m3`).
 
 ---
 
-## 5. Spatial Queries, DMS Coordinates & CIM Map
+## 5. Epistemic Governance (`OBSERVED` / `DERIVED` / `INFERRED`) and Traceability
 
-NexusGeo IA includes a built-in cartographic engine (`adapters/spatial_cim.py` and `services/spatial_parser.py`) integrated with both chat answers and the dedicated **Spatial Map** tab.
+Every synthesis is audited against the turn's deterministic evidence catalog (`<= 8,000` tokens), contract validator (`core/governance.py`), and dual Phase F4 verifiers (`core/content_verifier.py` and `core/nli_verifier.py`).
 
-![Spatial Map tab displaying CIM sheet polygon and plotted features in English](images/en/05_mapa_espacial.png)
+![Query page showing evidence-anchored synthesis and Traceability & Governance drawer in English](images/en/04_consulta_governanca.png)
 
-### Supported Input Formats
-- **Decimal degrees:** e.g. `-3.1190, -60.0217` (with automatic detection of swapped lat/lon axes when applicable).
-- **DMS (Degrees, Minutes, Seconds):** e.g. `03°07'08"S 60°01'18"W`.
-- **CIM Map Sheet Codes (International Map of the World 1:1,000,000 hierarchy):** e.g. `SA.20`, `SA.20-Z-D`, `SA.20-Z-D-III` down to `1:25,000` scale.
-
-### Using the Spatial Map Tab
-1. The top workspace map automatically consolidates all coordinates and CIM sheets extracted across the session.
-2. Expand **CIM tools and offline package** to:
-   - Switch between **Coordinates** and **CIM sheet** mode, then click **Resolve location** to compute the full cartographic hierarchy (`1:1,000,000` to `1:25,000`) with centroid and bounding limits.
-   - Download and query the **offline package by CIM sheet**, stored in local SQLite for disconnected operation.
-3. In **Interactive map by source**, filter visible layers (e.g., *Folhas CIM (SGB)*, *Local document points*, *GeoSGB*, *SIAGAS*). The map renders CIM bounding polygons (`PolygonLayer`) and feature points (`ScatterplotLayer`) over a high-contrast dark basemap.
-4. Below the map, inspect the **Tabular preview before download** and export sanitized files in **CSV (QGIS)**, **XLSX**, or **GeoJSON (QGIS)**.
-
----
-
-## 6. Epistemic Governance & Traceability
-
-Every response produced by NexusGeo IA is validated by the epistemic governance layer (`core/governance.py`) to prevent unsupported claims and separate observed evidence from model interpretation.
-
-![Technical Synthesis tab and Traceability & Governance panel in English](images/en/04_consulta_governanca.png)
-
-### Epistemic Badges & Verdicts
-| Badge / Verdict | Operational Meaning |
+### Epistemic states and verdicts
+| Badge | Operational meaning |
 | --- | --- |
-| **`OBSERVED`** | Statement anchored to a valid, traceable `evidence_id` from retrieved databases or local documents. |
-| **`INFERRED`** | Interpretive synthesis or hypothesis generated by the model without a direct `evidence_id` link. |
-| **`PASS`** | The response satisfied the structured epistemic contract and every `OBSERVED` claim has valid evidence. |
-| **`HOLD`** | Human review required: triggered when an `OBSERVED` claim lacked valid evidence (automatically downgraded to `INFERRED`) or when the model produced free-form / incomplete JSON output. |
-| **`FAIL`** | Critical contract violation or blocking execution failure. |
+| **`OBSERVED`** | Factual claim anchored to a valid `[E-...]` catalog marker and cleared by both deterministic numerical/code checks and local NLI entailment. |
+| **`DERIVED`** | Value deterministically computed by code from observed records (`To - From` thickness, CIM centroid, radius spatial counts). |
+| **`INFERRED`** | Model-formulated geological hypothesis or synthesis without direct `[E-...]` anchoring. |
+| **`PASS`** | Full contract compliance: every `OBSERVED` claim cites a valid `[E-...]` marker with zero factual or semantic divergence. |
+| **`HOLD`** | Mandatory human review flag (ungrounded claim downgraded to `INFERRED`, `divergencia_factual`, `contradicao_semantica`, truncated triage, or free-form prose). |
+| **`FAIL`** | Blocking contract violation or critical execution failure. |
 
-### Traceability & Governance Panel
-On the right-hand column of the workstation, you can monitor in real time:
-1. **Structured query summary:** detected CIM sheets, extracted coordinates, and cited lithologies/targets (or the ranked `evidence_id` table when structured citations are present).
-2. **Governance & Engine:** live mode badge (*Online mode*, *Offline mode*, or *Offline mode (Local RAG)*), active model, *Classification criteria* expander, and `OBSERVED` × `INFERRED` percentage breakdown.
-3. **Export Governance (.json):** downloads `governanca_rastreabilidade.json` containing the model, operation mode, epistemic ratios, ranked evidence, and full governance summaries for external audit.
+Use the right-hand **Traceability & Governance** drawer to inspect epistemic ratios, ranked `[E-...]` citations, and download the full audit trail via **Export Governance (`.json`)**.
 
 ---
 
-## 7. Table Extraction & Technical Report Generation
+## 6. WFS 2.0 Cartography, DMS Coordinates, and IMW/CIM Map (`/mapa`)
 
-NexusGeo IA converts tables found in PDFs/Markdown, external API responses, and drilling logs into clean artifacts ready for GIS, Excel, and institutional reports.
+The **Map** page consolidates all spatial features extracted across the session and exposes geodetic tools in **WGS 84 / SIRGAS 2000** (`EPSG:4326`).
 
-![Data & Export, Drilling & Lithology, and Export Technical Report in English](images/en/06_dados_sondagem_export.png)
+![Map page displaying IMW/CIM sheet polygon, per-source markers, and GIS exports in English](images/en/05_mapa_espacial.png)
 
-### Data & Export Tab
-1. Expand **Data Extraction & Exploration** to inspect every table extracted from indexed documents or session responses.
-2. Toggle between **Typed data (numeric)** (for range filtering and statistics) and **Original data (raw)**.
-3. Apply **Text search by column**, **Filter by numeric range**, and open **Quick Statistical Summary** (count, mean, std, quartiles, nulls, unique counts).
-4. **Choosing the right CSV/Excel export:**
-   - **Download CSV (QGIS):** `UTF-8` with BOM, comma delimiter (`,`), and dot decimal (`.`). Designed for direct import into QGIS as a Delimited Text Layer without regional locale adjustments.
-   - **Download CSV:** `UTF-8` with BOM, semicolon delimiter (`;`), and comma decimal (`,`), tailored for double-click opening in PT-BR/European Excel locales.
-   - **Download Excel:** generates a styled `.xlsx` workbook via `openpyxl` with source metadata.
-
-> **Formula-Injection Protection (`services/exportacao_segura.py`):** all CSV, XLSX, and GeoJSON exports automatically neutralize cells starting with `=`, `+`, `-`, `@`, tab, CR, or LF (while preserving valid negative numbers).
-
-### Drilling & Lithology Tab
-1. Paste delimited (CSV/TSV) **From–To** interval logs (or use the built-in sample) and click **Analyze grid**.
-2. The drilling engine (`services/sondagem.py`) normalizes `m`/`cm` units, computes thickness, and flags **Valid intervals**, **Invalid rows**, **Overlaps**, and **Gaps** per hole.
-3. Filter by **Hole**, **Lithology**, **Status**, and **Text search**, then export via **Download sanitized CSV** or **Download sanitized XLSX**.
-
-### Technical Report Generation (`.docx` & `.md`)
-Below each answer in *Technical Synthesis*, expand **Export Technical Report** to download:
-- **Download Technical Report (.docx):** complete Word document featuring institutional header, scope, technical analysis, spatial synthesis, and **ABNT NBR 6023** references.
-- **Download Report (.md):** clean Markdown version ready for version control or publication.
+- **Accepted formats:** decimal degrees (`-3.1190, -60.0217` with automatic axis-swap detection), DMS (`03°07'08"S 60°01'18"W`), and IMW/CIM sheet codes from `1:1,000,000` down to `1:25,000` (`SA.20`, `SA.20-Z-D`, `SA.20-Z-D-III`).
+- **CIM tools and offline package:** resolves the full sheet hierarchy, centroid, and geographic bounds, and lets you store/query offline spatial packages per CIM sheet in local SQLite.
+- **Sanitized GIS export:** toggle layers on the dark `pydeck` map, inspect the tabular preview, and export directly to **CSV (QGIS)**, **XLSX**, or **GeoJSON (QGIS)**.
 
 ---
 
-## 8. Conversation History & Offline Mode (`LOCAL_ONLY`)
+## 7. Tables, Visual Reading (`qwen3-vl:4b`), From–To Boreholes, and Technical Reports (`/dados`)
 
-### SQLite Session Management
-- **Conversation History** (the first expander in the sidebar) lists all sessions persisted in `data/nexusgeoia.db`, along with workflow tags and detected CIM sheets.
-- **Inline renaming:** click the pencil icon (`Edit`) next to any saved session to rename it directly in the sidebar and click **Save** (or **Cancel**).
-- **Single or bulk deletion:** use the trash icon for cascade deletion of a single session, or **Delete All History** with confirmation to wipe all saved chats.
+The **Data** page is organized into two specialized sub-tabs: **Tables & Export** and **Drilling & Lithology**.
 
-### 100% Offline Operation (`LOCAL_ONLY`)
-To work in the field, on air-gapped networks, or with strictly confidential records:
-1. Open **Data Sources** in the sidebar and turn off all external connectors, keeping only **Local Document Base (PDF/MD/TXT)** enabled.
-2. The sidebar status switches to **Offline (Local RAG)** and the router operates in `LOCAL_ONLY` mode using solely your local documents and local Ollama model.
-3. When offline even with external toggles active, spatial lookups continue using any **Offline Cache by CIM Sheet** previously stored in SQLite.
+![Data page with Tables & Export, multimodal Visual Reading, and From-To Borehole logging in English](images/en/06_dados_sondagem_export.png)
+
+### Tables & Export Sub-tab and Visual Reading (`qwen3-vl:4b`)
+1. **Tabular extraction & statistics:** inspect tables extracted from local PDFs/Markdown and session answers, toggle between typed numeric and raw views, filter by column text or numeric range, review summary statistics, and download as **CSV (QGIS)** (`,` and `.`), **Excel CSV** (`;` and `,`), or **XLSX**.
+2. **Visual Figure & Table Reading (`qwen3-vl:4b`):** trigger on-demand multimodal extraction on pages containing complex scanned tables or geological figures. Page triage is automatic: large images, relevant vector drawings, and shape clusters are analyzed; plain text, thin lines, and decorative noise are skipped. Results are cached by SHA-256 in `data/cache_visao/` and cross-checked against OCR text: whenever lexical overlap is `< 0.5`, columns are misaligned, or confidence is low, the item is marked with the **`revisar`** (review) badge and explicit reasons (disableable via `NEXUSGEO_VISAO=0`).
+
+### Drilling & Lithology Sub-tab (`services/sondagem.py`)
+1. Paste delimited CSV/TSV **From–To** borehole intervals (in meters or centimeters) and click **Analyze grid**.
+2. The deterministic engine normalizes units (`cm -> m`), computes exact thicknesses (`DERIVED`), flags **Valid intervals**, **Invalid rows**, **Overlaps**, and **Gaps** per borehole, and exports **Sanitized CSV** and **Sanitized XLSX** files (protected against formula injection by `services/exportacao_segura.py`).
+
+### Technical Report Generation (`.docx` and `.md`)
+Below any assistant response on the **Query** page, expand **Export Technical Report** to download an institutional Word report (`.docx`, formatted with **ABNT NBR 6023** references) or a structured Markdown report (`.md`) carrying a cryptographic lineage hash.
+
+---
+
+## 8. Transactional SQLite History and 100% Air-Gapped Operation (`LOCAL_ONLY`)
+
+- **Session management:** inside the sidebar **Conversation History** block, switch across SQLite WAL sessions, rename titles inline, or delete individual sessions / clear all history with explicit confirmation.
+- **100% Offline Operation (`LOCAL_ONLY`):** open the **Adjust** popover in the **Query** footer and turn off external connectors while keeping **Local Document Base** enabled. The workstation operates completely air-gapped using your indexed local documents (`bge-m3` + RapidOCR), local vision (`qwen3-vl:4b`), local Ollama SLM, borehole validation tools, and pre-cached SQLite CIM spatial packages.

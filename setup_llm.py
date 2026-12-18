@@ -23,9 +23,11 @@ fluxo único da release v1.0.0: o único modelo oficial é
       GitHub Releases para ``models\\`` e o registra no Ollama;
    d. em falha de rede/download, aplica o fallback técnico único
       ``ollama pull qwen3:4b``.
-3. Grava ``modelo_ollama``, ``modelo_padrao`` e
-   ``modelos_instalados`` no ``config_local.json`` do diretório de
-   dados do aplicativo.
+3. Grava ``modelo_ollama`` e ``modelos_instalados`` no
+   ``config_local.json`` do diretório de dados do aplicativo. O campo
+   ``modelo_padrao`` é escolha explícita do usuário: quando já existe,
+   é preservado; quando ainda não existe, grava a base ``qwen3:4b``.
+   O setup não transforma o fine-tuned em padrão.
 
 Não existe catálogo de múltiplos modelos, detecção de RAM nem
 checkboxes de seleção. A dependência de interface é apenas o
@@ -1770,11 +1772,14 @@ def modelos_ja_instalados(caminho=None):
 
 
 def persistir_modelo(modelo=NOME_MODELO_LOCAL, caminho=None, sha256_gguf=None):
-    """Grava o modelo único da v1.0.0 no ``config_local.json``.
+    """Registra um modelo instalado e garante a base como padrão inicial.
 
-    Escreve ``modelo_ollama``, ``modelo_padrao`` e
-    ``modelos_instalados``. A lista acumula o que já estava gravado,
-    sempre com o modelo configurado nesta execução na primeira posição.
+    Escreve ``modelo_ollama`` e ``modelos_instalados``; a lista acumula
+    o que já estava gravado, sempre com o modelo desta execução na
+    primeira posição. Se ``modelo_padrao`` já existir, permanece: é a
+    escolha explícita do usuário. Se não existir, grava a base
+    ``qwen3:4b`` (``config.MODELO_FALLBACK``); registrar o fine-tuned
+    não o torna padrão.
     """
 
     modelo = str(modelo or "").strip()
@@ -1793,13 +1798,15 @@ def persistir_modelo(modelo=NOME_MODELO_LOCAL, caminho=None, sha256_gguf=None):
     )
 
     acumulados = config.normalizar_lista_modelos([modelo] + anteriores)
+    padrao_existente = str(dados.get("modelo_padrao") or "").strip()
+    modelo_padrao = padrao_existente or config.MODELO_FALLBACK
 
     dados.update(
         {
             "versao_config": config.VERSAO_CONFIG_LOCAL,
             "modelo_ollama": modelo,
             "modelos_instalados": acumulados,
-            "modelo_padrao": modelo,
+            "modelo_padrao": modelo_padrao,
             **({"sha256_gguf": sha256_gguf} if sha256_gguf else {}),
             "atualizado_em": datetime.now(timezone.utc)
             .replace(microsecond=0)

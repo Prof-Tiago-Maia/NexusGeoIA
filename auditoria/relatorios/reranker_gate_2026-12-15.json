@@ -1,0 +1,70 @@
+{
+  "gerado_em": "2026-12-15T15:39:49Z",
+  "modelo": "build\\spike_reranker\\georeranker_onnx_standalone\\model.onnx",
+  "modelo_sha256": "02524b93515c3e5473dda5ef3d206b2e49b187dca8e4487e36cb0ca4f9975082",
+  "tokenizador": "build\\spike_reranker\\georeranker_onnx_standalone\\tokenizer.json",
+  "top_n": 10,
+  "semantica_bge_m3": true,
+  "georag_limite": 50,
+  "georag_semente": 42,
+  "georag_qa": {
+    "dataset": "georag_qa",
+    "casos": 50,
+    "passagens_corpus": 625,
+    "semantica_bge_m3": true,
+    "rrf_base": {
+      "recall5": 0.99,
+      "recall10": 1.0,
+      "mrr10": 0.98,
+      "ndcg10": 0.9803
+    },
+    "rrf_mais_reranker": {
+      "recall5": 1.0,
+      "recall10": 1.0,
+      "mrr10": 1.0,
+      "ndcg10": 1.0
+    },
+    "delta": {
+      "recall5": 0.01,
+      "recall10": 0.0,
+      "mrr10": 0.02,
+      "ndcg10": 0.0197
+    },
+    "falhas_reranker": 0,
+    "tempo_reranker_ms_medio": 4346.44
+  },
+  "interno_pt_en": {
+    "dataset": "interno_pt_en",
+    "casos": 12,
+    "passagens_corpus": 362,
+    "semantica_bge_m3": true,
+    "rrf_base": {
+      "recall5": 0.8056,
+      "recall10": 0.8472,
+      "mrr10": 0.75,
+      "ndcg10": 0.7204
+    },
+    "rrf_mais_reranker": {
+      "recall5": 0.8472,
+      "recall10": 0.8472,
+      "mrr10": 0.7917,
+      "ndcg10": 0.7677
+    },
+    "delta": {
+      "recall5": 0.0416,
+      "recall10": 0.0,
+      "mrr10": 0.0417,
+      "ndcg10": 0.0473
+    },
+    "falhas_reranker": 0,
+    "tempo_reranker_ms_medio": 2278.48
+  },
+  "veredito": {
+    "aprovado": true,
+    "ganho_minimo_atingido": true,
+    "regressao_excedida": false,
+    "falhas_reranker": 0,
+    "motivos": [],
+    "criterio": "delta ndcg10 ou recall5 >= 0.03 em ao menos um alvo; nenhum delta ndcg10/recall5 < -0.01; sem falhas"
+  }
+}

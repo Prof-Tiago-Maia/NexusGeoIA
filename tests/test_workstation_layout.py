@@ -232,6 +232,29 @@ class TestProporcaoEpistemica(unittest.TestCase):
         self.assertEqual(evidencias[1]["evidence_id"], "ev_amostras")
         self.assertEqual(evidencias[1]["aderencia"], 100.0)
 
+    def test_coletar_evidencias_aceita_classificacao_derived(self):
+        dados = {
+            "veredito": "PASS",
+            "afirmacoes": [
+                {
+                    "texto": "Intervalo 34-58 m.",
+                    "classificacao": "OBSERVED",
+                    "evidence_id": "E-DOC-01",
+                },
+                {
+                    "texto": "Espessura de 24 m.",
+                    "classificacao": "DERIVED",
+                    "evidence_id": "E-DOC-01",
+                },
+            ],
+        }
+        evidencias = workstation_layout.coletar_evidencias([dados])
+        self.assertEqual(len(evidencias), 1)
+        self.assertEqual(evidencias[0]["evidence_id"], "E-DOC-01")
+        self.assertEqual(evidencias[0]["observed"], 1)
+        self.assertEqual(evidencias[0]["derived"], 1)
+        self.assertEqual(evidencias[0]["citacoes"], 2)
+
 
 class TestFontesAtivas(unittest.TestCase):
     """Contagem usada no cartão de indicadores."""

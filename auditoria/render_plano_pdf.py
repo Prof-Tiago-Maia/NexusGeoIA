@@ -296,7 +296,7 @@ def converter(markdown):
     capa = (
         '<div class="capa">'
         "<h1>" + _html.escape(capa_titulo) + "</h1>"
-        '<p class="sub">NexusGeo IA v1.0.0 - planejamento de fases F0 a F11 e MVP D0-D4</p>'
+        '<p class="sub">NexusGeo IA v1.0.1 - plano em modo solo (uma pessoa, tempo livre)</p>'
         "<table>" + meta_html + "</table>"
         "</div>"
     )
@@ -306,7 +306,7 @@ def converter(markdown):
 def montar_html(capa, corpo):
     return (
         '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8">'
-        "<title>NexusGeo IA - Plano de acao atualizado</title>"
+        "<title>NexusGeo IA - Plano em modo solo</title>"
         "<style>" + CSS + "</style></head><body>" + capa + corpo + "</body></html>"
     )
 
@@ -346,7 +346,7 @@ def numerar_paginas(origem, destino):
 
     documento = fitz.open(origem)
     total = documento.page_count
-    rodape = "NexusGeo IA — Plano de ação atualizado — 2026-12-13"
+    rodape = "NexusGeo IA v1.0.1 — Plano em modo solo — 2026-12-18"
 
     for numero, pagina in enumerate(documento, start=1):
         largura, altura = pagina.rect.width, pagina.rect.height

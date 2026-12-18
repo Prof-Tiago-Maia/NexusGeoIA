@@ -1,5 +1,15 @@
 # NexusGeo IA v1.0.0 — Release Notes
 
+> [!NOTE]
+> **Documento histórico (superado pela v1.0.1).** Os números e o escopo abaixo
+> descrevem exclusivamente a release `v1.0.0`. Na `v1.0.1`, o manifesto do
+> PyInstaller cobre **52 módulos internos** (não 37; ver `packaging/coleta_interna.py`), a distribuição inclui também
+> o instalador Inno Setup (`NexusGeoIA_v1.0.1_Setup.exe`), os requisitos de
+> memória documentados passaram a **16 GB mínimos / 32 GB recomendados** e o
+> `num_predict` da síntese é **4096** (o valor 2048 no exemplo de Modelfile
+> abaixo é histórico). Consulte o [README](../README.md), o [CHANGELOG](../CHANGELOG.md)
+> e o [Manual do Usuário](MANUAL_USUARIO.md) para o estado atual.
+
 > **Data:** 24 de novembro de 2026 · **Status:** release estável
 > **Repositório:** [github.com/Prof-Tiago-Maia/NexusGeoIA](https://github.com/Prof-Tiago-Maia/NexusGeoIA)
 

@@ -1,0 +1,12 @@
+{"id":"pt-01","idioma":"pt","consulta":"Como exportar o Parecer Técnico em Word e Markdown?","documentos":["docs/MANUAL_USUARIO.md"],"trecho_contem":["Exportar Parecer Técnico"]}
+{"id":"pt-02","idioma":"pt","consulta":"Qual é o orçamento máximo de tokens do catálogo de evidências?","documentos":["docs/METODOLOGIA.md"],"trecho_contem":["8.000 tokens"]}
+{"id":"pt-03","idioma":"pt","consulta":"Quais são os estados epistêmicos do contrato de governança?","documentos":["docs/METODOLOGIA.md"],"trecho_contem":["OBSERVED"]}
+{"id":"pt-04","idioma":"pt","consulta":"O que a guarda DB_INTOCADO verifica?","documentos":["docs/METODOLOGIA.md"],"trecho_contem":["DB_INTOCADO=True"]}
+{"id":"pt-05","idioma":"pt","consulta":"Qual licença é usada pelo código-fonte do projeto?","documentos":["README.md"],"trecho_contem":["licença **MIT**"]}
+{"id":"pt-06","idioma":"pt","consulta":"Como funciona a conversão de unidades na validação de sondagem?","documentos":["docs/METODOLOGIA.md"],"trecho_contem":["cm -> m"]}
+{"id":"en-01","idioma":"en","consulta":"How do I export a Technical Report to Word or Markdown?","documentos":["docs/USER_GUIDE.md"],"trecho_contem":["Export Technical Report"]}
+{"id":"en-02","idioma":"en","consulta":"What is the maximum token budget for the evidence catalog?","documentos":["docs/METHODOLOGY.md"],"trecho_contem":["8,000 tokens"]}
+{"id":"en-03","idioma":"en","consulta":"Which epistemic states are defined by the governance contract?","documentos":["docs/METHODOLOGY.md"],"trecho_contem":["OBSERVED"]}
+{"id":"en-04","idioma":"en","consulta":"How do I switch the interface language?","documentos":["docs/USER_GUIDE.md"],"trecho_contem":["switches the entire UI"]}
+{"id":"en-05","idioma":"en","consulta":"Which license applies to the source code?","documentos":["README.en.md"],"trecho_contem":["distributed under the **MIT** license"]}
+{"id":"en-06","idioma":"en","consulta":"What does the borehole validator normalize?","documentos":["docs/USER_GUIDE.md"],"trecho_contem":["normalizes units"]}

@@ -1127,7 +1127,7 @@ TEXTOS_I18N = {
             "Abre o manual oficial ilustrado do NexusGeo IA "
             "(funciona 100% offline)."
         ),
-        "modal_guia_titulo": "Guia & Tutorial — NexusGeo IA v1.0.0",
+        "modal_guia_titulo": f"Guia & Tutorial — {APP_DISPLAY_NAME}",
         "modal_guia_baixar_md": "Baixar Manual Completo (.md)",
         "modal_guia_indisponivel": (
             "Manual do usuário não encontrado neste pacote ({caminho})."
@@ -1350,6 +1350,7 @@ TEXTOS_I18N = {
             "OBSERVED/DERIVED/INFERRED e marcadores [E-...] clicáveis com a fonte."
         ),
         "f6_o_que_investigar": "O que você quer investigar?",
+        "f6_fontes_ativas_contagem": "{n} fontes ativas",
         "f6_evidencia_gaveta": "Evidência",
         "f6_nova_conversa": "Nova conversa",
         "f6_acervo_titulo": "Acervo ({n})",
@@ -2861,7 +2862,7 @@ TEXTOS_I18N = {
             "Opens the official illustrated NexusGeo IA user guide "
             "(works 100% offline)."
         ),
-        "modal_guia_titulo": "Guide & Tutorial — NexusGeo IA v1.0.0",
+        "modal_guia_titulo": f"Guide & Tutorial — {APP_DISPLAY_NAME}",
         "modal_guia_baixar_md": "Download Full Guide (.md)",
         "modal_guia_indisponivel": (
             "User guide not found in this package ({caminho})."
@@ -3083,6 +3084,7 @@ TEXTOS_I18N = {
             "with the source."
         ),
         "f6_o_que_investigar": "What do you want to investigate?",
+        "f6_fontes_ativas_contagem": "{n} active sources",
         "f6_evidencia_gaveta": "Evidence",
         "f6_nova_conversa": "New conversation",
         "f6_acervo_titulo": "Library ({n})",

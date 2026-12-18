@@ -1,0 +1,23 @@
+{
+  "gerado_em": "2026-12-15T15:22:11Z",
+  "prompt": {
+    "prompt_fontes_vazias_chars": 7432,
+    "prompt_com_fontes_reais_chars": 8039,
+    "prompt_fontes_vazias_aprox_tokens": 1858,
+    "prompt_com_fontes_reais_aprox_tokens": 2010
+  },
+  "orcamento_saida": {
+    "factual_curta_sem_dados": 1536,
+    "factual_com_dados": 4096,
+    "pergunta_ampla": 4096
+  },
+  "cache_ollama": {
+    "ok": true,
+    "erro": false,
+    "tempo_frio_ms": 18263.81,
+    "tempo_cache_ms": 0.08,
+    "ganho_percentual": 100.0,
+    "tamanho_resposta": 3966,
+    "resposta_preview": "Okay, the user is asking \"o que é um aquífero?\" which means \"what is an aquifer?\" in Portuguese. I need to answer in one sentence.\n\nFirst, I should recall what "
+  }
+}

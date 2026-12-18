@@ -185,5 +185,84 @@ class TestSobreposicao(unittest.TestCase):
         self.assertIsNone(vision_service.sobreposicao_ocr("ouro", ""))
 
 
+class TestTriagemPaginas(unittest.TestCase):
+    def setUp(self):
+        try:
+            import fitz
+        except ImportError:
+            self.skipTest("PyMuPDF indisponível")
+
+        self.fitz = fitz
+
+    def _documento(self):
+        return self.fitz.open()
+
+    def test_pagina_so_com_texto_e_ignorada(self):
+        documento = self._documento()
+        pagina = documento.new_page()
+        pagina.insert_text((60, 80), "Apenas texto corrido do laudo.", fontsize=12)
+        numeros = vision_service._paginas_com_imagem(documento, 3)
+        documento.close()
+        self.assertEqual(numeros, [])
+
+    def test_desenho_decorativo_pequeno_e_ignorado(self):
+        documento = self._documento()
+        pagina = documento.new_page()
+        pagina.insert_text((60, 80), "Texto com linha decorativa.", fontsize=12)
+        pagina.draw_rect(self.fitz.Rect(60, 100, 90, 104), color=(0, 0, 0))
+        numeros = vision_service._paginas_com_imagem(documento, 3)
+        documento.close()
+        self.assertEqual(numeros, [])
+
+    def test_agrupamento_de_barras_preenchidas_e_figura(self):
+        documento = self._documento()
+        pagina = documento.new_page()
+        for indice in range(8):
+            x0 = 60 + indice * 45
+            pagina.draw_rect(
+                self.fitz.Rect(x0, 100, x0 + 16, 260),
+                color=(0, 0, 0),
+                fill=(0.2, 0.4, 0.8),
+            )
+        numeros = vision_service._paginas_com_imagem(documento, 3)
+        documento.close()
+        self.assertEqual(numeros, [0])
+
+    def test_analise_pula_pagina_sem_figura_e_respeita_limite(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            raiz = pathlib.Path(tmp)
+            arquivo = raiz / "misto.pdf"
+            documento = self._documento()
+            p0 = documento.new_page()
+            p0.insert_text((60, 80), "Capa somente com texto.", fontsize=12)
+            p1 = documento.new_page()
+            p1.insert_text((60, 80), "Tabela 1 - Teores", fontsize=12)
+            p1.draw_rect(self.fitz.Rect(60, 100, 400, 160), color=(0, 0, 0))
+            p2 = documento.new_page()
+            p2.insert_text((60, 80), "Anexo somente com texto.", fontsize=12)
+            p3 = documento.new_page()
+            p3.draw_rect(self.fitz.Rect(60, 100, 400, 160), color=(0, 0, 0))
+            documento.save(arquivo)
+            documento.close()
+
+            patch_cache = patch.object(vision_service, "_CACHE", raiz / "cache")
+            patch_cache.start()
+            self.addCleanup(patch_cache.stop)
+            chamadas = []
+
+            def fake_chat(*_args, **_kwargs):
+                chamadas.append(1)
+                return _resposta([TABELA_OK], texto="Tabela 1 Teores"), ""
+
+            with patch.object(vision_service, "_chat", side_effect=fake_chat):
+                resultado = vision_service.analisar_documento(
+                    arquivo, max_paginas=1, forcar=True
+                )
+
+            self.assertTrue(resultado["ok"])
+            self.assertEqual(len(chamadas), 1)
+            self.assertEqual(resultado["paginas"][0]["pagina"], 2)
+
+
 if __name__ == "__main__":
     unittest.main()

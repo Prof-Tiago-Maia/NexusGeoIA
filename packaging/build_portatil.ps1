@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Compila o NexusGeo IA com PyInstaller e monta o pacote portatil (.zip).
 
@@ -12,7 +12,7 @@
        (tests/test_packaging_offline.py) antes de compilar: se um teste
        quebrar, nenhum artefato e gerado;
     3. limpa os temporarios de builds anteriores (build\pyinstaller,
-       dist\NexusGeoIA, a montagem dist\NexusGeoIA_v1.0.0_Portatil e o
+       dist\NexusGeoIA, a montagem dist\NexusGeoIA_v1.0.1_Portatil e o
        antigo dist\NexusGeoIA.exe do modo arquivo unico), preservando o
        .zip e o instalador ja gerados - exceto com -Limpar, que força um
        build do zero;
@@ -29,14 +29,14 @@
     5.1 executa o self-test OBRIGATORIO do .exe compilado
        (NexusGeoIA.exe --self-test via packaging\smoke_exe.py) e
        interrompe o build se qualquer verificacao falhar;
-    6. monta dist\NexusGeoIA_v1.0.0_Portatil com todo o conteudo de
+    6. monta dist\NexusGeoIA_v1.0.1_Portatil com todo o conteudo de
        dist\NexusGeoIA\ (NexusGeoIA.exe e _internal\) ao lado de
        iniciar.bat, setup_llm.py, prompts\, .streamlit\, ui\,
        finetuning\, README.md, PROTOCOLO_PESQUISA.md e LEIA-ME.txt
        (bilingue PT-BR/EN), sem .dsh, .venv, .git, .ruff_cache,
        .pytest_cache, __pycache__, tests, estrutura.txt, .env ou
        segredos;
-    7. compacta em dist\NexusGeoIA_v1.0.0_Portatil.zip com tar.exe -a -c
+    7. compacta em dist\NexusGeoIA_v1.0.1_Portatil.zip com tar.exe -a -c
        -f (fallback: Compress-Archive), confere a assinatura PK, a pasta
        raiz e a ausencia de itens proibidos dentro do .zip, e informa o
        tamanho final em MB.
@@ -405,7 +405,7 @@ Baixe o arquivo para models\ na raiz do projeto ou rode o build sem
 #
 # ``tar -a`` infere o formato pela extensao do arquivo (``.zip``) e
 # ``-C`` muda a raiz para os caminhos sairem relativos: o .zip extrai
-# uma pasta ``NexusGeoIA_v1.0.0_Portatil\`` em vez de despejar tudo na
+# uma pasta ``NexusGeoIA_v1.0.1_Portatil\`` em vez de despejar tudo na
 # pasta atual. Devolve o nome do motor usado.
 function Invoke-CompactacaoZip {
     param([string]$Origem, [string]$Destino)

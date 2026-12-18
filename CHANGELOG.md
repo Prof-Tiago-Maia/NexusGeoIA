@@ -5,20 +5,53 @@ Todas as mudanças notáveis deste projeto são documentadas neste arquivo.
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/)
 e o projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
-## [Não lançado]
+## [Não lançado] - 2026-12-15
 
 ### Added
-- **Documentação Científica Bilíngue (`CITATION.cff`, `docs/METODOLOGIA.md`, `docs/METHODOLOGY.md`, `docs/REFERENCES.md`)** — metadados de citação acadêmica e documentação metodológica/bibliográfica alinhada ao padrão RSE.
-- **Documentação Oficial Bilíngue Ilustrada (`docs/`)** — criação de `docs/MANUAL_USUARIO.md` (PT-BR) e `docs/USER_GUIDE.md` (EN) com capturas de tela reais da workstation em ambos os idiomas (`docs/images/pt-br/*.png` e `docs/images/en/*.png`).
-- **Acesso Rápido Offline ao Tutorial na Interface** — novo botão `:material/menu_book: Guia & Tutorial` / `Guide & Tutorial` na barra lateral, abrindo modal `@st.dialog(..., width="large")` com incorporação automática de imagens em Base64 (100 % offline) e botão de download `.md`.
-- **Empacotamento de `docs/`** — inclusão da pasta `docs/` (manuais e capturas) em `packaging/assistente.spec`, `packaging/build_portatil.ps1` e `launcher_desktop.py` (`DIRETORIOS_RUNTIME_SELFTEST`).
+- **Benchmark offline GeoRAG-QA (HF-1):** harness isolado em `auditoria/benchmarks/` (conversão, split determinístico, métricas de citações/F1/veredito), baseline local, gerador de predições e relatório da Trilha A com 20 itens do teste usando `qwen3:4b` (citações válidas 1,0; F1 lexical médio 0,1519; HOLD/NLI não avaliados por ausência de contrato de governança nas predições). Dataset externo CC-BY-NC-4.0 mantido em diretório ignorado.
+- **Registro de decisões Hugging Face (HF-0):** `auditoria/DECISOES_HUGGINGFACE.md` com licenças, commits, tamanhos e hashes de GeoRAG-QA, GeoGPT-QA/CoT-QA, GeoReranker, GOT-OCR2_0, SwinV2, DeiT e MineralImage5K-98.
+- **Reranker ONNX opcional (HF-2):** `services/reranker_service.py` com verificação SHA-256, fallback ao RRF, flag desligada por padrão e integração opcional no RAG; scripts de exportação/medição e relatórios de spike e portão de qualidade. Qualidade aprovada no conjunto interno PT/EN (nDCG@10 +0,0473; Recall@5 +0,0416), mas custo em passagens longas acima da meta (latência média 4.346 ms no GeoRAG-QA e 2.278 ms no interno); flag continua desligada.
+- **Otimizações de geração (Etapa 5):** `services/generation_optim.py` com cache de síntese em memória (LRU/TTL), orçamento adaptativo de `num_predict` para respostas factuais curtas, compactação de prompt para fontes sem registros e suporte a `NEXUSGEO_MODELO_TRIAGEM`.
+- **Triagem automática de páginas (F7):** `services/vision_service.py` ignora páginas só de texto e ruído decorativo, mantendo imagens grandes, desenhos vetoriais relevantes e agrupamentos de formas.
+- **Verificador de documentação:** `packaging/verificar_documentacao.py` e etapa correspondente no CI para links internos, paridade PT-BR/EN, versão e higiene.
+- **Documentação e governança:** tradução completa do `PROTOCOLO_PESQUISA.en.md` alinhada ao PT-BR, seção EN de `SECURITY.md` completada, `CONTRIBUTING.md` com o verificador de documentação e `docs/RELEASE_v1.0.0.md` marcado como histórico/superado.
+
+### Changed
+- Contagem de testes da documentação reconciliada com a suíte atual (1041 selecionados / 1045 coletados; 4 `e2e` desselecionados).
+- READMEs PT/EN, manuais, metodologias, AGENTS e plano de ação atualizados com os módulos e resultados de 2026-12-15.
 
 ### Fixed
-- **Auditoria de Governança e Fail-Closed** — timeout configurável (`NEXUSGEO_GOVERNANCA_TIMEOUT_S`, padrão `45s`), limites explícitos (`NEXUSGEO_GOVERNANCA_MAX_EVIDENCIAS`, `NEXUSGEO_GOVERNANCA_MAX_CARACTERES`) com sinalização `parcial=True` (`HOLD`), preservação de veredito `FAIL` existente e remoção de acoplamento por string de erro.
-- **Persistência SQLite e VACUUM Assíncrono** — remoção do `VACUUM` síncrono em `excluir_sessao`/`excluir_todas_sessoes`, introdução de `compactar_banco()` e `NEXUSGEO_COMPACTAR_AUTO` (padrão `0`).
-- **OCR A0/A1 e Cache RAG** — suporte a pranchas até `5000 pt` com DPI dinâmico (`120`–`200 DPI`) e cache LRU thread-safe no índice RAG (`MAXIMO_CACHE_INDICE = 3`).
-- **GGUF, PDF e i18n** — cache de SHA-256 do GGUF, validação de `%PDF-` nos primeiros `1024` bytes, parse defensivo de `NEXUSGEO_DOCS_COTA_BYTES` e remoção de chaves duplicadas em `utils/i18n.py`.
-- **Botão de Expandir Sidebar (`[data-testid="stExpandSidebarButton"]`)** — corrigido o CSS global de `app.py` para manter `[data-testid="stToolbar"]` transparente e não bloqueante (`pointer-events: none`), ocultando apenas botões de deploy/menu/status e preservando `[data-testid="stExpandSidebarButton"]` visível e clicável quando a barra lateral é recolhida.
+- **Modelo padrão do setup (2026-12-18):** `setup_llm.persistir_modelo` preserva o `modelo_padrao` existente e grava `qwen3:4b` quando o campo ainda não existe; `config.modelo_padrao_do_config` aplica a prioridade dos modelos instalados antes de `modelo_ollama`. Coberto por testes de regressão e auditado pela API do agente e pelo navegador.
+- Removido resíduo legado `database/` com `__pycache__`.
+- Corrigidos links, versão do changelog e exemplos de `num_predict` na documentação.
+
+## [1.0.1] - 2026-12-14
+
+Release de consolidação científica, governança epistêmica determinística,
+verificação factual/NLI, dossiê de área multi-fonte, navegação multipágina e
+leitura visual local de figuras e tabelas.
+
+### Added
+- **Contrato Epistêmico Determinístico por Marcadores e Estado `DERIVED` (F2)** — citações ancoradas em marcadores `[E-...]` vinculados ao catálogo de evidências (`core/evidence_catalog.py`, teto de `8.000` tokens com rodízio por fonte), adição do estado epistêmico `DERIVED` ao lado de `OBSERVED` e `INFERRED` (`core/governance.py`) e migração retrocompatível `v1 -> v2` em `services/history_db.py`.
+- **Pipeline Desacoplado da Interface (F3)** — novo módulo `core/pipeline.py` com registro `FONTES` (11 conectores) e execução assíncrona em paralelo com prazo global e telemetria por fonte (`_telemetria_fontes`), sem dependência de `streamlit` ou `st.session_state`.
+- **Verificação Factual, Implicação Semântica (NLI) e Busca Híbrida RRF (F4)** — verificador determinístico de números, unidades, marcadores e topônimos (`core/content_verifier.py`, forçando `HOLD` por `divergencia_factual`), verificador de implicação semântica no LLM local (`core/nli_verifier.py`, forçando `HOLD` por `contradicao_semantica`) e índice RAG híbrido por *Reciprocal Rank Fusion* (RRF) combinando busca lexical, bigramas e embeddings `bge-m3` (`services/rag_service.py`).
+- **Litoestratigrafia Oficial SGB via WFS 2.0 (F5)** — conector cartográfico `services/mapa_geologico_service.py` sobre `geoserver/ows` do SGB/CPRM com validação CRS, regras de escala, cache versionado, ocorrências minerais (`geosgb:ocorrencias_recursos_minerais`) e renderização de polígonos geológicos em `pydeck`.
+- **Dossiê de Área Multi-Fonte (MVP D0–D4)** — orquestração de 10 etapas reais com recorte espacial por raio (`core/dossie_service.py`, `ui/pages/dossie.py`), integrando unidades geológicas, GeoSGB, ANM/SIGMINE, ANA, SIAGAS, RIGeo e documentos locais, com degradação explícita de lacunas e exportação em `.md`, `.geojson` e `.jsonl`.
+- **Dashboard Multipágina e Rodapé Unificado (F6)** — navegação superior via `st.navigation` em `app_pages/` (`Consulta`, `Dossiê`, `Mapa` e `Dados`, orquestrada por `ui/pages/shell.py`), tipografia `Inter.woff2` embutida (`ui/fontes.py`), tema centralizado (`ui/tema.py`), modal de onboarding (`ui/onboarding.py`) e rodapé traduzido PT-BR/EN com presets, seletor de fontes, modo de análise e fluxo de trabalho.
+- **Leitura Visual de Figuras e Tabelas com `qwen3-vl:4b` (F7)** — extração multimodal sob demanda por página em `services/vision_service.py` e `ui/visao_documentos.py` (página `Dados`), cache persistente por SHA-256 em `data/cache_visao/`, validação cruzada com OCR (`overlap < 0,5` marca `revisar`) e chave `NEXUSGEO_VISAO=0`.
+- **Documentação Científica RSE Bilíngue e Governança de Comunidade** — atualização completa para `v1.0.1` de `README.md`, `README.en.md`, `CITATION.cff`, `PROTOCOLO_PESQUISA.md`, `PROTOCOLO_PESQUISA.en.md`, `docs/METODOLOGIA.md`, `docs/METHODOLOGY.md`, `docs/REFERENCIAS.md`, `docs/REFERENCES.md`, manuais ilustrados (`docs/MANUAL_USUARIO.md` e `docs/USER_GUIDE.md`) com capturas reais da nova interface e adição de `CONTRIBUTING.md`, `SECURITY.md` e `CODE_OF_CONDUCT.md`.
+- **Acesso Rápido Offline ao Tutorial e Empacotamento de `docs/`** — botão `:material/menu_book: Guia & Tutorial` / `Guide & Tutorial` na barra lateral com imagens convertidas para Base64 offline e inclusão de `docs/` no manifesto de `packaging/assistente.spec`, `packaging/build_portatil.ps1` e `launcher_desktop.py`.
+
+### Changed
+- **Modelo Padrão Canônico Reconciliado (F1)** — após auditoria reproduzível do benchmark comportamental (`split=teste`, 50 casos, `seed=42`, template Jinja corrigido e `think=false`), `qwen3:4b` (`56,00%`) passa a ser o modelo padrão do sistema até a v3, mantendo `nexusgeo-qwen3-4b-v2-q4` (`52,00%`, `98,00%` de esquema JSON) instalado e selecionável; a alegação anterior de `62,00%` (+4 p.p.) foi retirada.
+- **Síntese Direta sem Consumo Oculto de Raciocínio** — `services/llm_service.py` envia `think=False` na síntese (`OLLAMA_NUM_PREDICT_PADRAO = 4096`, `OLLAMA_NUM_CTX = 32000`) e filtra tags `<think>`/`</think>` residuais no streaming.
+- **Remoção do Legado `database/` (F0)** — eliminação definitiva de `database/` e `database_service.py`, consolidando toda a persistência em `services/db_service.py` e `services/history_db.py`.
+
+### Fixed
+- **Auditoria de Governança e Fail-Closed** — timeout configurável (`NEXUSGEO_GOVERNANCA_TIMEOUT_S`, padrão `45s`), limites explícitos (`NEXUSGEO_GOVERNANCA_MAX_EVIDENCIAS`, `NEXUSGEO_GOVERNANCA_MAX_CARACTERES`) com sinalização `parcial=True` (`HOLD`) e preservação de veredito `FAIL` precedente.
+- **Persistência SQLite e VACUUM Assíncrono** — remoção do `VACUUM` síncrono nas exclusões de sessão, introdução de `compactar_banco()` e `NEXUSGEO_COMPACTAR_AUTO` (padrão `0`).
+- **OCR A0/A1 e Cache RAG Thread-Safe** — suporte a pranchas até `5000 pt` (`70 MP`) com DPI dinâmico (`120`–`200 DPI`) e cache LRU protegido por `threading.Lock`.
+- **Acessibilidade WCAG AA e Botão de Expandir Sidebar** — contraste corrigido em `1366×768` (auditoria axe) e preservação de `[data-testid="stExpandSidebarButton"]` clicável com `[data-testid="stToolbar"]` transparente.
 
 ## [1.0.0] - 2026-11-24
 
@@ -155,5 +188,6 @@ Release de consolidação que serviu de linha de base para a `v1.0.0`.
 ---
 
 [Não lançado]: https://github.com/Prof-Tiago-Maia/NexusGeoIA/compare/v1.0.0...HEAD
+[1.0.1]: https://github.com/Prof-Tiago-Maia/NexusGeoIA/releases/tag/v1.0.1
 [1.0.0]: https://github.com/Prof-Tiago-Maia/NexusGeoIA/releases/tag/v1.0.0
 [0.9.0]: https://github.com/Prof-Tiago-Maia/NexusGeoIA/releases/tag/v0.9.0

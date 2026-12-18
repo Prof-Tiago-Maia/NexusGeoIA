@@ -268,6 +268,7 @@ def coletar_evidencias(governancas=None):
                     "evidence_id": evidence_id,
                     "citacoes": 0,
                     "observed": 0,
+                    "derived": 0,
                     "inferred": 0,
                 },
             )
@@ -279,7 +280,7 @@ def coletar_evidencias(governancas=None):
             else:
                 chave = "inferred"
 
-            registro[chave] += 1
+            registro[chave] = registro.get(chave, 0) + 1
 
     evidencias = []
 

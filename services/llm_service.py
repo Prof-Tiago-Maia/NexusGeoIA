@@ -20,7 +20,6 @@ from config import (
     OLLAMA_MODEL,
     OLLAMA_NUM_CTX,
     OLLAMA_NUM_CTX_CURTO,
-    OLLAMA_NUM_PREDICT,
     OLLAMA_VERSAO_MINIMA,
     OLLAMA_VERSAO_MINIMA_VISAO,
 )
@@ -31,6 +30,13 @@ from services.progress_service import (
     CancelamentoSolicitado,
     relatar,
     verificar_cancelamento,
+)
+from services.generation_optim import (
+    _chave_cache_sintese,
+    _guardar_cache_sintese_se_valido,
+    _obter_cache_sintese,
+    cache_sintese_ativa,
+    orcamento_saida,
 )
 
 
@@ -680,6 +686,17 @@ def _chamar_classificacao(modelo, mensagens, opcoes):
         ) from erro
 
 
+def modelo_triagem(modelo=None):
+    """Modelo opcional para triagem de intenção (NEXUSGEO_MODELO_TRIAGEM)."""
+
+    configurado = str(os.getenv("NEXUSGEO_MODELO_TRIAGEM", "")).strip()
+
+    if configurado:
+        return configurado
+
+    return modelo or modelo_padrao_do_sistema(consultar_ollama=False)
+
+
 def classificar_intencao_fontes(
     pergunta,
     documentos,
@@ -707,7 +724,7 @@ def classificar_intencao_fontes(
 
     verificar_cancelamento(cancelamento, ETAPA_ROTEAMENTO)
 
-    modelo_escolhido = modelo or modelo_padrao_do_sistema(consultar_ollama=False)
+    modelo_escolhido = modelo_triagem(modelo)
 
     blocos = [
         "<documentos_locais>\n"
@@ -1439,6 +1456,10 @@ def gerar_resposta(
         "content": conteudo
     })
 
+    # Etapa 5 (§8): orçamento de saída adaptativo para respostas factuais
+    # curtas, mantendo 4096 para sínteses com evidências ou perguntas amplas.
+    num_predict = orcamento_saida(pergunta, dados)
+
     argumentos = {
         "model": modelo_escolhido,
         "messages": mensagens,
@@ -1451,13 +1472,28 @@ def gerar_resposta(
             "num_ctx": OLLAMA_NUM_CTX,
             # Orçamento amplo o bastante para o raciocínio interno
             # do Qwen3 não consumir o espaço da resposta final.
-            "num_predict": OLLAMA_NUM_PREDICT
+            "num_predict": num_predict
         },
         "keep_alive": OLLAMA_KEEP_ALIVE
     }
 
     verificar_cancelamento(cancelamento, ETAPA_LLM)
     relatar(progresso, ETAPA_LLM, None, "")
+
+    # Etapa 5 (§8): cache de síntese em memória (LRU/TTL). A chave cobre
+    # modelo, mensagens, opções e prompt; nada é gravado em disco.
+    chave_cache = _chave_cache_sintese(argumentos) if cache_sintese_ativa() else None
+
+    if chave_cache:
+        cacheado = _obter_cache_sintese(chave_cache)
+
+        if cacheado is not None:
+            if ao_token is not None:
+                try:
+                    ao_token(cacheado)
+                except Exception:  # noqa: BLE001, S110
+                    pass
+            return cacheado
 
     fluxo = None
     fechamento = None
@@ -1470,10 +1506,14 @@ def gerar_resposta(
         fluxo, em_stream = _abrir_fluxo_chat(argumentos, cancelamento)
 
         if not em_stream:
-            return _extrair_conteudo(fluxo)
+            resultado = _extrair_conteudo(fluxo)
+            _guardar_cache_sintese_se_valido(chave_cache, resultado)
+            return resultado
 
         if isinstance(fluxo, dict) or not hasattr(fluxo, "__iter__"):
-            return _extrair_conteudo(fluxo)
+            resultado = _extrair_conteudo(fluxo)
+            _guardar_cache_sintese_se_valido(chave_cache, resultado)
+            return resultado
 
         registrar = getattr(cancelamento, "registrar_fechamento", None)
 
@@ -1518,10 +1558,12 @@ def gerar_resposta(
 
         verificar_cancelamento(cancelamento, ETAPA_LLM)
 
-        return _texto_final(
+        resultado = _texto_final(
             "".join(partes_texto),
             "".join(partes_pensamento),
         )
+        _guardar_cache_sintese_se_valido(chave_cache, resultado)
+        return resultado
 
     except CancelamentoSolicitado:
         raise

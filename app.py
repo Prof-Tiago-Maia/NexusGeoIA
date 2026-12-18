@@ -1911,9 +1911,16 @@ def _renderizar_cartoes_exemplo():
             1 for _c, _cfg in CONECTORES_POR_CHAVE.items()
             if st.session_state.get(_c, _cfg["padrao"])
         )
-        _perfil_ini = st.session_state.get("perfil_analitico", rotulo_perfil(PERFIL_PADRAO))
+        _perfil_chave = st.session_state.get("perfil_analitico") or PERFIL_PADRAO
+        _perfil_ini = (
+            rotulo_perfil(_perfil_chave)
+            if _perfil_chave in PERFIS_ANALITICOS
+            else _perfil_chave
+        )
         st.markdown(f"### {t('f6_o_que_investigar')}")
-        st.caption(f"{_perfil_ini} · {_n_fontes_ini} fontes ativas")
+        st.caption(
+            f"{_perfil_ini} · {tf('f6_fontes_ativas_contagem', n=_n_fontes_ini)}"
+        )
 
         colunas = st.columns(2, gap="small")
 
@@ -4583,8 +4590,8 @@ if (
 ):
     del st.session_state["modelo_ollama"]
 
-# O padrão preferencial é o modelo fine-tuned local
-# (nexusgeo-qwen3-4b-v2-q4).
+# O padrão vem de config/modelo_padrao_do_config: a base qwen3:4b
+# quando instalada; o fine-tuned fica selecionável.
 modelo_padrao_interface = modelo_padrao_do_sistema(
     consultar_ollama=False
 )

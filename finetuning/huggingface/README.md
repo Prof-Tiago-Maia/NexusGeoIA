@@ -153,7 +153,7 @@ The application registers this GGUF through `setup_llm.py`, which rewrites the `
 ollama create nexusgeo-qwen3-4b-v2-q4 -f finetuning/Modelfile.nexusgeo-qwen3-4b-v2-q4
 ```
 
-> **Note:** The default model name in NexusGeo IA is `nexusgeo-qwen3-4b-v2-q4`; the application automatically falls back to `qwen3:4b` when the fine-tuned model is not registered.
+> **Note:** Since the F1 reproducible benchmark audit (`2026-12-12`), the default synthesis and routing model in NexusGeo IA is `qwen3:4b` (until v3); `nexusgeo-qwen3-4b-v2-q4` remains registered and selectable in the engine modal. Since 2026-12-18, setup preserves an existing `modelo_padrao` in `config_local.json` and writes `qwen3:4b` when the field is absent; registering the fine-tuned model never promotes it to default.
 
 ---
 

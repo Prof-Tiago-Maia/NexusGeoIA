@@ -151,3 +151,23 @@ finetuning/adaptadores/
 # Caches de upload e credenciais do Hugging Face (nunca versionar)
 .huggingface/
 huggingface/.cache/
+
+# Artefatos locais e capturas efemeras de auditoria interna. Usa seletor de
+# primeiro nivel para permitir novos artefatos versionados sem abrir as
+# capturas/relatorios locais; dados externos baixados continuam ignorados.
+auditoria/*
+!auditoria/medir_latencia.py
+!auditoria/perguntas.json
+!auditoria/terminal.ps1
+!auditoria/DECISOES_HUGGINGFACE.md
+!auditoria/PLANO_ACAO_DETALHADO_2026-12-15.md
+!auditoria/PLANO_ACAO_DETALHADO_2026-12-15.pdf
+!auditoria/benchmarks/
+auditoria/benchmarks/dados_externos/
+!auditoria/relatorios/
+auditoria/relatorios/*
+!auditoria/relatorios/georag_qa_baseline*
+!auditoria/relatorios/reranker_spike*
+!auditoria/relatorios/geracao_otimizacao*
+!auditoria/relatorios/reranker_gate*
+!auditoria/relatorios/georag_trilha_a*

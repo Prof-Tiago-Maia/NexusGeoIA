@@ -39,6 +39,15 @@ SOBREPOSICAO_MINIMA_OCR = 0.5
 
 EXTENSOES_VISAO = (".pdf", ".png", ".jpg", ".jpeg", ".webp")
 
+# Triagem automática de páginas (F7): evita gastar o VLM em páginas só de
+# texto ou com desenhos decorativos. Limiares em fração da área da página.
+AREA_MINIMA_IMAGEM = 0.02
+LADO_MINIMO_IMAGEM = 32.0
+AREA_MINIMA_DESENHO = 0.03
+AREA_MAXIMA_FUNDO = 0.92
+AREA_MINIMA_AGRUPAMENTO = 0.10
+MINIMO_DESENHOS_AGRUPADOS = 6
+
 _CACHE = DATA_DIR / "cache_visao"
 
 _PROMPT = (
@@ -323,15 +332,117 @@ def _matriz(zoom):
     return fitz.Matrix(zoom, zoom)
 
 
+def _area_do_retangulo(rect):
+    try:
+        return max(0.0, float(rect.width)) * max(0.0, float(rect.height))
+    except AttributeError:
+        largura = max(0.0, float(rect[2]) - float(rect[0]))
+        altura = max(0.0, float(rect[3]) - float(rect[1]))
+        return largura * altura
+
+
+def _rect_para_tupla(rect):
+    return (
+        float(rect[0]),
+        float(rect[1]),
+        float(rect[2]),
+        float(rect[3]),
+    )
+
+
+def _pagina_tem_conteudo_visual(pagina):
+    """Heurística de triagem: imagem grande ou desenho vetorial relevante.
+
+    Ignora ruído comum de páginas de texto (logos pequenos, linhas finas,
+    molduras e fundos de página inteira) e aceita:
+    - imagem com área e lado mínimos;
+    - desenho vetorial grande (como no teste de tabela/figura);
+    - agrupamento de barras/formas pequenas cobrindo uma região relevante.
+    """
+
+    largura = float(getattr(pagina.rect, "width", 0.0) or 0.0)
+    altura = float(getattr(pagina.rect, "height", 0.0) or 0.0)
+    area_pagina = max(1.0, largura * altura)
+
+    try:
+        imagens = pagina.get_image_info(xrefs=True) or []
+    except Exception:  # pragma: no cover - versões antigas do PyMuPDF
+        imagens = []
+
+    for imagem in imagens:
+        bbox = imagem.get("bbox")
+        if not bbox:
+            continue
+        largura_img = max(0.0, float(bbox[2]) - float(bbox[0]))
+        altura_img = max(0.0, float(bbox[3]) - float(bbox[1]))
+        area = largura_img * altura_img / area_pagina
+        if (
+            area >= AREA_MINIMA_IMAGEM
+            and largura_img >= LADO_MINIMO_IMAGEM
+            and altura_img >= LADO_MINIMO_IMAGEM
+        ):
+            return True
+
+    try:
+        desenhos = pagina.get_drawings() or []
+    except Exception:  # pragma: no cover - página sem vetor
+        desenhos = []
+
+    pequenos = []
+    tem_curva_ou_preenchimento = False
+
+    for desenho in desenhos:
+        rect = desenho.get("rect")
+        if rect is None:
+            continue
+        largura_d = max(0.0, float(rect.width))
+        altura_d = max(0.0, float(rect.height))
+        area_rel = largura_d * altura_d / area_pagina
+
+        if area_rel >= AREA_MAXIMA_FUNDO:
+            continue
+        if min(largura_d, altura_d) <= 1.5:
+            continue
+
+        itens = desenho.get("items") or []
+        preenchido = desenho.get("fill") is not None
+        tem_curva = any(
+            isinstance(item, (list, tuple)) and item and item[0] in {"c", "qu"}
+            for item in itens
+        )
+
+        if tem_curva or preenchido:
+            tem_curva_ou_preenchimento = True
+
+        if area_rel >= AREA_MINIMA_DESENHO:
+            return True
+
+        pequenos.append(_rect_para_tupla(rect))
+
+    if (
+        tem_curva_ou_preenchimento
+        and len(pequenos) >= MINIMO_DESENHOS_AGRUPADOS
+    ):
+        x0 = min(rect[0] for rect in pequenos)
+        y0 = min(rect[1] for rect in pequenos)
+        x1 = max(rect[2] for rect in pequenos)
+        y1 = max(rect[3] for rect in pequenos)
+        area_agrupada = max(0.0, x1 - x0) * max(0.0, y1 - y0) / area_pagina
+        if area_agrupada >= AREA_MINIMA_AGRUPAMENTO:
+            return True
+
+    return False
+
+
 def _paginas_com_imagem(documento, limite):
-    """Páginas com imagem ou desenho vetorial, até o limite."""
+    """Páginas com conteúdo visual relevante, até o limite."""
 
     escolhidas = []
 
     for numero in range(documento.page_count):
         pagina = documento[numero]
 
-        if pagina.get_images(full=True) or pagina.get_drawings():
+        if _pagina_tem_conteudo_visual(pagina):
             escolhidas.append(numero)
 
         if len(escolhidas) >= limite:
@@ -522,4 +633,3 @@ def _gravar_cache(caminho, resultado):
         temporario.replace(destino)
     except OSError:
         temporario.unlink(missing_ok=True)
-

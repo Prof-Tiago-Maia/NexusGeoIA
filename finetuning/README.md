@@ -1,4 +1,4 @@
-# Fine-tuning comportamental — NexusGeo IA v1.0.0
+# Fine-tuning comportamental — NexusGeo IA v1.0.1
 
 Pacote de preparação, treino e avaliação do SLM local para três
 comportamentos verificáveis, **isolado do fluxo de produção** do `app.py`.
@@ -148,7 +148,7 @@ O adaptador é mesclado ao modelo base e convertido para GGUF `Q4_K_M`
 `D:\hf_cache\nexusgeo-qwen3-4b-v2-Q4_K_M.gguf`).
 
 O `Modelfile` usa `temperature 0`, `seed 42`, `num_ctx 32000` e
-`num_predict 1024` para decodificação determinística. O registro é feito por
+`num_predict 4096` para decodificação determinística. O registro é feito por
 `setup_llm.py` — que reescreve a linha `FROM` para o caminho absoluto do
 GGUF — ou manualmente:
 
@@ -156,7 +156,9 @@ GGUF — ou manualmente:
     ollama run nexusgeo-qwen3-4b-v2-q4
 
 Em outro PC, copie o GGUF e rode novamente `setup_llm.py`. Nenhum benchmark
-Ollama é executado automaticamente.
+Ollama é executado automaticamente. O setup registra o v2 como opção instalada,
+mas não o promove a padrão: preserva o `modelo_padrao` existente e grava
+`qwen3:4b` quando o campo ainda não existe em `config_local.json`.
 
 ## Hugging Face (repositório oficial do GGUF)
 
