@@ -405,13 +405,13 @@ class TestInstallerIss(unittest.TestCase):
 
     def test_nome_do_instalador(self):
         self.assertIn(
-            "OutputBaseFilename=NexusGeoIA_v1.0.0_Setup",
+            "OutputBaseFilename=NexusGeoIA_v1.0.1_Setup",
             self.iss,
         )
         self.assertIn("AppName=NexusGeo IA", self.iss)
-        self.assertIn("AppVersion=1.0.0", self.iss)
+        self.assertIn("AppVersion=1.0.1", self.iss)
         self.assertIn('#define MyAppName "NexusGeo IA"', self.iss)
-        self.assertIn('#define MyAppVersion "1.0.0"', self.iss)
+        self.assertIn('#define MyAppVersion "1.0.1"', self.iss)
 
     def test_idioma_portugues_brasil(self):
         self.assertIn("BrazilianPortuguese.isl", self.iss)
@@ -1076,7 +1076,13 @@ class TestResolucaoEmModoCongelado(unittest.TestCase):
             ausentes = launcher_desktop.recursos_ausentes()
             nomes = [caminho for caminho, _ in ausentes]
 
-            self.assertEqual(len(ausentes), 3)
+            # A lista cresce com RECURSOS_OBRIGATORIOS: o teste não pode
+            # fixar a contagem, só garantir que todos os recursos faltantes
+            # são reportados de uma vez.
+            self.assertEqual(
+                len(ausentes),
+                len(launcher_desktop.RECURSOS_OBRIGATORIOS),
+            )
             self.assertTrue(any(n.endswith("app.py") for n in nomes))
 
             with self.assertRaises(FileNotFoundError) as contexto:
@@ -2051,7 +2057,7 @@ class TestScriptsPowerShell(unittest.TestCase):
             "secrets.toml",
             "estrutura.txt",
             "tmp*",
-            "NexusGeoIA_v1.0.0_Portatil",
+            "NexusGeoIA_v1.0.1_Portatil",
         ):
             self.assertIn(trecho, codigo)
 
@@ -2180,7 +2186,7 @@ class TestScriptsPowerShell(unittest.TestCase):
             "assistente.spec",
             "installer.iss",
             "Find-Iscc",
-            "NexusGeoIA_v1.0.0_Setup.exe",
+            "NexusGeoIA_v1.0.1_Setup.exe",
             "NexusGeoIA.exe",
             "SemPortatil",
             "ExigirInno",

@@ -1,4 +1,4 @@
-# Fine-tuning comportamental — NexusGeo IA v1.0.0
+# Fine-tuning comportamental — NexusGeo IA v1.0.1
 
 Pacote de preparação, treino e avaliação do SLM local para três
 comportamentos verificáveis, **isolado do fluxo de produção** do `app.py`.
@@ -148,7 +148,7 @@ O adaptador é mesclado ao modelo base e convertido para GGUF `Q4_K_M`
 `D:\hf_cache\nexusgeo-qwen3-4b-v2-Q4_K_M.gguf`).
 
 O `Modelfile` usa `temperature 0`, `seed 42`, `num_ctx 32000` e
-`num_predict 1024` para decodificação determinística. O registro é feito por
+`num_predict 4096` para decodificação determinística. O registro é feito por
 `setup_llm.py` — que reescreve a linha `FROM` para o caminho absoluto do
 GGUF — ou manualmente:
 
@@ -156,7 +156,9 @@ GGUF — ou manualmente:
     ollama run nexusgeo-qwen3-4b-v2-q4
 
 Em outro PC, copie o GGUF e rode novamente `setup_llm.py`. Nenhum benchmark
-Ollama é executado automaticamente.
+Ollama é executado automaticamente. O setup registra o v2 como opção instalada,
+mas não o promove a padrão: preserva o `modelo_padrao` existente e grava
+`qwen3:4b` quando o campo ainda não existe em `config_local.json`.
 
 ## Hugging Face (repositório oficial do GGUF)
 
@@ -177,23 +179,32 @@ com `ollama create nexusgeo-qwen3-4b-v2-q4 -f <Modelfile>`. O `setup_llm.py`
 desta versão continua baixando o GGUF dos GitHub Releases; o caminho do
 Hugging Face é manual.
 
-## Resultado validado da v1.0.0
+## Resultado reproduzível da F1 (2026-12-12)
 
 Benchmark determinístico no `split=teste` (50 casos, 25 pares PT-BR/EN),
-`seed=42`:
+com o template de chat corrigido e `think=false`:
 
-| Métrica | `qwen3:4b` | `nexusgeo-qwen3-4b-v2-q4` |
-| --- | ---: | ---: |
-| Acurácia de rótulo/esquema | 58,00% | **62,00%** |
-| Conformidade de esquema JSON | 98,00% | **100,00%** |
-| Falha de parsing | 0,00% | **0,00%** |
-| Latência p50 | 2.701,8 ms | **2.681 ms** |
-| Latência p95 | 3.026,5 ms | **2.994 ms** |
+| Métrica | `qwen3:4b` | `nexusgeo-qwen3-4b-v2-q4` | `nexusgeo-qwen3-4b-v2-f16` |
+| --- | ---: | ---: | ---: |
+| Acurácia de rótulo/esquema | **56,00%** | 52,00% | 52,00% |
+| Conformidade de esquema JSON | 96,00% | **98,00%** | 92,00% |
+| Falha de parsing | 0,00% | **0,00%** | 4,00% |
+| Latência p50 | **2.672,7 ms** | 2.602,5 ms | 2.864,3 ms |
+| Latência p95 | 3.012,7 ms | **2.813,9 ms** | 16.325,2 ms |
 
-Os relatórios da linha de base estão em
-`relatorios/benchmark_qwen3_4b_v2_teste.{json,md}`; o consolidado v2 fica em
-`relatorios/benchmark_qwen3_4b_v2_consolidado.{json,md}`. O benchmark mede
-comportamento e conformidade de esquema, **não** exatidão factual.
+Por tarefa, o v2 Q4 faz 4/14 em governança, 8/18 em sondagem e 14/18 em
+workflow; a base faz 4/14, 12/18 e 12/18. O v2 F16 empata em acurácia
+(52%) e melhora sondagem para 10/18, mas piora workflow (12/18) e tem
+2 falhas de parsing. **A quantização não explica a diferença**: o
+fine-tune é que não supera a base no conjunto congelado.
+
+O número antigo de 62,00% (relatório de 2026-11-25, template anterior)
+foi preservado em `relatorios/benchmark_nexusgeo_v2_teste_2026-11-25.{json,md}`
+e **não se reproduz** com a decodificação atual; a alegação de +4 p.p.
+está retirada. Relatórios da F1: `benchmark_qwen3_4b_v2_teste_f1`,
+`benchmark_nexusgeo_v2_teste_f1`, `benchmark_nexusgeo_v2_f16_teste_f1`
+e `benchmark_oraculo_v2_teste_f1`. O benchmark mede comportamento e
+conformidade de esquema, **não** exatidão factual.
 
 ## Formato do registro
 

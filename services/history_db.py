@@ -41,6 +41,20 @@ ARQUIVO_BANCO = "nexusgeoia.db"
 # varredura de data/historico se repetiria a cada rerun do Streamlit.
 CHAVE_MIGRACAO = "historico_json_migrado"
 VERSAO_MIGRACAO = "1"
+VERSAO_SCHEMA_GOVERNANCA = 2
+
+
+def migrar_payload_governanca(governanca):
+    """Garante compatibilidade entre payloads v1 (sem DERIVED) e v2."""
+
+    if not isinstance(governanca, dict) or not governanca:
+        return None
+
+    copia = dict(governanca)
+    copia.setdefault("schema_version", 1)
+    if "afirmacoes" not in copia or not isinstance(copia["afirmacoes"], list):
+        copia["afirmacoes"] = []
+    return copia
 
 # Papéis aceitos no histórico; mensagens de sistema também são
 # preservadas, porque o resumo progressivo pode usá-las no futuro.
@@ -227,9 +241,9 @@ def normalizar_mensagem(mensagem):
     if mensagem.get("criado_em"):
         normalizada["criado_em"] = str(mensagem["criado_em"])
 
-    governanca = mensagem.get("governanca")
+    governanca = migrar_payload_governanca(mensagem.get("governanca"))
 
-    if isinstance(governanca, dict) and governanca:
+    if governanca:
         normalizada["governanca"] = governanca
 
         veredito = governanca.get("veredito")
@@ -338,9 +352,9 @@ def carregar_conversa(session_id, caminho_db=None):
         mensagem["content"] = linha["conteudo"]
         mensagem["criado_em"] = linha["criado_em"]
 
-        governanca = linha.get("governanca") or {}
+        governanca = migrar_payload_governanca(linha.get("governanca"))
 
-        if isinstance(governanca, dict) and governanca:
+        if governanca:
             mensagem["governanca"] = governanca
 
         mensagens.append(mensagem)

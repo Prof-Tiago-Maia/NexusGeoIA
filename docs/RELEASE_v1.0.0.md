@@ -1,5 +1,15 @@
 # NexusGeo IA v1.0.0 — Release Notes
 
+> [!NOTE]
+> **Documento histórico (superado pela v1.0.1).** Os números e o escopo abaixo
+> descrevem exclusivamente a release `v1.0.0`. Na `v1.0.1`, o manifesto do
+> PyInstaller cobre **52 módulos internos** (não 37; ver `packaging/coleta_interna.py`), a distribuição inclui também
+> o instalador Inno Setup (`NexusGeoIA_v1.0.1_Setup.exe`), os requisitos de
+> memória documentados passaram a **16 GB mínimos / 32 GB recomendados** e o
+> `num_predict` da síntese é **4096** (o valor 2048 no exemplo de Modelfile
+> abaixo é histórico). Consulte o [README](../README.md), o [CHANGELOG](../CHANGELOG.md)
+> e o [Manual do Usuário](MANUAL_USUARIO.md) para o estado atual.
+
 > **Data:** 24 de novembro de 2026 · **Status:** release estável
 > **Repositório:** [github.com/Prof-Tiago-Maia/NexusGeoIA](https://github.com/Prof-Tiago-Maia/NexusGeoIA)
 
@@ -57,10 +67,15 @@ technical fallback to `qwen3:4b`.
   Releases.
 - **Fallback técnico único** para `qwen3:4b` quando o GGUF oficial não está
   disponível por falha de rede ou de registro.
-- **Benchmark determinístico** (`split=teste`, 50 casos, `seed=42`):
-  **62,00%** de acurácia e **100,00%** de conformidade de esquema JSON, contra
-  **58,00%** de `qwen3:4b`; `p50 = 2.681 ms`, `p95 = 2.994 ms` e **0,00%**
-  de falha de parsing.
+- **Benchmark determinístico (nota de correção F1 — 2026-12-12):**
+  os números publicados originalmente na release de 2025-11-25 (**62,00%** vs
+  **58,00%**) usavam template anterior e **não se reproduzem** com o template
+  corrigido e `think=false` (`split=teste`, 50 casos, `seed=42`). Na
+  reprodução auditada da F1, `qwen3:4b` base alcançou **56,00%** (28/50) e
+  `nexusgeo-qwen3-4b-v2-q4` alcançou **52,00%** (26/50) com **98,00%** de
+  esquema JSON; por isso a alegação de +4 p.p. foi retirada e o padrão do app
+  voltou para `qwen3:4b` até a v3, mantendo `nexusgeo-qwen3-4b-v2-q4` instalado
+  e selecionável.
 - **Publicação oficial no Hugging Face:** os pesos GGUF estão em
   [`tiagotmaia/nexusgeo-qwen3-4b-v2-GGUF`](https://huggingface.co/tiagotmaia/nexusgeo-qwen3-4b-v2-GGUF)
   sob licença **Apache-2.0**, com cartão de modelo completo. A instalação
@@ -253,7 +268,7 @@ Para conferir o modelo registrado:
 ollama list
 ```
 
-O nome esperado é **`nexusgeo-qwen3-4b-v2-q4`**.
+O modelo próprio da release é **`nexusgeo-qwen3-4b-v2-q4`** (o padrão de execução no app foi ajustado na F1 para **`qwen3:4b`** até a v3).
 
 ### Instalação direta pelo Hugging Face
 
@@ -273,7 +288,7 @@ FROM hf.co/tiagotmaia/nexusgeo-qwen3-4b-v2-GGUF:Q4_K_M
 PARAMETER temperature 0
 PARAMETER seed 42
 PARAMETER num_ctx 32000
-PARAMETER num_predict 1024
+PARAMETER num_predict 2048
 ```
 
 ```powershell

@@ -94,7 +94,7 @@ def instrucao_workflow(chave, idioma=None):
     return t(chave_i18n, idioma)
 
 
-def renderizar_seletor_workflow():
+def renderizar_seletor_workflow(compacto=False):
     """Selectbox determinístico e devolve a chave canônica do workflow.
 
     O estado da sessão guarda o rótulo no idioma ativo (o widget
@@ -117,10 +117,12 @@ def renderizar_seletor_workflow():
         opcoes,
         key=CHAVE_WORKFLOW,
         help=t("workflow_ajuda"),
+        label_visibility="collapsed" if compacto else "visible",
     )
 
     chave = workflow_do_rotulo(escolhido) or WORKFLOW_PADRAO
-    st.caption(tf("workflow_caption", workflow=rotulo_workflow(chave)))
+    if not compacto:
+        st.caption(tf("workflow_caption", workflow=rotulo_workflow(chave)))
 
     return chave
 

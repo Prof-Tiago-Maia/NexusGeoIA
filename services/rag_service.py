@@ -33,6 +33,7 @@ O dicionário de retorno mantém o contrato público (``fonte``,
 ``queries``, ``idioma_pergunta``, ``amostragem`` e ``cobertura``.
 """
 
+import hashlib
 import html
 import json
 import math
@@ -45,7 +46,7 @@ from collections import Counter, OrderedDict
 from dataclasses import dataclass
 from pathlib import Path
 
-from config import DATA_DIR
+from config import DATA_DIR, OLLAMA_HOST, OLLAMA_KEEP_ALIVE_AUXILIAR
 from services import document_parser
 from services.glossario_bilingue import (
     IDIOMA_EN,
@@ -960,15 +961,63 @@ MAXIMO_CACHE_INDICE = 3
 _LOCK_CACHE_INDICE = threading.Lock()
 
 
+_CACHE_SHA256 = {}
+MAXIMO_CACHE_SHA256 = 256
+_LOCK_SHA256 = threading.Lock()
+
+
+def _sha256_arquivo(caminho):
+    """SHA-256 do arquivo, memoizado por (caminho, mtime_ns, tamanho).
+
+    O hash identifica a versão do documento na trilha de evidência; sem o
+    cache, cada rerun do Streamlit relia e re-hashava todos os arquivos só
+    para montar a assinatura do índice.
+    """
+
+    try:
+        estado = caminho.stat()
+    except OSError:
+        return ""
+
+    chave = (str(caminho), estado.st_mtime_ns, estado.st_size)
+
+    with _LOCK_SHA256:
+        guardado = _CACHE_SHA256.get(chave)
+
+    if guardado is not None:
+        return guardado
+
+    digest = hashlib.sha256()
+
+    try:
+        with open(caminho, "rb") as arquivo:
+            while True:
+                bloco = arquivo.read(65536)
+                if not bloco:
+                    break
+                digest.update(bloco)
+    except OSError:
+        return ""
+
+    valor = digest.hexdigest()
+
+    with _LOCK_SHA256:
+        if len(_CACHE_SHA256) >= MAXIMO_CACHE_SHA256:
+            _CACHE_SHA256.clear()
+        _CACHE_SHA256[chave] = valor
+
+    return valor
+
+
 def _assinatura_arquivos(arquivos):
-    """Gera assinatura imutável com chave ``(caminho, mtime_ns, tamanho)``."""
+    """Gera assinatura imutável com chave ``(caminho, mtime_ns, tamanho, sha256)``."""
     assinatura = []
     for arq in arquivos:
         try:
             st = arq.stat()
-            assinatura.append((str(arq), st.st_mtime_ns, st.st_size))
+            assinatura.append((str(arq), st.st_mtime_ns, st.st_size, _sha256_arquivo(arq)))
         except OSError:
-            assinatura.append((str(arq), 0, 0))
+            assinatura.append((str(arq), 0, 0, ""))
     return tuple(assinatura)
 
 
@@ -994,6 +1043,7 @@ def _montar_indice(arquivos, progresso=None, cancelamento=None):
             (posicao + 1) / total,
             f"{posicao + 1}/{total}",
         )
+        sha_arq = _sha256_arquivo(caminho)
         trechos_arquivo = _trechos_do_arquivo(
             caminho,
             progresso=progresso,
@@ -1004,6 +1054,7 @@ def _montar_indice(arquivos, progresso=None, cancelamento=None):
         for trecho in trechos_arquivo:
             item = dict(trecho)
             item["_ordem"] = ordem
+            item["_sha256"] = sha_arq
             item["_tokens"] = set(_tokenizar(trecho["texto"]))
             item["_texto_normalizado"] = _normalizar(trecho["texto"])
             item["_total_arquivo"] = 0
@@ -1093,6 +1144,285 @@ def _buscar_bilingue(indice, frequencia, queries, cancelamento=None):
                 combinado[posicao] = pontuacao
 
     return combinado
+
+
+def fusao_rrf(rankings, k=60):
+    """Combina múltiplos rankings ``{posicao: score}`` via Reciprocal Rank Fusion."""
+
+    acumulado = {}
+    for ranking in rankings or ():
+        if not isinstance(ranking, dict) or not ranking:
+            continue
+        ordenados = sorted(
+            ranking.items(),
+            key=lambda par: (-float(par[1]), int(par[0])),
+        )
+        for rank, (posicao, _score) in enumerate(ordenados, start=1):
+            acumulado[posicao] = acumulado.get(posicao, 0.0) + 1.0 / (k + rank)
+    return acumulado
+
+
+def _pontuar_bigramas_frase(indice, queries):
+    """Segundo sinal de ranking lexical por bigramas e correspondência de frase."""
+
+    pontuacoes = {}
+    bigramas_query = set()
+    frases = []
+
+    for idioma in (IDIOMA_PT, IDIOMA_EN):
+        texto = _normalizar((queries or {}).get(idioma) or "")
+        if not texto:
+            continue
+        if len(texto) >= 6:
+            frases.append(texto)
+        tokens = _tokenizar(texto)
+        for i in range(len(tokens) - 1):
+            bigramas_query.add((tokens[i], tokens[i + 1]))
+
+    if not bigramas_query and not frases:
+        return pontuacoes
+
+    for posicao, item in enumerate(indice):
+        texto_norm = item.get("_texto_normalizado") or ""
+        score = 0.0
+        for frase in frases:
+            if frase in texto_norm:
+                score += 2.0
+        if bigramas_query:
+            tokens_item = _tokenizar(texto_norm)
+            pares_item = {
+                (tokens_item[i], tokens_item[i + 1])
+                for i in range(len(tokens_item) - 1)
+            }
+            casados = len(bigramas_query & pares_item)
+            if casados:
+                score += casados / len(bigramas_query)
+        if score > 0:
+            pontuacoes[posicao] = score
+
+    return pontuacoes
+
+
+# --- Busca semântica (F4) -------------------------------------------------
+#
+# bge-m3 via Ollama: um terceiro ranking entra no RRF ao lado do lexical e
+# dos bigramas. O modelo é opcional — sem ele (ou sem Ollama) a busca cai no
+# comportamento anterior, sem erro e sem ruído na interface.
+
+MODELO_EMBEDDINGS_PADRAO = "bge-m3"
+LIMITE_CARACTERES_EMBEDDING = 2000
+MAXIMO_CACHE_EMBEDDINGS = 4096
+MAXIMO_CACHE_MATRIZ = 2
+
+_CACHE_EMBEDDINGS = OrderedDict()
+_LOCK_EMBEDDINGS = threading.Lock()
+_CACHE_MATRIZ = OrderedDict()
+_LOCK_MATRIZ = threading.Lock()
+
+
+def modelo_embeddings():
+    """Modelo de embeddings configurado (string vazia desliga a busca)."""
+
+    return os.getenv("NEXUSGEO_EMBEDDINGS_MODELO", MODELO_EMBEDDINGS_PADRAO).strip()
+
+
+def _cliente_embeddings():
+    """Cliente Ollama dedicado a embeddings (ponto de injeção em teste)."""
+
+    from ollama import Client
+
+    return Client(host=OLLAMA_HOST)
+
+
+def _embedar(textos, modelo):
+    """Vetores de uma lista de textos; None quando indisponível."""
+
+    if not textos:
+        return []
+
+    try:
+        cliente = _cliente_embeddings()
+
+        try:
+            resposta = cliente.embed(
+                model=modelo,
+                input=list(textos),
+                keep_alive=OLLAMA_KEEP_ALIVE_AUXILIAR,
+            )
+        except TypeError:
+            # Clientes antigos não aceitam keep_alive em embed.
+            resposta = cliente.embed(model=modelo, input=list(textos))
+    except Exception:  # noqa: BLE001 - sem embeddings a busca segue lexical
+        return None
+
+    vetores = (
+        resposta.get("embeddings")
+        if isinstance(resposta, dict)
+        else getattr(resposta, "embeddings", None)
+    )
+
+    if not isinstance(vetores, list) or len(vetores) != len(textos):
+        return None
+
+    try:
+        return [[float(valor) for valor in vetor] for vetor in vetores]
+    except (TypeError, ValueError):
+        return None
+
+
+def _embeddings_textos(textos, modelo):
+    """Embeddings com cache por (modelo, sha256 do texto)."""
+
+    resultados = {}
+    faltantes = []
+
+    for indice_texto, texto in enumerate(textos):
+        chave = (
+            modelo,
+            hashlib.sha256(texto.encode("utf-8", errors="ignore")).hexdigest(),
+        )
+
+        with _LOCK_EMBEDDINGS:
+            guardado = _CACHE_EMBEDDINGS.get(chave)
+
+        if guardado is not None:
+            resultados[indice_texto] = guardado
+        else:
+            faltantes.append((indice_texto, chave, texto))
+
+    if faltantes:
+        novos = _embedar([item[2] for item in faltantes], modelo)
+
+        if novos is None:
+            return None
+
+        with _LOCK_EMBEDDINGS:
+            for (indice_texto, chave, _texto), vetor in zip(
+                faltantes, novos, strict=True
+            ):
+                if len(_CACHE_EMBEDDINGS) >= MAXIMO_CACHE_EMBEDDINGS:
+                    _CACHE_EMBEDDINGS.popitem(last=False)
+
+                _CACHE_EMBEDDINGS[chave] = vetor
+                _CACHE_EMBEDDINGS.move_to_end(chave)
+                resultados[indice_texto] = vetor
+
+    return [resultados[ordem] for ordem in sorted(resultados)]
+
+
+def _cosseno(a, b):
+    """Similaridade de cosseno entre dois vetores (0.0 quando degenerado)."""
+
+    if not a or not b or len(a) != len(b):
+        return 0.0
+
+    numerador = 0.0
+    norma_a = 0.0
+    norma_b = 0.0
+
+    for valor_a, valor_b in zip(a, b, strict=True):
+        numerador += valor_a * valor_b
+        norma_a += valor_a * valor_a
+        norma_b += valor_b * valor_b
+
+    if norma_a <= 0.0 or norma_b <= 0.0:
+        return 0.0
+
+    return numerador / (math.sqrt(norma_a) * math.sqrt(norma_b))
+
+
+def _matriz_semantica(indice, assinatura, modelo):
+    """Vetores dos trechos, cacheados pela assinatura dos arquivos."""
+
+    chave = (assinatura, modelo)
+
+    with _LOCK_MATRIZ:
+        guardado = _CACHE_MATRIZ.get(chave)
+
+    if guardado is not None:
+        _CACHE_MATRIZ.move_to_end(chave)
+        return guardado
+
+    textos = [
+        str(item.get("_texto_normalizado") or "")[:LIMITE_CARACTERES_EMBEDDING]
+        for item in indice
+    ]
+    vetores = _embeddings_textos(textos, modelo)
+
+    if vetores is None:
+        return None
+
+    with _LOCK_MATRIZ:
+        if len(_CACHE_MATRIZ) >= MAXIMO_CACHE_MATRIZ:
+            _CACHE_MATRIZ.popitem(last=False)
+
+        _CACHE_MATRIZ[chave] = vetores
+
+    return vetores
+
+
+def _ranking_semantico(indice, queries, assinatura, modelo=None):
+    """Ranking {posicao: cosseno} dos trechos contra a query bilíngue."""
+
+    modelo = modelo if modelo is not None else modelo_embeddings()
+
+    if not modelo or not indice:
+        return {}
+
+    partes = [
+        str((queries or {}).get(idioma) or "").strip()
+        for idioma in (IDIOMA_PT, IDIOMA_EN)
+    ]
+    texto_query = " ".join(parte for parte in partes if parte).strip()
+
+    if not texto_query:
+        return {}
+
+    matriz = _matriz_semantica(indice, assinatura, modelo)
+
+    if not matriz:
+        return {}
+
+    vetores_query = _embeddings_textos(
+        [texto_query[:LIMITE_CARACTERES_EMBEDDING]],
+        modelo,
+    )
+
+    if not vetores_query:
+        return {}
+
+    vetor_query = vetores_query[0]
+    ranking = {}
+
+    for posicao, vetor in enumerate(matriz):
+        similaridade = _cosseno(vetor_query, vetor)
+
+        if similaridade > 0.0:
+            ranking[posicao] = similaridade
+
+    return ranking
+
+
+def _buscar_hibrido(
+    indice,
+    frequencia,
+    queries,
+    pontuacoes_lexicais=None,
+    ranking_semantico=None,
+    cancelamento=None,
+):
+    """Combina busca lexical bilíngue, bigramas/frase e ranking semântico via RRF."""
+
+    lexicais = (
+        pontuacoes_lexicais
+        if pontuacoes_lexicais is not None
+        else _buscar_bilingue(indice, frequencia, queries, cancelamento=cancelamento)
+    )
+    bigramas = _pontuar_bigramas_frase(indice, queries)
+    rankings = [lexicais, bigramas]
+    if isinstance(ranking_semantico, dict) and ranking_semantico:
+        rankings.append(ranking_semantico)
+    return fusao_rrf(rankings)
 
 
 # ---------------------------------------------------------------------------
@@ -1335,6 +1665,9 @@ def _formatar_trecho(item, pontuacao):
         "pagina": item["pagina"],
         "texto": texto,
         "pontuacao": round(pontuacao, 4),
+        # Versão exata do arquivo: viaja para o catálogo de evidências e
+        # permite auditar a citação contra o documento que a gerou.
+        "sha256": item.get("_sha256") or "",
     }
 
 
@@ -1934,6 +2267,7 @@ def consultar_documentos(
                     "texto": trecho,
                     "pontuacao": relevância,
                     "origem_trecho": "busca" | "amostragem"
+                    "sha256": hash do arquivo no momento do índice
                 }
             ],
             "queries": {"pt": ..., "en": ..., "origem": ..., "idioma_pergunta": ...},
@@ -1996,14 +2330,46 @@ def consultar_documentos(
     )
     verificar_cancelamento(cancelamento, ETAPA_DOCUMENTOS)
 
-    pontuacoes = _buscar_bilingue(
+    pontuacoes_lexicais = _buscar_bilingue(
         indice,
         frequencia,
         queries,
         cancelamento=cancelamento,
     )
+    assinatura = _assinatura_arquivos(arquivos)
+    ranking_semantico = (
+        _ranking_semantico(indice, queries, assinatura)
+        if pontuacoes_lexicais
+        else {}
+    )
+    pontuacoes = (
+        _buscar_hibrido(
+            indice,
+            frequencia,
+            queries,
+            pontuacoes_lexicais=pontuacoes_lexicais,
+            ranking_semantico=ranking_semantico,
+            cancelamento=cancelamento,
+        )
+        if pontuacoes_lexicais
+        else {}
+    )
+    # HF-2: segunda etapa opcional (desligada por padrão) sobre o topo do RRF.
+    # Qualquer falha do reranker devolve a ordem original com motivo.
+    try:
+        from services import reranker_service
+
+        pontuacoes, reranker_info = reranker_service.aplicar_reranker(
+            texto_pergunta, indice, pontuacoes
+        )
+    except Exception as erro:  # noqa: BLE001 - reranker jamais derruba a busca
+        reranker_info = {
+            "ativo": False,
+            "ok": False,
+            "motivo": f"reranker_indisponivel:{str(erro)[:120]}",
+        }
     pedido_amplo = pergunta_ampla(texto_pergunta)
-    fraca = _busca_fraca(pontuacoes)
+    fraca = _busca_fraca(pontuacoes_lexicais)
 
     limite = _calcular_limite_trechos(
         len({item["documento"] for item in indice})
@@ -2063,17 +2429,22 @@ def consultar_documentos(
         "amostragem": amostragem,
         "idioma_pergunta": queries.get("idioma_pergunta", IDIOMA_INDEFINIDO),
         "cobertura": cobertura,
+        # True quando o ranking semântico (bge-m3) entrou no RRF; a UI e a
+        # telemetria usam o campo para explicar a ausência em modo degradado.
+        "busca_semantica": bool(ranking_semantico),
+        "reranker": reranker_info,
     }
 
     # Telemetria leve: aparece no console do Streamlit e ajuda a
     # diagnosticar por que um trecho (ou arquivo) não foi recuperado.
     print(
         "RAG: idioma={idioma} queries={origem} busca={busca} "
-        "amostragem={amostragem} trechos={trechos} "
+        "semantica={semantica} amostragem={amostragem} trechos={trechos} "
         "arquivos={arquivos} tempo={tempo:.2f}s".format(
             idioma=rotulo_idioma(queries.get("idioma_pergunta")),
             origem=queries.get("origem"),
             busca=len(pontuacoes),
+            semantica=bool(ranking_semantico),
             amostragem=amostragem,
             trechos=len(trechos),
             arquivos=len(cobertura),

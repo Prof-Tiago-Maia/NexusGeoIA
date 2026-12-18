@@ -1,8 +1,10 @@
-# Protocolo de Validação Científica e Mitigação de Viés entre Famílias de LLMs (NexusGeo IA v1.0.0)
+# Protocolo de Validação Científica e Mitigação de Viés entre Famílias de LLMs (NexusGeo IA v1.0.1)
 
-![Versão](https://img.shields.io/badge/vers%C3%A3o-v1.0.0-blue)
+**Português (PT-BR)** | [English](PROTOCOLO_PESQUISA.en.md)
 
-Documento metodológico de referência do **NexusGeo IA v1.0.0**. Define o
+![Versão](https://img.shields.io/badge/vers%C3%A3o-v1.0.1-blue)
+
+Documento metodológico de referência do **NexusGeo IA v1.0.1**. Define o
 fluxo auditável de pesquisa geocientífica assistida por LLM, com separação
 entre a recuperação determinística de dados primários e a síntese local, e
 com auditoria adversarial obrigatória por um modelo de **família distinta**
@@ -112,7 +114,7 @@ pergunta (município, UF, substância, rio) e devolvem registros estruturados.
 | Grupo | Fonte | Papel na evidência |
 |---|---|---|
 | Acervo bibliográfico | **RIGeo / SGB** | literatura geocientífica brasileira, com link e PDF quando disponível |
-| Geologia do Brasil | **GeoSGB / SGB** | ocorrências, jazidas e dados geológicos oficiais |
+| Geologia do Brasil | **GeoSGB & WFS 2.0 Litoestratigráfico / SGB** | unidades litoestratigráficas (`1:1.000.000` a `1:25.000`), ocorrências, jazidas e dados geológicos oficiais |
 | Mineração | **ANM / SIGMINE** | processos minerários, fases, titular, substância, área e polígono |
 | Recursos hídricos | **ANA / HidroWeb (SNIRH)** | estações hidrometeorológicas, com cache local e fallback SOAP |
 | Águas subterrâneas | **SIAGAS / RIMAS (SGB)** | poços, profundidades e aquíferos |
@@ -120,7 +122,7 @@ pergunta (município, UF, substância, rio) e devolvem registros estruturados.
 | Geologia global | **Macrostrat** | unidades e idades em escala regional/continental |
 | Bibliometria | **OpenAlex** | produção científica indexada e redes de citação |
 | Internacional (10 provedores) | **OneGeology, USGS, NRCan/GSC, EGDI, Geoscience Australia/GSQ, GSJ/AIST, GeoNet NZ, CGS, NGD, GSI/Bhukosh** | cartografia, catálogos e serviços geológicos nacionais |
-| Documentos locais | **RAG** (`services/rag_service.py`) | PDFs, laudos e relatórios enviados pelo usuário, com página |
+| Documentos locais | **RAG Híbrido RRF + Visão Local** (`services/rag_service.py`, `services/vision_service.py`) | PDFs, laudos e relatórios enviados pelo usuário (RRF lexical + bigramas + `bge-m3`, OCR CPU e extração visual `qwen3-vl:4b`), com página |
 | Web aberta | **DuckDuckGo (`ddgs`)** | indício complementar, sempre com link e nunca como base oficial |
 
 Características que tornam essa camada adequada à auditoria:
@@ -141,9 +143,9 @@ Características que tornam essa camada adequada à auditoria:
 
 ### 2.2 Camada de síntese local
 
-A síntese roda no Ollama com o único modelo oficial da v1.0.0,
-`nexusgeo-qwen3-4b-v2-q4` (GGUF `Q4_K_M`), e fallback técnico automático
-para `qwen3:4b`. O texto base está em
+A síntese roda no Ollama com `qwen3:4b` como padrão até a v3 e o modelo
+próprio `nexusgeo-qwen3-4b-v2-q4` (GGUF `Q4_K_M`) também instalado e
+selecionável. O texto base está em
 `prompts/system_base.txt` e recebe o bloco do Perfil Analítico ativo
 (`core/analytical_profiles.py`). O orquestrador (`core/assistant.py`)
 injeta as tabelas de contexto e a instrução de idioma
@@ -179,7 +181,7 @@ auditor não recebe apenas a conclusão; recebe o lastro.
 
 | Papel | Família | Exemplos aceitos |
 |---|---|---|
-| **Família A** — geradora local | Qwen | `nexusgeo-qwen3-4b-v2-q4` (oficial), `qwen3:4b` (fallback técnico único) via Ollama |
+| **Família A** — geradora local | Qwen | `qwen3:4b` (padrão até a v3), `nexusgeo-qwen3-4b-v2-q4` (selecionável) via Ollama |
 | **Família B** — auditora | não-Qwen | Gemini, DeepSeek, Claude, GPT ou outro provedor de família distinta |
 
 Regras:
@@ -226,13 +228,13 @@ silenciosamente o anterior.
 ## 4. Estágio 1 — Recuperação Determinística e Triagem Local (Família A)
 
 **Responsável:** NexusGeo IA com modelo local Qwen 3
-(`nexusgeo-qwen3-4b-v2-q4`, com fallback técnico único `qwen3:4b`).
+(`qwen3:4b` como padrão até a v3; `nexusgeo-qwen3-4b-v2-q4` selecionável).
 **Objetivo:** transformar a pergunta em um pacote de evidências primárias
 verificável, antes de qualquer conclusão forte.
 
 ### 4.1 Pré-condições
 
-1. Registrar `APP_VERSION` (`1.0.0`), o modelo Ollama selecionado e o
+1. Registrar `APP_VERSION` (`1.0.1`), o modelo Ollama selecionado e o
    Perfil Analítico ativo.
 2. Ligar apenas as fontes pertinentes ao objeto estudado. Em dúvida, ligar
    mais fontes: é preferível recuperar ruído e descartar na triagem a
@@ -269,9 +271,9 @@ verificável, antes de qualquer conclusão forte.
 | **PDFs do RAG** | `.pdf` | os mesmos arquivos indexados, para o auditor conferir a página citada |
 | **Registro de consultas** | `.md` ou `.txt` | filtros aplicados, fontes ligadas, avisos de indisponibilidade e cache |
 
-O `.md` do Parecer Técnico é gerado pelo botão **📄 Exportar Parecer
-Técnico**; o CSV de pontos pelo painel do mapa espacial. Os dois downloads
-carregam data/hora e identificador da sessão.
+| **Dossiê de Área (quando aplicável)** | `.md`, `.geojson` e `.jsonl` | coleta determinística em 10 passos (ponto + raio ou folha CIM) com seção de lacunas gerada por código |
+
+O `.md` do Parecer Técnico é gerado pelo bloco **Exportar Parecer Técnico** na página *Consulta*; o CSV/GeoJSON de pontos pela página *Mapa*; e o pacote completo de área pela página *Dossiê*. Os downloads carregam data/hora e identificador da sessão.
 
 ### 4.4 Regras de ouro do Estágio 1
 
@@ -318,8 +320,8 @@ técnico produzido por outro modelo de linguagem.
 
 CONTEXTO DA AUDITORIA
 - Documento auditado: {{NOME_DO_ARQUIVO_MD}}
-- Aplicativo e versão: NexusGeo IA v{{VERSAO}} (ex.: 1.0.0)
-- Modelo gerador (Família A): {{MODELO_GERADOR}} (ex.: nexusgeo-qwen3-4b-v2-q4 via Ollama; fallback qwen3:4b)
+- Aplicativo e versão: NexusGeo IA v{{VERSAO}} (ex.: 1.0.1)
+- Modelo gerador (Família A): {{MODELO_GERADOR}} (ex.: qwen3:4b via Ollama; ou nexusgeo-qwen3-4b-v2-q4)
 - Perfil analítico declarado: {{PERFIL}}
 - Fontes primárias consultadas: {{LISTA_DE_FONTES}}
 - Anexos disponíveis: {{LISTA_DE_PDF_TABELAS_CSV}}
@@ -527,8 +529,8 @@ pergunta, as fontes, os modelos e a conclusão.
 
 | Campo | Exemplo | Onde fica |
 |---|---|---|
-| Versão do aplicativo | `NexusGeo IA v1.0.0` | `APP_VERSION` em `config.py` |
-| Modelo gerador (Família A) | `nexusgeo-qwen3-4b-v2-q4` (Ollama; fallback `qwen3:4b`) | mensagem e registro do parecer |
+| Versão do aplicativo | `NexusGeo IA v1.0.1` | `APP_VERSION` em `config.py` |
+| Modelo gerador (Família A) | `qwen3:4b` (padrão até a v3; `nexusgeo-qwen3-4b-v2-q4` selecionável) | mensagem e registro do parecer |
 | Modelo auditor (Família B) | `gemini-2.5-pro` / `deepseek-chat` | relatório de auditoria |
 | Perfil analítico | `Exploração Mineral & Geoquímica` | cabeçalho do parecer |
 | Fontes consultadas | RIGeo, GeoSGB, ANM/SIGMINE, OpenAlex | cabeçalho e metadados |
@@ -543,7 +545,7 @@ pergunta, as fontes, os modelos e a conclusão.
 #### (a) Artigo científico — seção de métodos
 
 > As consultas às bases geocientíficas foram realizadas com o NexusGeo IA
-> v1.0.0 (Serviço Geológico do Brasil, Agência Nacional de Mineração, ANA,
+> v1.0.1 (Serviço Geológico do Brasil, Agência Nacional de Mineração, ANA,
 > SIAGAS/RIMAS, INDE/GEOSSIT, Macrostrat, OpenAlex e serviços geológicos
 > internacionais), com recuperação determinística por APIs públicas e
 > síntese local pelo modelo {{MODELO_A}} (Ollama). O texto produzido foi
@@ -558,7 +560,7 @@ pergunta, as fontes, os modelos e a conclusão.
 #### (b) Relatório técnico — nota de método
 
 > **Método e controle de viés.** Dados primários recuperados por APIs
-> públicas (NexusGeo IA v1.0.0) e sintetizados localmente por {{MODELO_A}}.
+> públicas (NexusGeo IA v1.0.1) e sintetizados localmente por {{MODELO_A}}.
 > Revisão adversarial por {{MODELO_B}} (família distinta), com lista de
 > afirmações sem lastro, hipóteses alternativas e alertas de escala. A
 > contraprova bibliográfica foi registrada em {{N_ARQUIVO}}. As conclusões
@@ -567,7 +569,7 @@ pergunta, as fontes, os modelos e a conclusão.
 
 #### (c) Parecer Técnico — rodapé de linhagem
 
-> Parecer emitido com NexusGeo IA v1.0.0 · Modelo gerador: {{MODELO_A}} ·
+> Parecer emitido com NexusGeo IA v1.0.1 · Modelo gerador: {{MODELO_A}} ·
 > Auditoria: {{MODELO_B}} ({{DATA_AUDITORIA}}) · Perfil:
 > {{PERFIL}} · Fontes: {{FONTES}} · Hash de rastreabilidade: {{HASH}}.
 > Afirmações interpretativas estão identificadas no corpo do documento;
@@ -635,6 +637,8 @@ A ordem orienta a redação e **não** autoriza apagar a divergência.
 | **Inferido** | interpretação do modelo, sinalizada como interpretação |
 | **Ausente** | a fonte foi consultada e não retornou registro utilizável |
 
+> **Implementação em código (`v1.0.1`, F2 e F4):** `core/governance.py` implementa integralmente os estados `OBSERVED`, `DERIVED` e `INFERRED` ancorados nos marcadores `[E-...]` do catálogo (`core/evidence_catalog.py`), auditados pelo verificador factual determinístico (`core/content_verifier.py` -> `divergencia_factual`) e pelo verificador de implicação semântica local (`core/nli_verifier.py` -> `contradicao_semantica`).
+
 Regras: ausência não é negativa; cache não é dado novo; falha de serviço é
 registrada com o motivo; conflito é mostrado, não resolvido por média ou
 escolha silenciosa.
@@ -647,7 +651,7 @@ escolha silenciosa.
   exportada.
 - **Entradas aceitas** por `services/spatial_parser.py`: graus decimais,
   pares rotulados (`Lat: ... / Lon: ...`), graus-minutos-segundos (inclusive
-  longitude antes da latitude) e códigos CIM/IBGE até 1:50.000 (`SA.20`,
+  longitude antes da latitude) e códigos CIM/IBGE até 1:25.000 (`SA.20`,
   `SB.21-X-B`, `SC.22-Z-D-IV`), com centróide e limites pela articulação
   oficial.
 - **Deduplicação:** pontos iguais até 5 casas decimais, na mesma camada,
@@ -662,7 +666,7 @@ escolha silenciosa.
 |---|---|---|
 | Macrostrat | regional/continental | contexto, correlação ampla; **nunca** detalhe de alvo |
 | Articulação CIM 1:500.000 / 1:250.000 | regional | localizar folha e contexto; **nunca** limite de alvo |
-| CIM 1:100.000 / 1:50.000 | semi-detalhe | triagem; não substitui mapeamento de detalhe |
+| CIM 1:100.000 / 1:50.000 / 1:25.000 | semi-detalhe | triagem; não substitui mapeamento de detalhe |
 | Ponto de ocorrência/processo | local | localizar o objeto; não define geometria do depósito |
 | Dado de campo/sondagem | alvo | única base para geometria e teor local |
 
@@ -744,10 +748,11 @@ não elimina a amostragem do próprio modelo.
 - **Cache pode estar expirado**; a ANA informa idade e validade.
 - **OCR é aproximado**; o parecer cita a página e o original deve ser
   conferido.
-- **Articulação CIM até 1:50.000**; escalas mais detalhadas não são
+- **Articulação CIM até 1:25.000**; escalas mais detalhadas não são
   decompostas.
-- **Contexto do LLM é finito** (`OLLAMA_NUM_CTX`, padrão 32000;
-  `OLLAMA_NUM_PREDICT`, padrão 16384); conversas longas são truncadas.
+- **Contexto do LLM é finito** (`OLLAMA_NUM_CTX`, padrão 32000 no caminho de
+  síntese; `OLLAMA_NUM_CTX_CURTO`, padrão 4096 em classificação/extração;
+  `OLLAMA_NUM_PREDICT`, padrão 4096 na síntese); conversas longas são truncadas.
 - **A auditoria é qualitativa**: não há métrica estatística de concordância
   entre famílias neste protocolo. Quando o estudo exigir, aplicar
   delineamento próprio de avaliação interavaliadores.

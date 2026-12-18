@@ -65,17 +65,17 @@ class TestInterfaceServicosInternacionais(unittest.TestCase):
         at = AppTest.from_file(APP, default_timeout=30).run()
 
         self.assertFalse(at.exception)
-        self.assertFalse(at.toggle(key="intl_geo_enabled").value)
+        self.assertFalse(at.checkbox(key="intl_geo_enabled").value)
         self.assertNotIn(
             "usgs_enabled",
-            {item.key for item in at.toggle},
+            {item.key for item in at.checkbox},
         )
         self.assertEqual(
             [item for item in at.multiselect if item.key == "intl_geo_regioes"],
             [],
         )
 
-        at.toggle(key="intl_geo_enabled").set_value(True).run()
+        at.checkbox(key="intl_geo_enabled").set_value(True).run()
 
         self.assertFalse(at.exception)
         seletor = at.multiselect(key="intl_geo_regioes")
@@ -84,7 +84,7 @@ class TestInterfaceServicosInternacionais(unittest.TestCase):
 
     def test_selecao_de_regioes_e_preservada(self):
         at = AppTest.from_file(APP, default_timeout=30).run()
-        at.toggle(key="intl_geo_enabled").set_value(True).run()
+        at.checkbox(key="intl_geo_enabled").set_value(True).run()
 
         escolhidas = [
             OPCOES_REGIOES_INTERNACIONAIS[3],
@@ -102,7 +102,7 @@ class TestInterfaceServicosInternacionais(unittest.TestCase):
         at = AppTest.from_file(APP, default_timeout=30).run()
 
         self.assertFalse(at.exception)
-        texto = " ".join(item.value for item in at.caption)
+        rotulos_cb = " ".join(item.label for item in at.checkbox)
 
         for termo in (
             "RIGeo",
@@ -112,11 +112,11 @@ class TestInterfaceServicosInternacionais(unittest.TestCase):
             "ANM / SIGMINE",
             "Macrostrat",
             "OpenAlex",
-            "Serviços Geológicos Internacionais",
+            "Serviços internacionais",
         ):
-            self.assertIn(termo, texto)
+            self.assertIn(termo, rotulos_cb)
 
-    def test_guia_inicial_traz_dicas_de_combinacao_de_fontes(self):
+    def test_tela_inicial_tem_cartoes_e_atalho_do_dossie(self):
         at = AppTest.from_file(APP, default_timeout=30).run()
 
         self.assertFalse(at.exception)
@@ -125,23 +125,8 @@ class TestInterfaceServicosInternacionais(unittest.TestCase):
         ) + " " + " ".join(
             item.value for item in at.caption
         )
-
-        for termo in (
-            "Combinação de Fontes por Tipo de Consulta",
-            "Serviços Geológicos Internacionais",
-            "OpenAlex",
-            "Macrostrat",
-            "SGB / RIGeo",
-            "GeoSGB",
-            "ANM / SIGMINE",
-            "ANA / HidroWeb",
-            "SIAGAS",
-            "GeoNet",
-            "GSJ",
-            "USGS",
-            "Base Documental Local",
-        ):
-            self.assertIn(termo, texto)
+        self.assertIn("O que você quer investigar?", texto)
+        self.assertIn("Gerar dossiê", texto)
 
     def test_resposta_mockada_exibe_fonte_e_tabela_internacional(self):
         contrato = {

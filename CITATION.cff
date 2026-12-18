@@ -1,20 +1,26 @@
 cff-version: 1.2.0
-message: "Se você utilizar o NexusGeo IA em pesquisas ou relatórios técnicos, cite-o conforme abaixo."
+message: "Se você utilizar o NexusGeo IA em pesquisas, laudos ou relatórios técnicos, cite-o conforme os metadados abaixo."
 title: "NexusGeo IA"
-version: "1.0.0"
-date-released: "2026-12-02"
+version: "1.0.1"
+date-released: "2026-12-14"
 type: software
 authors:
-  - name: "Tiago"
+  - given-names: "Tiago Felipe"
+    family-names: "Arruda Maia"
+repository-code: "https://github.com/Prof-Tiago-Maia/NexusGeoIA"
+url: "https://github.com/Prof-Tiago-Maia/NexusGeoIA"
 abstract: >-
-  Plataforma local-first de integração de dados geocientíficos e IA local
-  (Streamlit, SQLite WAL, Ollama Qwen3-4B QLoRA, RAG e governança epistêmica
-  OBSERVED/INFERRED). Projeto pessoal independente.
+  Plataforma desktop local-first de integração de dados geocientíficos e
+  inteligência artificial local (Python, Streamlit, SQLite WAL, Ollama Qwen3-4B
+  e Qwen3-VL, RAG híbrido RRF com BGE-M3, dossiê espacial multi-fonte, WFS 2.0
+  SGB e governança epistêmica determinística OBSERVED/DERIVED/INFERRED).
+  Projeto pessoal independente, sem vínculo institucional.
 keywords:
   - geociências
   - geologia
   - hidrogeologia
-  - rag
+  - exploração mineral
+  - rag híbrido
   - ollama
   - streamlit
   - governança epistêmica

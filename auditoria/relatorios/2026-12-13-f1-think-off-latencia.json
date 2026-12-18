@@ -1,0 +1,869 @@
+{
+  "gerado_em": "2026-12-13 10:23:32",
+  "fase": "f1-think-off",
+  "perfil": "cpu_gpu",
+  "modelo": "qwen3:4b",
+  "host": "http://localhost:11434",
+  "repetir": 1,
+  "banco": "C:\\Users\\tiago\\AppData\\Local\\Temp\\nexusgeo_auditoria_me0dj7tz\\nexusgeoia.db",
+  "perguntas": [
+    {
+      "id": "p01",
+      "pergunta": "Explique a diferença entre latossolo e argissolo.",
+      "idioma": "pt",
+      "fontes": {
+        "usar_documentos": true,
+        "usar_sgb": false
+      },
+      "medidas": [
+        {
+          "total_ms": 9849.5,
+          "primeiro_token_ms": 4256.5,
+          "etapas": [
+            {
+              "etapa": "progresso_etapa_preparando",
+              "ms": 0.0
+            },
+            {
+              "etapa": "progresso_etapa_roteamento",
+              "ms": 6.0
+            },
+            {
+              "etapa": "progresso_etapa_documentos",
+              "ms": 1.3
+            },
+            {
+              "etapa": "progresso_etapa_llm",
+              "ms": 7833.6
+            },
+            {
+              "etapa": "progresso_etapa_concluida",
+              "ms": 0.0
+            }
+          ],
+          "carregou_modelo": false,
+          "modelo_antes": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "qwen3:4b",
+                "size": 7447448125,
+                "size_vram": 7447448125,
+                "expires_at": "2319-03-25T10:05:33.609456607-04:00"
+              }
+            ]
+          },
+          "modelo_depois": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "qwen3:4b",
+                "size": 7447448125,
+                "size_vram": 7447448125,
+                "expires_at": "2319-03-25T10:05:58.478378007-04:00"
+              }
+            ]
+          },
+          "tamanho_resposta": 3821,
+          "fonte": "Documentos locais",
+          "erro": ""
+        }
+      ],
+      "resumo": {
+        "total": {
+          "n": 1,
+          "p50": 9849.5,
+          "p95": 9849.5,
+          "min": 9849.5,
+          "max": 9849.5
+        },
+        "primeiro_token": {
+          "n": 1,
+          "p50": 4256.5,
+          "p95": 4256.5,
+          "min": 4256.5,
+          "max": 4256.5
+        }
+      },
+      "carregamentos": 0,
+      "erros": []
+    },
+    {
+      "id": "p02",
+      "pergunta": "Quais ocorrências de ouro existem em Alta Floresta, Mato Grosso?",
+      "idioma": "pt",
+      "fontes": {
+        "usar_sgb": true,
+        "usar_geosgb": true,
+        "usar_documentos": false
+      },
+      "medidas": [
+        {
+          "total_ms": 22360.8,
+          "primeiro_token_ms": 11886.5,
+          "etapas": [
+            {
+              "etapa": "progresso_etapa_preparando",
+              "ms": 0.0
+            },
+            {
+              "etapa": "progresso_etapa_roteamento",
+              "ms": 0.7
+            },
+            {
+              "etapa": "progresso_etapa_sgb",
+              "ms": 4025.5
+            },
+            {
+              "etapa": "progresso_etapa_geosgb",
+              "ms": 3138.1
+            },
+            {
+              "etapa": "progresso_etapa_llm",
+              "ms": 13169.5
+            },
+            {
+              "etapa": "progresso_etapa_concluida",
+              "ms": 0.0
+            }
+          ],
+          "carregou_modelo": false,
+          "modelo_antes": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "qwen3:4b",
+                "size": 7447448125,
+                "size_vram": 7447448125,
+                "expires_at": "2319-03-25T10:05:58.478378007-04:00"
+              }
+            ]
+          },
+          "modelo_depois": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "qwen3:4b",
+                "size": 7447448125,
+                "size_vram": 7447448125,
+                "expires_at": "2319-03-25T10:06:22.862557207-04:00"
+              }
+            ]
+          },
+          "tamanho_resposta": 5072,
+          "fonte": "SGB + GeoSGB WFS",
+          "erro": ""
+        }
+      ],
+      "resumo": {
+        "total": {
+          "n": 1,
+          "p50": 22360.8,
+          "p95": 22360.8,
+          "min": 22360.8,
+          "max": 22360.8
+        },
+        "primeiro_token": {
+          "n": 1,
+          "p50": 11886.5,
+          "p95": 11886.5,
+          "min": 11886.5,
+          "max": 11886.5
+        }
+      },
+      "carregamentos": 0,
+      "erros": []
+    },
+    {
+      "id": "p03",
+      "pergunta": "O que existe na coordenada -3.2134, -60.0123?",
+      "idioma": "pt",
+      "fontes": {
+        "usar_sgb": true,
+        "usar_macrostrat": true,
+        "usar_documentos": false
+      },
+      "medidas": [
+        {
+          "total_ms": 41276.5,
+          "primeiro_token_ms": 11663.2,
+          "etapas": [
+            {
+              "etapa": "progresso_etapa_preparando",
+              "ms": 0.0
+            },
+            {
+              "etapa": "progresso_etapa_roteamento",
+              "ms": 1.0
+            },
+            {
+              "etapa": "progresso_etapa_sgb",
+              "ms": 1679.4
+            },
+            {
+              "etapa": "progresso_etapa_macrostrat",
+              "ms": 4303.8
+            },
+            {
+              "etapa": "progresso_etapa_llm",
+              "ms": 33289.7
+            },
+            {
+              "etapa": "progresso_etapa_concluida",
+              "ms": 0.0
+            }
+          ],
+          "carregou_modelo": false,
+          "modelo_antes": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "qwen3:4b",
+                "size": 7447448125,
+                "size_vram": 7447448125,
+                "expires_at": "2319-03-25T10:06:22.862557207-04:00"
+              }
+            ]
+          },
+          "modelo_depois": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "qwen3:4b",
+                "size": 7447448125,
+                "size_vram": 7447448125,
+                "expires_at": "2319-03-25T10:07:06.141629707-04:00"
+              }
+            ]
+          },
+          "tamanho_resposta": 14327,
+          "fonte": "SGB + Macrostrat",
+          "erro": ""
+        }
+      ],
+      "resumo": {
+        "total": {
+          "n": 1,
+          "p50": 41276.5,
+          "p95": 41276.5,
+          "min": 41276.5,
+          "max": 41276.5
+        },
+        "primeiro_token": {
+          "n": 1,
+          "p50": 11663.2,
+          "p95": 11663.2,
+          "min": 11663.2,
+          "max": 11663.2
+        }
+      },
+      "carregamentos": 0,
+      "erros": []
+    },
+    {
+      "id": "p04",
+      "pergunta": "Descreva a folha CIM SA.20-Z-D-III.",
+      "idioma": "pt",
+      "fontes": {
+        "usar_sgb": true,
+        "usar_documentos": false
+      },
+      "medidas": [
+        {
+          "total_ms": 15543.3,
+          "primeiro_token_ms": 6887.1,
+          "etapas": [
+            {
+              "etapa": "progresso_etapa_preparando",
+              "ms": 0.0
+            },
+            {
+              "etapa": "progresso_etapa_roteamento",
+              "ms": 1.6
+            },
+            {
+              "etapa": "progresso_etapa_sgb",
+              "ms": 1263.2
+            },
+            {
+              "etapa": "progresso_etapa_llm",
+              "ms": 12250.8
+            },
+            {
+              "etapa": "progresso_etapa_concluida",
+              "ms": 0.0
+            }
+          ],
+          "carregou_modelo": false,
+          "modelo_antes": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "qwen3:4b",
+                "size": 7447448125,
+                "size_vram": 7447448125,
+                "expires_at": "2319-03-25T10:07:06.141629707-04:00"
+              }
+            ]
+          },
+          "modelo_depois": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "qwen3:4b",
+                "size": 7447448125,
+                "size_vram": 7447448125,
+                "expires_at": "2319-03-25T10:07:23.709515707-04:00"
+              }
+            ]
+          },
+          "tamanho_resposta": 4708,
+          "fonte": "SGB",
+          "erro": ""
+        }
+      ],
+      "resumo": {
+        "total": {
+          "n": 1,
+          "p50": 15543.3,
+          "p95": 15543.3,
+          "min": 15543.3,
+          "max": 15543.3
+        },
+        "primeiro_token": {
+          "n": 1,
+          "p50": 6887.1,
+          "p95": 6887.1,
+          "min": 6887.1,
+          "max": 6887.1
+        }
+      },
+      "carregamentos": 0,
+      "erros": []
+    },
+    {
+      "id": "p05",
+      "pergunta": "Furo de sondagem de 0 a 5,2 m e de 5,3 a 12 m: há lacuna entre os trechos?",
+      "idioma": "pt",
+      "fontes": {
+        "usar_sgb": false,
+        "usar_documentos": true
+      },
+      "medidas": [
+        {
+          "total_ms": 8788.0,
+          "primeiro_token_ms": 2622.1,
+          "etapas": [
+            {
+              "etapa": "progresso_etapa_preparando",
+              "ms": 0.0
+            },
+            {
+              "etapa": "progresso_etapa_roteamento",
+              "ms": 1.0
+            },
+            {
+              "etapa": "progresso_etapa_documentos",
+              "ms": 0.5
+            },
+            {
+              "etapa": "progresso_etapa_llm",
+              "ms": 6776.0
+            },
+            {
+              "etapa": "progresso_etapa_concluida",
+              "ms": 0.0
+            }
+          ],
+          "carregou_modelo": false,
+          "modelo_antes": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "qwen3:4b",
+                "size": 7447448125,
+                "size_vram": 7447448125,
+                "expires_at": "2319-03-25T10:07:23.709515707-04:00"
+              }
+            ]
+          },
+          "modelo_depois": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "qwen3:4b",
+                "size": 7447448125,
+                "size_vram": 7447448125,
+                "expires_at": "2319-03-25T10:07:34.513581807-04:00"
+              }
+            ]
+          },
+          "tamanho_resposta": 3803,
+          "fonte": "Documentos locais",
+          "erro": ""
+        }
+      ],
+      "resumo": {
+        "total": {
+          "n": 1,
+          "p50": 8788.0,
+          "p95": 8788.0,
+          "min": 8788.0,
+          "max": 8788.0
+        },
+        "primeiro_token": {
+          "n": 1,
+          "p50": 2622.1,
+          "p95": 2622.1,
+          "min": 2622.1,
+          "max": 2622.1
+        }
+      },
+      "carregamentos": 0,
+      "erros": []
+    },
+    {
+      "id": "p06",
+      "pergunta": "Quais processos minerários de manganês estão ativos no Pará?",
+      "idioma": "pt",
+      "fontes": {
+        "usar_anm": true,
+        "usar_documentos": false
+      },
+      "medidas": [
+        {
+          "total_ms": 37361.1,
+          "primeiro_token_ms": 7653.6,
+          "etapas": [
+            {
+              "etapa": "progresso_etapa_preparando",
+              "ms": 0.0
+            },
+            {
+              "etapa": "progresso_etapa_roteamento",
+              "ms": 0.6
+            },
+            {
+              "etapa": "progresso_etapa_sgb",
+              "ms": 1539.7
+            },
+            {
+              "etapa": "progresso_etapa_anm",
+              "ms": 1514.9
+            },
+            {
+              "etapa": "progresso_etapa_llm",
+              "ms": 32287.1
+            },
+            {
+              "etapa": "progresso_etapa_concluida",
+              "ms": 0.0
+            }
+          ],
+          "carregou_modelo": false,
+          "modelo_antes": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "qwen3:4b",
+                "size": 7447448125,
+                "size_vram": 7447448125,
+                "expires_at": "2319-03-25T10:07:34.513581807-04:00"
+              }
+            ]
+          },
+          "modelo_depois": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "qwen3:4b",
+                "size": 7447448125,
+                "size_vram": 7447448125,
+                "expires_at": "2319-03-25T10:08:13.886242307-04:00"
+              }
+            ]
+          },
+          "tamanho_resposta": 14824,
+          "fonte": "SGB + ANM / SIGMINE",
+          "erro": ""
+        }
+      ],
+      "resumo": {
+        "total": {
+          "n": 1,
+          "p50": 37361.1,
+          "p95": 37361.1,
+          "min": 37361.1,
+          "max": 37361.1
+        },
+        "primeiro_token": {
+          "n": 1,
+          "p50": 7653.6,
+          "p95": 7653.6,
+          "min": 7653.6,
+          "max": 7653.6
+        }
+      },
+      "carregamentos": 0,
+      "erros": []
+    },
+    {
+      "id": "p07",
+      "pergunta": "Há poços do SIAGAS registrados em Manaus?",
+      "idioma": "pt",
+      "fontes": {
+        "usar_siagas": true,
+        "usar_ana": true,
+        "usar_documentos": false
+      },
+      "medidas": [
+        {
+          "total_ms": 41825.6,
+          "primeiro_token_ms": 10969.4,
+          "etapas": [
+            {
+              "etapa": "progresso_etapa_preparando",
+              "ms": 0.0
+            },
+            {
+              "etapa": "progresso_etapa_roteamento",
+              "ms": 1.0
+            },
+            {
+              "etapa": "progresso_etapa_sgb",
+              "ms": 1482.2
+            },
+            {
+              "etapa": "progresso_etapa_ana",
+              "ms": 0.0
+            },
+            {
+              "etapa": "progresso_etapa_siagas",
+              "ms": 3601.0
+            },
+            {
+              "etapa": "progresso_etapa_llm",
+              "ms": 34720.2
+            },
+            {
+              "etapa": "progresso_etapa_concluida",
+              "ms": 0.0
+            }
+          ],
+          "carregou_modelo": false,
+          "modelo_antes": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "qwen3:4b",
+                "size": 7447448125,
+                "size_vram": 7447448125,
+                "expires_at": "2319-03-25T10:08:13.886242307-04:00"
+              }
+            ]
+          },
+          "modelo_depois": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "qwen3:4b",
+                "size": 7447448125,
+                "size_vram": 7447448125,
+                "expires_at": "2319-03-25T10:08:57.735564707-04:00"
+              }
+            ]
+          },
+          "tamanho_resposta": 12603,
+          "fonte": "SGB + ANA / HidroWeb + SIAGAS / RIMAS",
+          "erro": ""
+        }
+      ],
+      "resumo": {
+        "total": {
+          "n": 1,
+          "p50": 41825.6,
+          "p95": 41825.6,
+          "min": 41825.6,
+          "max": 41825.6
+        },
+        "primeiro_token": {
+          "n": 1,
+          "p50": 10969.4,
+          "p95": 10969.4,
+          "min": 10969.4,
+          "max": 10969.4
+        }
+      },
+      "carregamentos": 0,
+      "erros": []
+    },
+    {
+      "id": "p08",
+      "pergunta": "Quais artigos recentes tratam da evolução tectônica do Cráton Amazônico?",
+      "idioma": "pt",
+      "fontes": {
+        "usar_openalex": true,
+        "usar_documentos": false
+      },
+      "medidas": [
+        {
+          "total_ms": 41488.6,
+          "primeiro_token_ms": 10274.7,
+          "etapas": [
+            {
+              "etapa": "progresso_etapa_preparando",
+              "ms": 0.0
+            },
+            {
+              "etapa": "progresso_etapa_roteamento",
+              "ms": 1.7
+            },
+            {
+              "etapa": "progresso_etapa_sgb",
+              "ms": 1506.1
+            },
+            {
+              "etapa": "progresso_etapa_openalex",
+              "ms": 2671.5
+            },
+            {
+              "etapa": "progresso_etapa_llm",
+              "ms": 35288.6
+            },
+            {
+              "etapa": "progresso_etapa_concluida",
+              "ms": 0.0
+            }
+          ],
+          "carregou_modelo": false,
+          "modelo_antes": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "qwen3:4b",
+                "size": 7447448125,
+                "size_vram": 7447448125,
+                "expires_at": "2319-03-25T10:08:57.735564707-04:00"
+              }
+            ]
+          },
+          "modelo_depois": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "qwen3:4b",
+                "size": 7447448125,
+                "size_vram": 7447448125,
+                "expires_at": "2319-03-25T10:09:41.248337807-04:00"
+              }
+            ]
+          },
+          "tamanho_resposta": 13143,
+          "fonte": "SGB + OpenAlex",
+          "erro": ""
+        }
+      ],
+      "resumo": {
+        "total": {
+          "n": 1,
+          "p50": 41488.6,
+          "p95": 41488.6,
+          "min": 41488.6,
+          "max": 41488.6
+        },
+        "primeiro_token": {
+          "n": 1,
+          "p50": 10274.7,
+          "p95": 10274.7,
+          "min": 10274.7,
+          "max": 10274.7
+        }
+      },
+      "carregamentos": 0,
+      "erros": []
+    },
+    {
+      "id": "p09",
+      "pergunta": "What is the geology of the Amazon Craton?",
+      "idioma": "en",
+      "fontes": {
+        "usar_sgb": true,
+        "usar_intl_geo": true,
+        "usar_documentos": false
+      },
+      "medidas": [
+        {
+          "total_ms": 53479.9,
+          "primeiro_token_ms": 22952.7,
+          "etapas": [
+            {
+              "etapa": "progresso_etapa_preparando",
+              "ms": 0.0
+            },
+            {
+              "etapa": "progresso_etapa_roteamento",
+              "ms": 1.5
+            },
+            {
+              "etapa": "progresso_etapa_sgb",
+              "ms": 1821.0
+            },
+            {
+              "etapa": "progresso_etapa_intl_geo",
+              "ms": 15203.3
+            },
+            {
+              "etapa": "progresso_etapa_llm",
+              "ms": 34448.7
+            },
+            {
+              "etapa": "progresso_etapa_concluida",
+              "ms": 0.0
+            }
+          ],
+          "carregou_modelo": false,
+          "modelo_antes": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "qwen3:4b",
+                "size": 7447448125,
+                "size_vram": 7447448125,
+                "expires_at": "2319-03-25T10:09:41.248337807-04:00"
+              }
+            ]
+          },
+          "modelo_depois": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "qwen3:4b",
+                "size": 7447448125,
+                "size_vram": 7447448125,
+                "expires_at": "2319-03-25T10:10:36.748751907-04:00"
+              }
+            ]
+          },
+          "tamanho_resposta": 14569,
+          "fonte": "SGB + Serviços Geológicos Internacionais",
+          "erro": ""
+        }
+      ],
+      "resumo": {
+        "total": {
+          "n": 1,
+          "p50": 53479.9,
+          "p95": 53479.9,
+          "min": 53479.9,
+          "max": 53479.9
+        },
+        "primeiro_token": {
+          "n": 1,
+          "p50": 22952.7,
+          "p95": 22952.7,
+          "min": 22952.7,
+          "max": 22952.7
+        }
+      },
+      "carregamentos": 0,
+      "erros": []
+    },
+    {
+      "id": "p10",
+      "pergunta": "Qual é a capital do Brasil?",
+      "idioma": "pt",
+      "fontes": {
+        "usar_documentos": false,
+        "usar_sgb": false
+      },
+      "medidas": [
+        {
+          "total_ms": 8326.0,
+          "primeiro_token_ms": 3235.7,
+          "etapas": [
+            {
+              "etapa": "progresso_etapa_preparando",
+              "ms": 0.0
+            },
+            {
+              "etapa": "progresso_etapa_roteamento",
+              "ms": 1.5
+            },
+            {
+              "etapa": "progresso_etapa_llm",
+              "ms": 6311.1
+            },
+            {
+              "etapa": "progresso_etapa_concluida",
+              "ms": 0.0
+            }
+          ],
+          "carregou_modelo": false,
+          "modelo_antes": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "qwen3:4b",
+                "size": 7447448125,
+                "size_vram": 7447448125,
+                "expires_at": "2319-03-25T10:10:36.748751907-04:00"
+              }
+            ]
+          },
+          "modelo_depois": {
+            "disponivel": true,
+            "modelos": [
+              {
+                "nome": "qwen3:4b",
+                "size": 7447448125,
+                "size_vram": 7447448125,
+                "expires_at": "2319-03-25T10:10:47.096203007-04:00"
+              }
+            ]
+          },
+          "tamanho_resposta": 3318,
+          "fonte": "Ollama",
+          "erro": ""
+        }
+      ],
+      "resumo": {
+        "total": {
+          "n": 1,
+          "p50": 8326.0,
+          "p95": 8326.0,
+          "min": 8326.0,
+          "max": 8326.0
+        },
+        "primeiro_token": {
+          "n": 1,
+          "p50": 3235.7,
+          "p95": 3235.7,
+          "min": 3235.7,
+          "max": 3235.7
+        }
+      },
+      "carregamentos": 0,
+      "erros": []
+    }
+  ],
+  "resumo_geral": {
+    "execucoes": 10,
+    "total": {
+      "n": 10,
+      "p50": 22360.8,
+      "p95": 53479.9,
+      "min": 8326.0,
+      "max": 53479.9
+    },
+    "primeiro_token": {
+      "n": 10,
+      "p50": 7653.6,
+      "p95": 22952.7,
+      "min": 2622.1,
+      "max": 22952.7
+    },
+    "carregamentos": 0,
+    "erros": 0
+  },
+  "base_temporaria": "C:\\Users\\tiago\\AppData\\Local\\Temp\\nexusgeo_auditoria_me0dj7tz"
+}

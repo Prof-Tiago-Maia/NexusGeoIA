@@ -381,6 +381,7 @@ RECURSOS_OBRIGATORIOS = (
     ("app.py", "aplicativo Streamlit"),
     ("prompts/system_base.txt", "system prompt padrão"),
     (".streamlit/config.toml", "configuração do Streamlit"),
+    ("assets/fonts/Inter-latin.woff2", "fonte Inter embutida"),
 )
 
 # Argumentos que disparam o autoteste (smoke test do executável).
@@ -400,10 +401,6 @@ ENV_RELATORIO_SELFTEST = "ASSISTENTE_SELFTEST_REPORT"
 
 # Pacotes internos cujos .py precisam ser importáveis dentro do bundle.
 PACOTES_INTERNOS_SELFTEST = ("core", "services", "ui", "adapters", "utils")
-
-# Recursos de runtime conferidos além de RECURSOS_OBRIGATORIOS. O tema
-# escuro, os prompts e os templates Modelfile são lidos por caminho.
-DIRETORIOS_RUNTIME_SELFTEST = ("prompts", ".streamlit", "ui", "finetuning", "docs")
 
 # Modelo oficial fine-tuned da v1.0.0. A string aparece aqui de propósito:
 # o smoke test do executável falha se o bundle resolver outro modelo.

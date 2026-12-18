@@ -78,13 +78,10 @@ class TestSeletorBilingue(unittest.TestCase):
 
         subtitulos = " ".join(item.value for item in at.subheader)
         markdown = " ".join(item.value for item in at.markdown)
-        captions = " ".join(item.value for item in at.caption)
 
         self.assertIn("Base de documentos", subtitulos)
-        self.assertIn("Fontes de Dados", markdown + " " + subtitulos)
-        self.assertIn("Como usar o NexusGeo IA", markdown)
-        self.assertIn("Idioma e Modo de Análise", markdown)
-        self.assertIn("Dica:", captions)
+        self.assertIn("O que você quer investigar?", markdown)
+        self.assertIn("Gerar dossiê", markdown)
         self.assertEqual(
             at.chat_input[0].placeholder,
             "Digite sua pergunta...",
@@ -99,32 +96,30 @@ class TestSeletorBilingue(unittest.TestCase):
 
         subtitulos = " ".join(item.value for item in at.subheader)
         markdown = " ".join(item.value for item in at.markdown)
-        captions = " ".join(item.value for item in at.caption)
 
         self.assertIn("Document Base (Upload)", subtitulos)
-        self.assertIn("Data Sources", markdown + " " + subtitulos)
         expanders = " ".join(item.label for item in at.expander)
         self.assertIn("Conversation History", expanders)
-        self.assertIn("How to use NexusGeo IA", markdown)
-        self.assertIn("Language & Analysis Mode", markdown)
-        self.assertIn("Tip:", captions)
+        self.assertIn("What do you want to investigate?", markdown)
+        self.assertIn("Generate dossier", markdown)
         self.assertEqual(
             at.chat_input[0].placeholder,
             "Type your question...",
         )
-
-        # Os rótulos dos toggles e das seções também acompanham o idioma.
-        self.assertEqual(
-            at.toggle(key="local_docs_enabled").label,
-            "📄 Local Document Base (PDF/MD/TXT)",
-        )
-        self.assertIn(
-            "SGB / RIGeo",
-            at.toggle(key="rigeo_enabled").label,
-        )
         self.assertEqual(
             at.button(key="novo_chat").label,
-            "➕ New Chat",
+            "New conversation",
+        )
+
+        # Os rótulos das fontes no popover "Ajustar" também acompanham o
+        # idioma (cobertura perdida quando os toggles da barra lateral saíram).
+        self.assertEqual(
+            at.checkbox(key="local_docs_enabled").label,
+            "Local base (PDF/MD/TXT)",
+        )
+        self.assertEqual(
+            at.checkbox(key="web_search_enabled").label,
+            "Web search",
         )
 
     def test_volta_para_portugues(self):
@@ -135,11 +130,14 @@ class TestSeletorBilingue(unittest.TestCase):
         self.assertFalse(at.exception)
         self.assertEqual(at.session_state["idioma"], "pt")
 
-        subtitulos = " ".join(item.value for item in at.subheader)
         markdown = " ".join(item.value for item in at.markdown)
 
-        self.assertIn("Fontes de Dados", markdown + " " + subtitulos)
-        self.assertIn("Como usar o NexusGeo IA", markdown)
+        self.assertIn("O que você quer investigar?", markdown)
+        self.assertIn("Gerar dossiê", markdown)
+        self.assertEqual(
+            at.checkbox(key="local_docs_enabled").label,
+            "Base local (PDF/MD/TXT)",
+        )
 
     def test_regioes_em_ingles_chegam_canonicas_ao_backend(self):
         capturado = {}
@@ -169,7 +167,7 @@ class TestSeletorBilingue(unittest.TestCase):
         ):
             at = AppTest.from_file(APP, default_timeout=40).run()
             at.button(key="idioma_en").click().run()
-            at.toggle(key="intl_geo_enabled").set_value(True).run()
+            at.checkbox(key="intl_geo_enabled").set_value(True).run()
 
             seletor = at.multiselect(key="intl_geo_regioes")
 

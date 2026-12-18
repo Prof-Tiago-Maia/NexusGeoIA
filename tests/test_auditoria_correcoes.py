@@ -14,6 +14,41 @@ import setup_llm
 class TestAuditoriaCorrecoes(unittest.TestCase):
     """Cobertura das correções de governança, VACUUM, OCR, RAG, GGUF e i18n."""
 
+    def test_classificar_intencao_repara_uma_vez(self):
+        fake_client = mock.MagicMock()
+        fake_client.chat.side_effect = [
+            {"message": {"content": "nao-eh-json"}},
+            {
+                "message": {
+                    "content": (
+                        '{"intencao": "RIGEO_ONLY", '
+                        '"justificativa": "pedido do SGB"}'
+                    )
+                }
+            },
+        ]
+        with mock.patch.object(llm_service, "cliente", fake_client):
+            res = llm_service.classificar_intencao_fontes(
+                "Estudos do SGB sobre o Amazonas",
+                [],
+                modelo="qwen3:4b",
+            )
+        self.assertEqual(res["intencao"], "RIGEO_ONLY")
+        self.assertTrue(res["reparado"])
+        self.assertEqual(fake_client.chat.call_count, 2)
+
+    def test_classificar_intencao_falha_apos_reparo(self):
+        fake_client = mock.MagicMock()
+        fake_client.chat.return_value = {"message": {"content": "nao-eh-json"}}
+        with mock.patch.object(llm_service, "cliente", fake_client):
+            with self.assertRaises(llm_service.ClassificacaoIntencaoError):
+                llm_service.classificar_intencao_fontes(
+                    "Pergunta",
+                    [],
+                    modelo="qwen3:4b",
+                )
+        self.assertEqual(fake_client.chat.call_count, 2)
+
     def test_extrair_contrato_governanca_sucesso_observed_inferred(self):
         fake_resp = {
             "message": {
@@ -38,12 +73,43 @@ class TestAuditoriaCorrecoes(unittest.TestCase):
             res = llm_service.extrair_contrato_governanca("Texto", [])
         self.assertIsNone(res)
 
-    def test_extrair_contrato_governanca_json_invalido_retorna_none(self):
+    def test_extrair_contrato_governanca_json_invalido_retorna_hold(self):
         fake_client = mock.MagicMock()
         fake_client.chat.return_value = {"message": {"content": "nao-eh-json"}}
         with mock.patch.object(llm_service, "Client", return_value=fake_client):
             res = llm_service.extrair_contrato_governanca("Texto", [])
-        self.assertIsNone(res)
+        self.assertIsNotNone(res)
+        self.assertEqual(res["veredito"], "HOLD")
+        self.assertEqual(
+            res["motivo_codigo"],
+            "governanca_extracao_invalida",
+        )
+        self.assertTrue(res["abstencao"])
+        self.assertEqual(fake_client.chat.call_count, 2)
+
+    def test_extrair_contrato_governanca_repara_uma_vez(self):
+        fake_client = mock.MagicMock()
+        fake_client.chat.side_effect = [
+            {"message": {"content": "nao-eh-json"}},
+            {
+                "message": {
+                    "content": (
+                        '{"claims": [{"texto": "Poço P1", '
+                        '"classificacao": "OBSERVED", '
+                        '"evidence_id": "E1"}]}'
+                    )
+                }
+            },
+        ]
+        with mock.patch.object(llm_service, "Client", return_value=fake_client):
+            res = llm_service.extrair_contrato_governanca(
+                "Poço P1 com água.",
+                [{"evidence_id": "E1", "fonte": "SIAGAS", "localizador": "p.1"}],
+            )
+        self.assertIsNotNone(res)
+        self.assertEqual(res["veredito"], "PASS")
+        self.assertTrue(res["reparado"])
+        self.assertEqual(fake_client.chat.call_count, 2)
 
     def test_extrair_contrato_governanca_claims_vazias_retorna_hold(self):
         fake_client = mock.MagicMock()

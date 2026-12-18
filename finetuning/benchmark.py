@@ -47,6 +47,7 @@ from finetuning import (
 TOLERANCIA_NUMERICA = 1e-9
 MAX_FALHAS_RELATORIO = 12
 SEMENTE_PADRAO = 42
+NUM_CTX_PADRAO = 32000
 
 # Catálogos de saída enviados no prompt. Eles espelham os códigos
 # estáveis do contrato (finetuning/contrato.py), do parser de sondagem
@@ -303,7 +304,15 @@ class PreditorOllama:
 
     nome = "ollama"
 
-    def __init__(self, modelo=None, host=None, timeout=60, seed=SEMENTE_PADRAO):
+    def __init__(
+        self,
+        modelo=None,
+        host=None,
+        timeout=60,
+        seed=SEMENTE_PADRAO,
+        num_ctx=NUM_CTX_PADRAO,
+        think=False,
+    ):
         host_padrao, modelo_padrao = _config_ollama()
         self.host = (
             host or os.getenv("OLLAMA_HOST") or host_padrao
@@ -311,6 +320,8 @@ class PreditorOllama:
         self.modelo = modelo or os.getenv("OLLAMA_MODEL") or modelo_padrao
         self.timeout = int(timeout)
         self.seed = int(seed)
+        self.num_ctx = int(num_ctx)
+        self.think = bool(think)
         self._think_suportado = True
         self._cancelado = threading.Event()
         self._trava = threading.Lock()
@@ -412,11 +423,12 @@ class PreditorOllama:
             "options": {
                 "temperature": 0,
                 "seed": self.seed,
+                "num_ctx": self.num_ctx,
             },
         }
 
         if self._think_suportado:
-            carga["think"] = False
+            carga["think"] = self.think
 
         corpo = self._post(carga)
         conteudo = (corpo.get("message") or {}).get("content") or ""
@@ -1556,12 +1568,10 @@ def selecionar_split(
 
     info = {
         "nome": nome,
-        "manifesto": str(
-            Path(
-                caminho_manifesto
-                if caminho_manifesto is not None
-                else split_mod.ARQUIVO_SPLIT
-            )
+        "manifesto": _caminho_relativo(
+            caminho_manifesto
+            if caminho_manifesto is not None
+            else split_mod.ARQUIVO_SPLIT
         ),
         "sha256_dataset": manifesto.get("sha256_dataset"),
         "total_registros_dataset": manifesto.get("total_registros"),
@@ -1572,6 +1582,17 @@ def selecionar_split(
     }
 
     return selecionados, info
+
+
+def _caminho_relativo(caminho):
+    """Caminho relativo à raiz do projeto, para relatório versionável."""
+
+    raiz = Path(__file__).resolve().parent.parent
+
+    try:
+        return Path(caminho).resolve().relative_to(raiz).as_posix()
+    except ValueError:
+        return str(caminho)
 
 
 def executar_benchmark(
@@ -1626,7 +1647,9 @@ def executar_benchmark(
         "preditor": getattr(preditor, "nome", type(preditor).__name__),
         "modelo": getattr(preditor, "modelo", None),
         "dataset": {
-            "arquivo": str(caminho_dataset or gerador.ARQUIVO_PADRAO),
+            "arquivo": _caminho_relativo(
+                caminho_dataset or gerador.ARQUIVO_PADRAO
+            ),
             "total": total_dataset,
             "avaliados": len(filtrados),
             "sha256": gerador.hash_registros(filtrados),
@@ -1866,6 +1889,20 @@ def main(argv=None) -> int:
     parser.add_argument("--ollama-modelo", default=None)
     parser.add_argument("--ollama-host", default=None)
     parser.add_argument("--ollama-seed", type=int, default=SEMENTE_PADRAO)
+    parser.add_argument(
+        "--ollama-think",
+        action="store_true",
+        help="Liga o raciocínio interno (ablação; o padrão é desligado).",
+    )
+    parser.add_argument(
+        "--ollama-num-ctx",
+        type=int,
+        default=NUM_CTX_PADRAO,
+        help=(
+            "Mesmo num_ctx para base e modelos ajustados; evita comparar "
+            "contextos diferentes (padrão: 32000)."
+        ),
+    )
     parser.add_argument("--timeout", type=int, default=60)
     parser.add_argument(
         "--prazo-registro",
@@ -1945,6 +1982,8 @@ def main(argv=None) -> int:
             host=argumentos.ollama_host,
             timeout=argumentos.timeout,
             seed=argumentos.ollama_seed,
+            num_ctx=argumentos.ollama_num_ctx,
+            think=argumentos.ollama_think,
         )
 
         if not preditor.disponivel():

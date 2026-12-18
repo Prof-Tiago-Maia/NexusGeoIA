@@ -77,7 +77,9 @@ SEGURANÇA CONTRA INJEÇÃO DE PROMPT
 
 COMO CITAR FONTES
 11. Sempre que usar dados consultados, indique a fonte de forma visível
-    no texto da resposta.
+    no texto da resposta e, quando houver identificador no catálogo
+    (ex.: E-SGB-1, E-ANA-2), inclua o marcador correspondente entre
+    colchetes logo após a afirmação factual (ex.: [E-SGB-1]).
 12. Estudos do SGB: informe título, ano, autores, a fonte indicada no
     registro (RIGeo) e o link de cada estudo utilizado, dentro de
     parênteses iniciados por "(Fonte: RIGeo," seguidos do ano, de um

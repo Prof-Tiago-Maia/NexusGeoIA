@@ -67,7 +67,7 @@ def montar_catalogo(dados):
             pagina = trecho.get("pagina") or trecho.get("page")
             secao = trecho.get("secao") or trecho.get("section")
             localizador = f"p.{pagina}" if pagina else (str(secao) if secao else f"trecho {idx}")
-            _adicionar({
+            item = {
                 "evidence_id": eid,
                 "tipo": "documento",
                 "fonte": doc_nome,
@@ -75,7 +75,16 @@ def montar_catalogo(dados):
                 "localizador": localizador,
                 "trecho": _limpar_texto(trecho.get("texto")),
                 "coletado_em": str(trecho.get("coletado_em") or coletado_padrao),
-            })
+            }
+
+            # O SHA-256 identifica a versão do arquivo que gerou o trecho;
+            # sem ele a citação não é auditável contra o documento original.
+            hash_doc = str(trecho.get("sha256") or "").strip()
+
+            if hash_doc:
+                item["hash"] = hash_doc
+
+            _adicionar(item)
 
     # 2. Fontes externas e nacionais
     mapa_fontes = [
@@ -136,3 +145,97 @@ def montar_catalogo(dados):
             })
 
     return catalogo
+
+
+LIMITE_TOKENS_CATALOGO_PADRAO = 8000
+
+CARACTERES_POR_TOKEN = 4
+
+
+def _origem_do_item(item):
+    """Agrupa o item pela sigla da fonte no ``evidence_id`` (E-SGB-1 → SGB)."""
+
+    partes = str(item.get("evidence_id") or "").split("-")
+
+    return partes[1] if len(partes) > 1 else "OUTROS"
+
+
+def empacotar_catalogo(catalogo, limite_tokens=None, custo=None):
+    """Seleciona itens por rodízio de fontes até o orçamento de tokens.
+
+    O rodízio evita que uma fonte grande consuma todo o orçamento e
+    deixe as demais de fora. Devolve ``(selecionados, cortados)`` na
+    ordem original do catálogo; o catálogo completo continua sendo o
+    usado pela governança, porque o corte vale só para o texto que vai
+    ao modelo.
+    """
+
+    itens = [item for item in (catalogo or []) if isinstance(item, dict)]
+
+    if not itens:
+        return [], 0
+
+    seletor = custo or (lambda item: len(str(item)))
+
+    try:
+        limite = int(
+            LIMITE_TOKENS_CATALOGO_PADRAO if limite_tokens is None
+            else limite_tokens
+        )
+    except (TypeError, ValueError):
+        limite = LIMITE_TOKENS_CATALOGO_PADRAO
+
+    if limite <= 0:
+        return [], len(itens)
+
+    orcamento_caracteres = limite * CARACTERES_POR_TOKEN
+
+    grupos = {}
+    ordem = []
+
+    for item in itens:
+        origem = _origem_do_item(item)
+
+        if origem not in grupos:
+            grupos[origem] = []
+            ordem.append(origem)
+
+        grupos[origem].append(item)
+
+    indices = {origem: 0 for origem in ordem}
+    selecionados = []
+    usados = 0
+    cortados = 0
+    restantes = len(itens)
+
+    while restantes:
+        avancou = False
+
+        for origem in ordem:
+            indice = indices[origem]
+
+            if indice >= len(grupos[origem]):
+                continue
+
+            item = grupos[origem][indice]
+            indices[origem] = indice + 1
+            restantes -= 1
+            avancou = True
+
+            tamanho = int(seletor(item))
+
+            if usados + tamanho <= orcamento_caracteres:
+                selecionados.append(item)
+                usados += tamanho
+            else:
+                cortados += 1
+
+        if not avancou:
+            break
+
+    if not cortados:
+        return itens, 0
+
+    escolhidos = {id(item) for item in selecionados}
+
+    return [item for item in itens if id(item) in escolhidos], cortados

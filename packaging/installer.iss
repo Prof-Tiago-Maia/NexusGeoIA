@@ -4,7 +4,7 @@
 ; Compile com packaging\build_installer.ps1 ou diretamente:
 ;     ISCC.exe packaging\installer.iss
 ;
-; Saida: dist\NexusGeoIA_v1.0.0_Setup.exe
+; Saida: dist\NexusGeoIA_v1.0.1_Setup.exe
 ;
 ; O pacote --onedir gerado por packaging\assistente.spec
 ; (dist\NexusGeoIA\NexusGeoIA.exe + dist\NexusGeoIA\_internal\) e
@@ -22,7 +22,7 @@
 ; ---------------------------------------------------------------------------
 
 #define MyAppName "NexusGeo IA"
-#define MyAppVersion "1.0.0"
+#define MyAppVersion "1.0.1"
 #define MyAppPublisher "NexusGeo IA"
 #define MyAppExeName "NexusGeoIA.exe"
 #define MyAppDirName "NexusGeoIA"
@@ -31,8 +31,8 @@
 ; AppId fixo: atualiza a mesma instalacao em versoes futuras.
 AppId={{8F2C1A54-3B7D-4E6A-9C21-5D4B7A1E9F03}
 AppName=NexusGeo IA
-AppVersion=1.0.0
-AppVerName=NexusGeo IA v1.0.0
+AppVersion=1.0.1
+AppVerName=NexusGeo IA v1.0.1
 AppPublisher=NexusGeo IA
 DefaultDirName={autopf}\{#MyAppDirName}
 DefaultGroupName={#MyAppName}
@@ -40,7 +40,7 @@ DisableProgramGroupPage=yes
 UninstallDisplayIcon={app}\{#MyAppExeName}
 UninstallDisplayName={#MyAppName}
 OutputDir=..\dist
-OutputBaseFilename=NexusGeoIA_v1.0.0_Setup
+OutputBaseFilename=NexusGeoIA_v1.0.1_Setup
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern

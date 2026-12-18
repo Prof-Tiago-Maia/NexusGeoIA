@@ -63,6 +63,9 @@ jobs:
       - name: Lint (F, E9, B)
         run: python -m ruff check --select F,E9,B .
 
+      - name: Documentacao (links, paridade, versao)
+        run: python packaging/verificar_documentacao.py
+
       - name: Testes offline
         env:
           ASSISTENTE_DATA_DIR: ${{ runner.temp }}/nexusgeo_ci_dados

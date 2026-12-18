@@ -1215,6 +1215,19 @@ def _instrucoes_cruzamento_hidrico(dados):
     )
 
 
+
+def _fonte_tem_resultado(chave, valor):
+    """Indica se a fonte presente em dados trouxe registros/trechos reais."""
+
+    if not isinstance(valor, dict):
+        return False
+
+    if chave == "documentos":
+        return bool(valor.get("trechos"))
+
+    return bool(valor.get("registros"))
+
+
 def montar_prompt_sistema(dados=None, texto_base=None, pergunta=None):
     """Monta o system prompt dinâmico de uma consulta.
 
@@ -1240,6 +1253,8 @@ def montar_prompt_sistema(dados=None, texto_base=None, pergunta=None):
     instrucoes = []
 
     if dados:
+        sem_registros = []
+
         if "documentos" in dados:
             documentos = dados.get("documentos") or {}
             trechos = documentos.get("trechos") or []
@@ -1249,22 +1264,27 @@ def montar_prompt_sistema(dados=None, texto_base=None, pergunta=None):
                     _instrucoes_documentos(trechos, pergunta=pergunta)
                 )
             else:
-                instrucoes.append(_instrucoes_documentos())
+                sem_registros.append("Documentos (RAG)")
 
         if "sgb" in dados:
-            instrucoes.append(_instrucoes_sgb())
+            if _fonte_tem_resultado("sgb", dados.get("sgb")):
+                instrucoes.append(_instrucoes_sgb())
+            else:
+                sem_registros.append("Estudos do SGB (RIGeo)")
 
-        if "ana" in dados:
-            instrucoes.append(_instrucoes_ana(dados))
+        for chave, rotulo, funcao in (
+            ("ana", "ANA / HidroWeb", _instrucoes_ana),
+            ("siagas", "SIAGAS / RIMAS", _instrucoes_siagas),
+            ("macrostrat", "Macrostrat", _instrucoes_macrostrat),
+            ("geossit", "INDE / GEOSSIT", _instrucoes_geossit),
+        ):
+            if chave not in dados:
+                continue
 
-        if "siagas" in dados:
-            instrucoes.append(_instrucoes_siagas(dados))
-
-        if "macrostrat" in dados:
-            instrucoes.append(_instrucoes_macrostrat(dados))
-
-        if "geossit" in dados:
-            instrucoes.append(_instrucoes_geossit(dados))
+            if _fonte_tem_resultado(chave, dados.get(chave)):
+                instrucoes.append(funcao(dados))
+            else:
+                sem_registros.append(rotulo)
 
         # O cruzamento entra depois das duas tabelas: ele só faz sentido
         # quando as duas fontes hidrológicas devolveram registros.
@@ -1273,23 +1293,33 @@ def montar_prompt_sistema(dados=None, texto_base=None, pergunta=None):
         if cruzamento:
             instrucoes.append(cruzamento)
 
-        if "geosgb" in dados:
-            instrucoes.append(_instrucoes_geosgb(dados))
+        for chave, rotulo, funcao in (
+            ("geosgb", "GeoSGB", _instrucoes_geosgb),
+            ("anm", "ANM / SIGMINE", _instrucoes_anm),
+            ("web", "Web aberta", _instrucoes_web),
+            ("openalex", "OpenAlex", _instrucoes_openalex),
+            ("usgs", "USGS ScienceBase", _instrucoes_usgs),
+            (
+                "intl_geo",
+                "Serviços Geológicos Internacionais",
+                _instrucoes_servicos_geologicos,
+            ),
+        ):
+            if chave not in dados:
+                continue
 
-        if "anm" in dados:
-            instrucoes.append(_instrucoes_anm(dados))
+            if _fonte_tem_resultado(chave, dados.get(chave)):
+                instrucoes.append(funcao(dados))
+            else:
+                sem_registros.append(rotulo)
 
-        if "web" in dados:
-            instrucoes.append(_instrucoes_web(dados))
-
-        if "openalex" in dados:
-            instrucoes.append(_instrucoes_openalex(dados))
-
-        if "usgs" in dados:
-            instrucoes.append(_instrucoes_usgs(dados))
-
-        if "intl_geo" in dados:
-            instrucoes.append(_instrucoes_servicos_geologicos(dados))
+        if sem_registros:
+            instrucoes.append(
+                "- Fontes consultadas sem registros utilizáveis: "
+                + ", ".join(sem_registros)
+                + ". Não invente dados dessas fontes e informe a ausência "
+                "quando ela for relevante para a pergunta."
+            )
 
     if instrucoes:
         partes.append(

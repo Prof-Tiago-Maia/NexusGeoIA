@@ -603,6 +603,9 @@ TEXTOS_I18N = {
             "amostragem representativa (início, seções centrais e "
             "conclusões) para cobrir os arquivos por inteiro."
         ),
+        "status_busca_semantica": (
+            "Busca híbrida: lexical + bigramas + sinal semântico (bge-m3)."
+        ),
         "status_trechos": (
             "{recuperados} trecho(s) por palavra-chave · {amostrados} "
             "por amostragem representativa."
@@ -1019,6 +1022,14 @@ TEXTOS_I18N = {
         "governanca_motivo_fonte_indisponivel": (
             "A fonte está indisponível; o resultado exige nova tentativa."
         ),
+        "governanca_motivo_divergencia_factual": (
+            "Divergência factual detectada entre afirmação OBSERVED e a "
+            "evidência citada."
+        ),
+        "governanca_motivo_contradicao_semantica": (
+            "A evidência citada não sustenta a afirmação OBSERVED "
+            "(contradição semântica)."
+        ),
         "governanca_motivo_contrato_valido": (
             "Contrato válido: todas as afirmações OBSERVED têm evidência."
         ),
@@ -1116,7 +1127,7 @@ TEXTOS_I18N = {
             "Abre o manual oficial ilustrado do NexusGeo IA "
             "(funciona 100% offline)."
         ),
-        "modal_guia_titulo": "Guia & Tutorial — NexusGeo IA v1.0.0",
+        "modal_guia_titulo": f"Guia & Tutorial — {APP_DISPLAY_NAME}",
         "modal_guia_baixar_md": "Baixar Manual Completo (.md)",
         "modal_guia_indisponivel": (
             "Manual do usuário não encontrado neste pacote ({caminho})."
@@ -1260,7 +1271,219 @@ TEXTOS_I18N = {
         "governanca_veredito_hold": "HOLD · revisão necessária",
         "governanca_veredito_fail": "FAIL · não conforme",
         "governanca_badge_observed": "OBSERVED · {n}",
+        "governanca_badge_derived": "DERIVED · {n}",
         "governanca_badge_inferred": "INFERRED · {n}",
+        "f6_aba_consulta": "Consulta",
+        "f6_aba_dossie": "Dossiê",
+        "f6_aba_mapa": "Mapa",
+        "f6_aba_dados": "Dados",
+        "f6_aba_consulta_ajuda": (
+            "Pergunte às fontes ativas e acompanhe a resposta auditável, "
+            "com governança e fontes por turno."
+        ),
+        "f6_aba_dossie_ajuda": (
+            "Relatório de área em 6 seções a partir de um ponto, folha CIM "
+            "ou raio, com unidade, idades e ocorrências."
+        ),
+        "f6_aba_mapa_ajuda": (
+            "Ferramentas espaciais: coordenadas, GMS, folhas CIM e pacote "
+            "offline para levar ao QGIS."
+        ),
+        "f6_aba_dados_ajuda": (
+            "Tabelas extraídas e exportação segura, além da grade De–Até de "
+            "sondagem com validação de intervalos."
+        ),
+        "f7_visao_titulo": "Figuras e tabelas (leitura visual)",
+        "f7_visao_sem_documentos": (
+            "Nenhum PDF ou imagem no acervo para ler com visão."
+        ),
+        "f7_visao_escolher": "Documento",
+        "f7_visao_analisar": "Analisar com visão",
+        "f7_visao_reanalisar": "Analisar de novo",
+        "f7_visao_processando": "Lendo as páginas com qwen3-vl...",
+        "f7_visao_ok": "Leitura consistente com o OCR da página.",
+        "f7_visao_revisar": "Revisar: {motivos}.",
+        "f7_visao_cache": "Resultado em cache de {data}.",
+        "f7_visao_tabelas": "**Tabelas ({n})**",
+        "f7_visao_figuras": "**Figuras ({n})**",
+        "f7_visao_sem_tabelas": "Nenhuma tabela encontrada nas páginas analisadas.",
+        "f7_visao_tabela_n": "Tabela {n}",
+        "f7_visao_tabela_vazia": "A tabela voltou sem linhas legíveis.",
+        "f7_visao_tabela_pagina": "{titulo} · página {pagina}",
+        "f7_visao_figura_n": "Figura {n}",
+        "f7_visao_figura_linha": "- **{titulo}** (p. {pagina}) — {descricao}",
+        "f6_fontes_responderam": "{ok} de {total} fontes responderam",
+        "f6_estado_ok": "ok",
+        "f6_estado_cache": "cache",
+        "f6_estado_vazio": "vazio",
+        "f6_estado_falha": "falha",
+        "f6_unidade_no_ponto": "Unidade no ponto",
+        "f6_campo_unidade": "Unidade",
+        "f6_campo_idade": "Idade",
+        "f6_campo_escala": "Escala",
+        "f6_campo_fonte": "Fonte",
+        "f6_selecione_marcador": "Clique em um marcador [E-...] para inspecionar o trecho e a fonte.",
+        "f6_abrir_fonte": "Abrir fonte",
+        "f6_checar_fundo": "Checar a fundo",
+        "f6_ajustar_fontes": "Ajustar · {n} fontes",
+        "f6_preset_mineral": "Mineral",
+        "f6_preset_hidro": "Hidro",
+        "f6_preset_artigos": "Artigos",
+        "f6_preset_completo": "Completo",
+        "f6_gerar_dossie": "Gerar dossiê",
+        "f6_dossie_titulo": "Dossiê de área (plano fixo · 10 passos)",
+        "f6_dossie_subtitulo": "Informe um ponto, folha CIM ou raio (teto: 1 folha 1:250.000) para gerar o relatório auditável em 6 seções.",
+        "f6_orientacao_titulo": "Bem-vindo ao NexusGeo IA",
+        "f6_orientacao_subtitulo": "Três passos para começar",
+        "f6_orientacao_comecar": "Começar",
+        "f6_orientacao_nao_mostrar": "Não mostrar de novo",
+        "f6_orientacao_passo_1": (
+            "**1. Fontes e perfil:** ajuste as fontes em *Presets*/*Ajustar* e o "
+            "modo de análise no rodapé."
+        ),
+        "f6_orientacao_passo_2": (
+            "**2. Pergunte ou gere um dossiê:** use o campo de pergunta ou o "
+            "cartão *Gerar dossiê* para um relatório auditável da área."
+        ),
+        "f6_orientacao_passo_3": (
+            "**3. Confira o lastro:** cada resposta traz veredito, selos "
+            "OBSERVED/DERIVED/INFERRED e marcadores [E-...] clicáveis com a fonte."
+        ),
+        "f6_o_que_investigar": "O que você quer investigar?",
+        "f6_fontes_ativas_contagem": "{n} fontes ativas",
+        "f6_evidencia_gaveta": "Evidência",
+        "f6_nova_conversa": "Nova conversa",
+        "f6_acervo_titulo": "Acervo ({n})",
+        "f6_configuracoes": "Configurações",
+        "f6_guia": "Guia",
+        "f6_subaba_tabelas": "Tabelas",
+        "f6_subaba_sondagem": "Sondagem",
+        "f6_grupo_geologia": "Geologia",
+        "f6_grupo_mineral": "Mineral",
+        "f6_grupo_hidricos": "Hídricos",
+        "f6_grupo_literatura": "Literatura",
+        "f6_fonte_local": "Base local (PDF/MD/TXT)",
+        "f6_fonte_rigeo": "SGB / RIGeo",
+        "f6_fonte_geosgb": "GeoSGB (Ocorrências)",
+        "f6_fonte_anm": "ANM / SIGMINE",
+        "f6_fonte_ana": "ANA / HidroWeb",
+        "f6_fonte_siagas": "SIAGAS / RIMAS",
+        "f6_fonte_geossit": "INDE / GEOSSIT",
+        "f6_fonte_macrostrat": "Macrostrat",
+        "f6_fonte_openalex": "OpenAlex",
+        "f6_fonte_web": "Busca na web",
+        "f6_fonte_intl": "Serviços internacionais",
+        "f6_presets_label": "Presets",
+        "f6_dossie_entrada": "Entrada",
+        "f6_dossie_modo_coordenada": "Coordenada",
+        "f6_dossie_modo_cim": "Folha CIM",
+        "f6_dossie_lat": "Latitude",
+        "f6_dossie_lon": "Longitude",
+        "f6_dossie_raio": "Raio (km)",
+        "f6_dossie_municipio": "Município (opcional)",
+        "f6_dossie_municipio_dica": (
+            "usado por ANM, ANA e SIAGAS quando o ponto não tem ocorrências"
+        ),
+        "f6_dossie_uf": "UF",
+        "f6_dossie_folha": "Folha CIM",
+        "f6_dossie_plano_titulo": "Plano · 10 passos",
+        "f6_dossie_executando": "Executando plano fixo do dossiê...",
+        "f6_dossie_concluido": "Dossiê concluído",
+        "f6_dossie_falhou": "Falha ao gerar dossiê",
+        "f6_dossie_erro_geral": "Falha ao gerar dossiê.",
+        "f6_dossie_metric_area": "Área (km²)",
+        "f6_dossie_metric_folha": "Folha CIM",
+        "f6_dossie_metric_passos": "Passos executados",
+        "f6_dossie_metric_lacunas": "Lacunas",
+        "f6_dossie_metric_nao_avaliados": "Passos não avaliados",
+        "f6_dossie_baixar_md": "Baixar .md",
+        "f6_dossie_baixar_geojson": "Baixar .geojson",
+        "f6_dossie_baixar_jsonl": "Baixar registro.jsonl",
+        "f6_dossie_teto_info": "Plano fixo · ≈ {area} km² · dentro do teto ({teto} km²)",
+        "f6_dossie_col_sigla": "Sigla",
+        "f6_dossie_col_nome": "Unidade",
+        "f6_dossie_col_hierarquia": "Hierarquia",
+        "f6_dossie_col_litotipos": "Litotipos",
+        "f6_dossie_col_legenda": "Legenda",
+        "f6_dossie_col_escala": "Escala",
+        "f6_dossie_col_era": "Era",
+        "f6_dossie_col_idade": "Idade (Ma)",
+        "f6_dossie_tabela_litologia": "Litologia das unidades no ponto",
+        "f6_dossie_tabela_idades": "Idades atribuídas às unidades",
+        "dossie_erro_area_invalida": "Área inválida ou nula.",
+        "dossie_erro_teto_area": (
+            "Área solicitada ({area:,.1f} km²) excede o teto de uma folha "
+            "1:250.000 ({teto:,.0f} km²). Reduza o raio ou escolha uma folha "
+            "de maior detalhe."
+        ),
+        "dossie_erro_escala_invalida": "Escala inválida: {escala}.",
+        "dossie_erro_teto_escala": (
+            "A folha {escala} é mais generalizada que o teto {teto}; "
+            "escolha uma folha de maior detalhe."
+        ),
+        "dossie_erro_resolver": "Não foi possível resolver a área informada: {erro}",
+        "dossie_lacuna_nao_avaliado": (
+            "- O passo `{passo}` não foi avaliado ({motivo}); ausência de "
+            "avaliação não é evidência de ausência geológica."
+        ),
+        "dossie_lacuna_vazio": (
+            "- A fonte `{passo}` foi consultada e não retornou registros nesta "
+            "data ({data}); ausência de registro não implica inexistência "
+            "geológica."
+        ),
+        "dossie_lacuna_falha": (
+            "- A fonte `{passo}` falhou ou excedeu o prazo ({detalhe}) em {data}."
+        ),
+        "dossie_todas_fontes_ok": (
+            "Todas as fontes previstas no plano fixo retornaram registros nesta data."
+        ),
+        "dossie_secao_area": "Área",
+        "dossie_secao_geologia": "Geologia",
+        "dossie_secao_recursos_minerais": "Recursos minerais",
+        "dossie_secao_hidricos": "Hídricos",
+        "dossie_secao_documentos": "Documentos",
+        "dossie_secao_lacunas": "Lacunas",
+        "dossie_secao_nao_avaliada": "Não avaliado nesta versão (passos: {passos}).",
+        "dossie_fonte_anm": "Processos minerários (ANM/SIGMINE)",
+        "dossie_fonte_ana": "Estações hidrometeorológicas (ANA/HidroWeb)",
+        "dossie_fonte_siagas": "Poços tubulares (SIAGAS/RIMAS)",
+        "dossie_fonte_documentos": "Documentos locais (RAG)",
+        "dossie_fonte_rigeo": "Estudos do SGB (RIGeo)",
+        "dossie_fonte_nao_avaliada": "**{fonte}**: não avaliada ({motivo}).",
+        "dossie_fonte_falha": "**{fonte}**: falha na consulta ({detalhe}).",
+        "dossie_fonte_vazio": "**{fonte}**: nenhum registro encontrado.",
+        "dossie_fonte_vazio_acervo": (
+            "**{fonte}**: nenhum documento do acervo casou com o termo."
+        ),
+        "dossie_sem_substancia": (
+            "sem substância nas ocorrências do entorno para consultar a ANM"
+        ),
+        "dossie_sem_municipio": (
+            "município não identificado nas ocorrências do entorno"
+        ),
+        "dossie_sem_termo": "sem folha CIM ou unidade para montar o termo",
+        "dossie_area_linha": (
+            "Ponto WGS84 ({lat:.4f}, {lon:.4f}), raio {raio} km "
+            "(≈ {area} km²), folha CIM `{folha}`."
+        ),
+        "dossie_sem_unidade": (
+            "Nenhuma unidade litoestratigráfica retornada para o ponto na "
+            "escala consultada."
+        ),
+        "dossie_ocorrencias_vazio": (
+            "A consulta ao GeoSGB foi concluída e não retornou ocorrências "
+            "minerais nesta janela."
+        ),
+        "dossie_ocorrencias_falha": (
+            "Não foi possível consultar as ocorrências minerais no GeoSGB "
+            "({detalhe}). A ausência de registros abaixo não é evidência de "
+            "ausência."
+        ),
+        "dossie_md_titulo": "Dossiê de Área — {titulo}",
+        "dossie_md_gerado": "Gerado em: {data}",
+        "dossie_md_area": "Área estimada: {area} km²",
+        "dossie_md_folha": "Folha CIM: {folha}",
+        "dossie_md_escala": "Escala do mapa: {escala}",
         "governanca_motivo": "Motivo objetivo: {motivo}",
         "governanca_sem_afirmacoes": (
             "A resposta não trouxe afirmações estruturadas; o veredito "
@@ -2133,6 +2356,9 @@ TEXTOS_I18N = {
             "was used (beginning, central sections and conclusions) to "
             "cover the files in full."
         ),
+        "status_busca_semantica": (
+            "Hybrid search: lexical + bigrams + semantic signal (bge-m3)."
+        ),
         "status_trechos": (
             "{recuperados} excerpt(s) by keyword · {amostrados} by "
             "representative sampling."
@@ -2531,6 +2757,14 @@ TEXTOS_I18N = {
         "governanca_motivo_fonte_indisponivel": (
             "The source is unavailable; the result requires a retry."
         ),
+        "governanca_motivo_divergencia_factual": (
+            "Factual mismatch detected between OBSERVED claim and cited "
+            "evidence."
+        ),
+        "governanca_motivo_contradicao_semantica": (
+            "The cited evidence does not support the OBSERVED claim "
+            "(semantic contradiction)."
+        ),
         "governanca_motivo_contrato_valido": (
             "Valid contract: every OBSERVED claim has evidence."
         ),
@@ -2628,7 +2862,7 @@ TEXTOS_I18N = {
             "Opens the official illustrated NexusGeo IA user guide "
             "(works 100% offline)."
         ),
-        "modal_guia_titulo": "Guide & Tutorial — NexusGeo IA v1.0.0",
+        "modal_guia_titulo": f"Guide & Tutorial — {APP_DISPLAY_NAME}",
         "modal_guia_baixar_md": "Download Full Guide (.md)",
         "modal_guia_indisponivel": (
             "User guide not found in this package ({caminho})."
@@ -2770,7 +3004,219 @@ TEXTOS_I18N = {
         "governanca_veredito_hold": "HOLD · review required",
         "governanca_veredito_fail": "FAIL · non-compliant",
         "governanca_badge_observed": "OBSERVED · {n}",
+        "governanca_badge_derived": "DERIVED · {n}",
         "governanca_badge_inferred": "INFERRED · {n}",
+        "f6_aba_consulta": "Query",
+        "f6_aba_dossie": "Dossier",
+        "f6_aba_mapa": "Map",
+        "f6_aba_dados": "Data",
+        "f6_aba_consulta_ajuda": (
+            "Ask the active sources and follow the auditable answer, with "
+            "governance and per-turn sources."
+        ),
+        "f6_aba_dossie_ajuda": (
+            "Six-section area report from a point, CIM sheet or radius, "
+            "with unit, ages and mineral occurrences."
+        ),
+        "f6_aba_mapa_ajuda": (
+            "Spatial tools: coordinates, DMS, CIM sheets and the offline "
+            "package for QGIS."
+        ),
+        "f6_aba_dados_ajuda": (
+            "Extracted tables and safe export, plus the De–Até drilling "
+            "grid with interval validation."
+        ),
+        "f7_visao_titulo": "Figures and tables (visual reading)",
+        "f7_visao_sem_documentos": (
+            "No PDF or image in the collection to read with vision."
+        ),
+        "f7_visao_escolher": "Document",
+        "f7_visao_analisar": "Analyse with vision",
+        "f7_visao_reanalisar": "Analyse again",
+        "f7_visao_processando": "Reading the pages with qwen3-vl...",
+        "f7_visao_ok": "Reading is consistent with the page OCR.",
+        "f7_visao_revisar": "Review: {motivos}.",
+        "f7_visao_cache": "Cached result from {data}.",
+        "f7_visao_tabelas": "**Tables ({n})**",
+        "f7_visao_figuras": "**Figures ({n})**",
+        "f7_visao_sem_tabelas": "No table found in the analysed pages.",
+        "f7_visao_tabela_n": "Table {n}",
+        "f7_visao_tabela_vazia": "The table came back without readable rows.",
+        "f7_visao_tabela_pagina": "{titulo} · page {pagina}",
+        "f7_visao_figura_n": "Figure {n}",
+        "f7_visao_figura_linha": "- **{titulo}** (p. {pagina}) — {descricao}",
+        "f6_fontes_responderam": "{ok} of {total} sources responded",
+        "f6_estado_ok": "ok",
+        "f6_estado_cache": "cache",
+        "f6_estado_vazio": "empty",
+        "f6_estado_falha": "failed",
+        "f6_unidade_no_ponto": "Unit at point",
+        "f6_campo_unidade": "Unit",
+        "f6_campo_idade": "Age",
+        "f6_campo_escala": "Scale",
+        "f6_campo_fonte": "Source",
+        "f6_selecione_marcador": "Click an [E-...] marker to inspect the excerpt and source.",
+        "f6_abrir_fonte": "Open source",
+        "f6_checar_fundo": "Deep check",
+        "f6_ajustar_fontes": "Adjust · {n} sources",
+        "f6_preset_mineral": "Mineral",
+        "f6_preset_hidro": "Hydro",
+        "f6_preset_artigos": "Papers",
+        "f6_preset_completo": "Full",
+        "f6_gerar_dossie": "Generate dossier",
+        "f6_dossie_titulo": "Area dossier (fixed plan · 10 steps)",
+        "f6_dossie_subtitulo": "Provide a point, CIM sheet or radius (ceiling: one 1:250,000 sheet) to generate the auditable 6-section report.",
+        "f6_orientacao_titulo": "Welcome to NexusGeo IA",
+        "f6_orientacao_subtitulo": "Three steps to get started",
+        "f6_orientacao_comecar": "Get started",
+        "f6_orientacao_nao_mostrar": "Do not show again",
+        "f6_orientacao_passo_1": (
+            "**1. Sources and profile:** adjust the sources under "
+            "*Presets*/*Adjust* and the analysis mode in the footer."
+        ),
+        "f6_orientacao_passo_2": (
+            "**2. Ask or generate a dossier:** use the question field or the "
+            "*Generate dossier* card for an auditable area report."
+        ),
+        "f6_orientacao_passo_3": (
+            "**3. Check the evidence:** every answer carries a verdict, "
+            "OBSERVED/DERIVED/INFERRED badges and clickable [E-...] markers "
+            "with the source."
+        ),
+        "f6_o_que_investigar": "What do you want to investigate?",
+        "f6_fontes_ativas_contagem": "{n} active sources",
+        "f6_evidencia_gaveta": "Evidence",
+        "f6_nova_conversa": "New conversation",
+        "f6_acervo_titulo": "Library ({n})",
+        "f6_configuracoes": "Settings",
+        "f6_guia": "Guide",
+        "f6_subaba_tabelas": "Tables",
+        "f6_subaba_sondagem": "Drilling",
+        "f6_grupo_geologia": "Geology",
+        "f6_grupo_mineral": "Mineral",
+        "f6_grupo_hidricos": "Water",
+        "f6_grupo_literatura": "Literature",
+        "f6_fonte_local": "Local base (PDF/MD/TXT)",
+        "f6_fonte_rigeo": "SGB / RIGeo",
+        "f6_fonte_geosgb": "GeoSGB (occurrences)",
+        "f6_fonte_anm": "ANM / SIGMINE",
+        "f6_fonte_ana": "ANA / HidroWeb",
+        "f6_fonte_siagas": "SIAGAS / RIMAS",
+        "f6_fonte_geossit": "INDE / GEOSSIT",
+        "f6_fonte_macrostrat": "Macrostrat",
+        "f6_fonte_openalex": "OpenAlex",
+        "f6_fonte_web": "Web search",
+        "f6_fonte_intl": "International surveys",
+        "f6_presets_label": "Presets",
+        "f6_dossie_entrada": "Input",
+        "f6_dossie_modo_coordenada": "Coordinate",
+        "f6_dossie_modo_cim": "CIM sheet",
+        "f6_dossie_lat": "Latitude",
+        "f6_dossie_lon": "Longitude",
+        "f6_dossie_raio": "Radius (km)",
+        "f6_dossie_municipio": "Municipality (optional)",
+        "f6_dossie_municipio_dica": (
+            "used by ANM, ANA and SIAGAS when the point has no occurrences"
+        ),
+        "f6_dossie_uf": "State",
+        "f6_dossie_folha": "CIM sheet",
+        "f6_dossie_plano_titulo": "Plan · 10 steps",
+        "f6_dossie_executando": "Running the fixed dossier plan...",
+        "f6_dossie_concluido": "Dossier complete",
+        "f6_dossie_falhou": "Dossier generation failed",
+        "f6_dossie_erro_geral": "Failed to generate the dossier.",
+        "f6_dossie_metric_area": "Area (km²)",
+        "f6_dossie_metric_folha": "CIM sheet",
+        "f6_dossie_metric_passos": "Steps executed",
+        "f6_dossie_metric_lacunas": "Gaps",
+        "f6_dossie_metric_nao_avaliados": "Steps not assessed",
+        "f6_dossie_baixar_md": "Download .md",
+        "f6_dossie_baixar_geojson": "Download .geojson",
+        "f6_dossie_baixar_jsonl": "Download record.jsonl",
+        "f6_dossie_teto_info": "Fixed plan · ≈ {area} km² · within the ceiling ({teto} km²)",
+        "f6_dossie_col_sigla": "Code",
+        "f6_dossie_col_nome": "Unit",
+        "f6_dossie_col_hierarquia": "Rank",
+        "f6_dossie_col_litotipos": "Lithotypes",
+        "f6_dossie_col_legenda": "Legend",
+        "f6_dossie_col_escala": "Scale",
+        "f6_dossie_col_era": "Era",
+        "f6_dossie_col_idade": "Age (Ma)",
+        "f6_dossie_tabela_litologia": "Unit lithology at the point",
+        "f6_dossie_tabela_idades": "Ages assigned to the units",
+        "dossie_erro_area_invalida": "Invalid or null area.",
+        "dossie_erro_teto_area": (
+            "Requested area ({area:,.1f} km²) exceeds the 1:250,000 sheet "
+            "ceiling ({teto:,.0f} km²). Reduce the radius or choose a more "
+            "detailed sheet."
+        ),
+        "dossie_erro_escala_invalida": "Invalid scale: {escala}.",
+        "dossie_erro_teto_escala": (
+            "Sheet {escala} is more generalized than the {teto} ceiling; "
+            "choose a more detailed sheet."
+        ),
+        "dossie_erro_resolver": "Could not resolve the given area: {erro}",
+        "dossie_lacuna_nao_avaliado": (
+            "- Step `{passo}` was not assessed ({motivo}); lack of "
+            "assessment is not evidence of geological absence."
+        ),
+        "dossie_lacuna_vazio": (
+            "- Source `{passo}` was queried and returned no records on this "
+            "date ({data}); absence of records does not imply geological "
+            "absence."
+        ),
+        "dossie_lacuna_falha": (
+            "- Source `{passo}` failed or timed out ({detalhe}) on {data}."
+        ),
+        "dossie_todas_fontes_ok": (
+            "All sources in the fixed plan returned records on this date."
+        ),
+        "dossie_secao_area": "Area",
+        "dossie_secao_geologia": "Geology",
+        "dossie_secao_recursos_minerais": "Mineral resources",
+        "dossie_secao_hidricos": "Water resources",
+        "dossie_secao_documentos": "Documents",
+        "dossie_secao_lacunas": "Gaps",
+        "dossie_secao_nao_avaliada": "Not assessed in this version (steps: {passos}).",
+        "dossie_fonte_anm": "Mining processes (ANM/SIGMINE)",
+        "dossie_fonte_ana": "Hydrometeorological stations (ANA/HidroWeb)",
+        "dossie_fonte_siagas": "Tubular wells (SIAGAS/RIMAS)",
+        "dossie_fonte_documentos": "Local documents (RAG)",
+        "dossie_fonte_rigeo": "SGB studies (RIGeo)",
+        "dossie_fonte_nao_avaliada": "**{fonte}**: not evaluated ({motivo}).",
+        "dossie_fonte_falha": "**{fonte}**: query failed ({detalhe}).",
+        "dossie_fonte_vazio": "**{fonte}**: no record found.",
+        "dossie_fonte_vazio_acervo": (
+            "**{fonte}**: no document in the collection matched the term."
+        ),
+        "dossie_sem_substancia": (
+            "no substance in the surrounding occurrences to query ANM"
+        ),
+        "dossie_sem_municipio": (
+            "municipality not identified from the surrounding occurrences"
+        ),
+        "dossie_sem_termo": "no CIM sheet or unit to build the search term",
+        "dossie_area_linha": (
+            "WGS84 point ({lat:.4f}, {lon:.4f}), radius {raio} km "
+            "(≈ {area} km²), CIM sheet `{folha}`."
+        ),
+        "dossie_sem_unidade": (
+            "No lithostratigraphic unit returned for the point at the queried "
+            "scale."
+        ),
+        "dossie_ocorrencias_vazio": (
+            "The GeoSGB query completed and returned no mineral occurrences "
+            "in this window."
+        ),
+        "dossie_ocorrencias_falha": (
+            "Could not query mineral occurrences at GeoSGB ({detalhe}). The "
+            "lack of records below is not evidence of absence."
+        ),
+        "dossie_md_titulo": "Area Dossier — {titulo}",
+        "dossie_md_gerado": "Generated at: {data}",
+        "dossie_md_area": "Estimated area: {area} km²",
+        "dossie_md_folha": "CIM sheet: {folha}",
+        "dossie_md_escala": "Map scale: {escala}",
         "governanca_motivo": "Objective reason: {motivo}",
         "governanca_sem_afirmacoes": (
             "The answer brought no structured claims; the verdict "

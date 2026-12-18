@@ -4,6 +4,9 @@ O trabalho longo roda em uma thread controlada (services.progress_service)
 e este fragmento apenas observa o estado thread-safe. O fragmento com
 run_every mantém o botão Cancelar clicável enquanto o restante do script
 já retornou ao Streamlit, sem prender o st.chat_input nem a sessão.
+
+A apresentação usa st.status(type="step") (F6): cada etapa vira um passo do
+stepper, com estado running/complete/error vindo da thread.
 """
 
 from __future__ import annotations
@@ -29,6 +32,15 @@ LIMITE_CANCELAMENTO_S = 1.5
 
 LIMITE_TEXTO_PARCIAL = 4000
 
+# Estado visual do stepper para cada estado do trabalho. Cancelamento não é
+# erro: o passo fecha como concluído e a legenda diz que foi cancelado.
+ESTADO_VISUAL = {
+    STATUS_EXECUTANDO: "running",
+    STATUS_CONCLUIDO: "complete",
+    STATUS_ERRO: "error",
+    STATUS_CANCELADO: "complete",
+}
+
 
 def _rotulo_etapa(estado):
     """Texto traduzido da etapa atual, com detalhe técnico opcional."""
@@ -40,6 +52,12 @@ def _rotulo_etapa(estado):
         return f"{etapa} · {detalhe}"
 
     return etapa
+
+
+def _estado_visual(status):
+    """Traduz o status do trabalho no estado aceito por st.status."""
+
+    return ESTADO_VISUAL.get(status, "running")
 
 
 def _previa(estado):
@@ -63,29 +81,42 @@ def renderizar_progresso_consulta(trabalho, chave=""):
     estado = trabalho.estado()
     status = estado.get("status")
 
-    st.caption(t("progresso_titulo"))
-    st.markdown(f"**{_rotulo_etapa(estado)}**")
+    with st.status(
+        _rotulo_etapa(estado),
+        expanded=True,
+        state=_estado_visual(status),
+        type="step",
+    ):
+        st.caption(t("progresso_titulo"))
 
-    fracao = estado.get("fracao")
+        fracao = estado.get("fracao")
 
-    if isinstance(fracao, (int, float)) and 0.0 <= float(fracao) <= 1.0:
-        st.progress(float(fracao))
+        if isinstance(fracao, (int, float)) and 0.0 <= float(fracao) <= 1.0:
+            st.progress(float(fracao))
 
-    # Botão de cancelamento renderizado ANTES da prévia de streaming para
-    # permanecer sempre fixo e visível no topo, sem ser empurrado para trás
-    # da barra inferior conforme a resposta cresce.
-    if status == STATUS_EXECUTANDO:
-        if st.button(
-            t("botao_cancelar_consulta"),
-            key=f"cancelar_consulta_{chave or 'atual'}",
-            type="secondary",
-            width="stretch",
-            help=t("ajuda_cancelar_consulta"),
-        ):
-            # O Event é setado e o stream é fechado imediatamente; o
-            # worker cooperativo termina em poucos instantes.
-            trabalho.cancelar(tempo_limite=LIMITE_CANCELAMENTO_S)
-            st.rerun(scope="app")
+        # Botão de cancelamento renderizado ANTES da prévia de streaming para
+        # permanecer sempre fixo e visível no topo, sem ser empurrado para trás
+        # da barra inferior conforme a resposta cresce.
+        if status == STATUS_EXECUTANDO:
+            if st.button(
+                t("botao_cancelar_consulta"),
+                key=f"cancelar_consulta_{chave or 'atual'}",
+                type="secondary",
+                width="stretch",
+                help=t("ajuda_cancelar_consulta"),
+            ):
+                # O Event é setado e o stream é fechado imediatamente; o
+                # worker cooperativo termina em poucos instantes.
+                trabalho.cancelar(tempo_limite=LIMITE_CANCELAMENTO_S)
+                st.rerun(scope="app")
+
+            texto = _previa(estado)
+
+            if texto:
+                with st.expander(t("progresso_texto_parcial"), expanded=True):
+                    st.markdown(texto)
+
+            return
 
         texto = _previa(estado)
 
@@ -93,20 +124,12 @@ def renderizar_progresso_consulta(trabalho, chave=""):
             with st.expander(t("progresso_texto_parcial"), expanded=True):
                 st.markdown(texto)
 
-        return
-
-    texto = _previa(estado)
-
-    if texto:
-        with st.expander(t("progresso_texto_parcial"), expanded=True):
-            st.markdown(texto)
-
-    if status == STATUS_CANCELADO:
-        st.caption(t("status_cancelado"))
-    elif status == STATUS_ERRO:
-        st.caption(t("progresso_etapa_erro"))
-    elif status == STATUS_CONCLUIDO:
-        st.caption(t("progresso_etapa_concluida"))
+        if status == STATUS_CANCELADO:
+            st.caption(t("status_cancelado"))
+        elif status == STATUS_ERRO:
+            st.caption(t("progresso_etapa_erro"))
+        elif status == STATUS_CONCLUIDO:
+            st.caption(t("progresso_etapa_concluida"))
 
     # O trabalho terminou enquanto este fragmento estava visível:
     # devolve o controle ao script principal para consolidar (ou

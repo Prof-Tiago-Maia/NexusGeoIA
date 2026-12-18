@@ -18,7 +18,7 @@
     4. localiza o compilador do Inno Setup (ISCC.exe) no PATH, nos
        diretorios padrao de instalacao e no registro do Windows;
     5. executa "ISCC.exe packaging\installer.iss" e gera
-       dist\NexusGeoIA_v1.0.0_Setup.exe;
+       dist\NexusGeoIA_v1.0.1_Setup.exe;
     6. roda packaging\smoke_test_artefatos.py, que valida os tres
        artefatos finais (assinaturas, conteudo do .zip sem estado local
        nem segredos e o autoteste do executavel com imports criticos,

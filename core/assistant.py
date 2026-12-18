@@ -104,8 +104,15 @@ apenas os toggles. ``limite`` e ``comunidade`` afetam apenas a consulta
 ao RIGeo.
 """
 
+import os
 import re
+import time
 import unicodedata
+from concurrent.futures import (
+    ThreadPoolExecutor,
+    TimeoutError as FutureTimeoutError,
+    as_completed,
+)
 
 from core.prompt_manager import montar_prompt_sistema
 from core.smart_router import (
@@ -487,6 +494,193 @@ def _concluir_fonte(cancelamento, chave):
     )
 
 
+def _estado_resultado_fonte(resultado):
+    """Classifica o resultado de uma fonte para a telemetria."""
+
+    if isinstance(resultado, dict):
+        if resultado.get("cache"):
+            return "cache"
+        if resultado.get("aviso"):
+            return "aviso"
+        if not resultado:
+            return "vazio"
+        return "ok"
+
+    if isinstance(resultado, list):
+        return "ok" if resultado else "vazio"
+
+    return "ok"
+
+
+def _registrar_telemetria_fonte(dados, chave, inicio, estado, erro=None):
+    """Guarda duração e estado por fonte, sem interferir no fluxo."""
+
+    item = {
+        "estado": estado,
+        "duracao_ms": round((time.perf_counter() - inicio) * 1000, 3),
+    }
+
+    if erro is not None:
+        item["erro"] = type(erro).__name__
+
+    dados.setdefault("_telemetria_fontes", {})[chave] = item
+
+
+def _executar_fonte(dados, chave, funcao, *args, **kwargs):
+    """Executa uma fonte medindo duração e estado, preservando exceções."""
+
+    inicio = time.perf_counter()
+
+    try:
+        resultado = funcao(*args, **kwargs)
+    except CancelamentoSolicitado:
+        _registrar_telemetria_fonte(dados, chave, inicio, "cancelado")
+        raise
+    except Exception as erro:
+        _registrar_telemetria_fonte(dados, chave, inicio, "erro", erro)
+        raise
+
+    _registrar_telemetria_fonte(
+        dados,
+        chave,
+        inicio,
+        _estado_resultado_fonte(resultado),
+    )
+    return resultado
+
+
+def _fontes_paralelas_ativas():
+    """Liga o caminho paralelo só quando a variável explícita existe."""
+
+    return os.getenv(
+        "NEXUSGEO_FONTES_PARALELAS", ""
+    ).strip().lower() in {"1", "true", "sim", "yes", "on"}
+
+
+def _prazo_fontes_s():
+    """Prazo global das fontes opcionais, em segundos."""
+
+    try:
+        valor = float(os.getenv("NEXUSGEO_PRAZO_FONTES_S", "30"))
+    except (TypeError, ValueError):
+        valor = 30.0
+
+    return max(5.0, valor)
+
+
+def _executar_com_prazo(dados, chave, funcao, prazo_s, cancelamento):
+    """Executa uma fonte isolada com prazo, sem bloquear a resposta.
+
+    Devolve (resultado, estourou). Em timeout, a thread é abandonada
+    (sem escrita em dados) e a telemetria registra fora_do_prazo.
+    """
+
+    inicio = time.perf_counter()
+    executor = ThreadPoolExecutor(max_workers=1)
+    futuro = executor.submit(funcao)
+
+    try:
+        resultado = futuro.result(timeout=prazo_s)
+    except FutureTimeoutError:
+        _registrar_telemetria_fonte(dados, chave, inicio, "fora_do_prazo")
+        return None, True
+    except Exception as erro:  # noqa: BLE001 - falha de fonte
+        _registrar_telemetria_fonte(dados, chave, inicio, "erro", erro)
+        raise
+    else:
+        _registrar_telemetria_fonte(
+            dados,
+            chave,
+            inicio,
+            _estado_resultado_fonte(resultado),
+        )
+        return resultado, False
+    finally:
+        executor.shutdown(wait=False, cancel_futures=True)
+
+
+def _executar_tarefas_em_paralelo(
+    dados,
+    tarefas,
+    prazo_s,
+    cancelamento,
+):
+    """Executa tarefas independentes com prazo global e telemetria.
+
+    A resposta segue com as fontes que chegaram; uma tarefa que estoura o
+    prazo vira aviso e não bloqueia as demais. O executor não espera as
+    tarefas pendentes no encerramento.
+    """
+
+    resultados = {}
+    inicios = {}
+    executor = ThreadPoolExecutor(max_workers=min(8, len(tarefas)))
+    futuros = {}
+
+    try:
+        for chave, funcao in tarefas:
+            verificar_cancelamento(
+                cancelamento,
+                ETAPA_POR_FONTE.get(chave, ETAPA_PREPARANDO),
+            )
+            inicios[chave] = time.perf_counter()
+            futuros[executor.submit(funcao)] = chave
+
+        try:
+            for futuro in as_completed(futuros, timeout=prazo_s):
+                chave = futuros[futuro]
+
+                try:
+                    resultados[chave] = futuro.result()
+                except Exception as erro:  # noqa: BLE001 - falha de fonte
+                    resultados[chave] = {
+                        "fonte": chave,
+                        "registros": [],
+                        "aviso": (
+                            "Falha na fonte: "
+                            f"{type(erro).__name__}."
+                        ),
+                    }
+                    _registrar_telemetria_fonte(
+                        dados,
+                        chave,
+                        inicios[chave],
+                        "erro",
+                        erro,
+                    )
+                else:
+                    _registrar_telemetria_fonte(
+                        dados,
+                        chave,
+                        inicios[chave],
+                        _estado_resultado_fonte(resultados[chave]),
+                    )
+        except FutureTimeoutError:
+            pass
+    finally:
+        for chave, _ in tarefas:
+            if chave in resultados:
+                continue
+
+            resultados[chave] = {
+                "fonte": chave,
+                "registros": [],
+                "aviso": "Fonte fora do prazo global.",
+            }
+            _registrar_telemetria_fonte(
+                dados,
+                chave,
+                inicios.get(chave, time.perf_counter()),
+                "fora_do_prazo",
+            )
+
+        executor.shutdown(wait=False, cancel_futures=True)
+
+    verificar_cancelamento(cancelamento, ETAPA_DOCUMENTOS)
+
+    return resultados
+
+
 def consultar_fonte(
     pergunta,
     fontes,
@@ -653,7 +847,10 @@ def consultar_fonte(
             modelo=modelo
         )
 
-        dados["sgb"] = consultar_sgb(
+        dados["sgb"] = _executar_fonte(
+            dados,
+            "sgb",
+            consultar_sgb,
             pergunta,
             limite=limite,
             comunidade=comunidade,
@@ -668,7 +865,10 @@ def consultar_fonte(
         # português e em inglês antes de os trechos serem unidos. O
         # modelo escolhido na barra lateral também gera as queries.
         _iniciar_fonte(progresso, cancelamento, "documentos")
-        dados["documentos"] = consultar_documentos(
+        dados["documentos"] = _executar_fonte(
+            dados,
+            "documentos",
+            consultar_documentos,
             pergunta,
             modelo=modelo,
             progresso=progresso,
@@ -676,59 +876,163 @@ def consultar_fonte(
         )
         _concluir_fonte(cancelamento, "documentos")
 
+    # A tradução PT→EN é feita uma única vez e reaproveitada pelas
+    # bases abertas. Ela só usa a pergunta, então não há chamada de rede.
+    termo_en = None
+
+    if usar_openalex or usar_usgs or usar_intl_geo:
+        busca_externa = planejar_termo_ingles(pergunta)
+        dados["busca_externa"] = busca_externa
+        termo_en = busca_externa["termo_en"]
+
+    tarefas_opcionais = []
+
     if usar_ana:
         # O conector é opcional e independente do roteamento: mesmo no
         # modo "Conhecimento geral" ele pode enriquecer a resposta com
         # estações. ``consultar_ana_estacoes`` nunca levanta exceção por
         # falha de rede; o motivo fica em ``aviso``.
-        _iniciar_fonte(progresso, cancelamento, "ana")
-        dados["ana"] = consultar_ana_estacoes(
-            pergunta,
-            cancelamento=cancelamento,
+        tarefas_opcionais.append(
+            (
+                "ana",
+                lambda: consultar_ana_estacoes(
+                    pergunta,
+                    cancelamento=cancelamento,
+                ),
+            )
         )
-        _concluir_fonte(cancelamento, "ana")
 
     if usar_web:
-        # A Web é uma fonte adicional, não um modo: por isso roda em
-        # qualquer seletor e depois das fontes oficiais, que continuam
-        # tendo prioridade na resposta. A versão "detalhada" é usada
-        # para que o aviso (sem pacote, sem internet, sem resultados)
-        # chegue ao st.status da interface.
-        _iniciar_fonte(progresso, cancelamento, "web")
-        dados["web"] = consultar_web_detalhado(
-            pergunta,
-            limite=limite_web,
-            apenas_tecnico=web_apenas_tecnico,
-            cancelamento=cancelamento,
+        # A Web é uma fonte adicional, não um modo: roda em qualquer
+        # seletor e depois das fontes oficiais, que continuam tendo
+        # prioridade na resposta. A versão "detalhada" entrega o aviso
+        # (sem pacote, sem internet, sem resultados) ao st.status.
+        tarefas_opcionais.append(
+            (
+                "web",
+                lambda: consultar_web_detalhado(
+                    pergunta,
+                    limite=limite_web,
+                    apenas_tecnico=web_apenas_tecnico,
+                    cancelamento=cancelamento,
+                ),
+            )
         )
-        _concluir_fonte(cancelamento, "web")
 
-    if usar_openalex or usar_usgs or usar_intl_geo:
-        # A tradução PT→EN é feita uma única vez e reaproveitada pelas
-        # bases abertas. Ela só usa a pergunta, então não há chamada de
-        # rede nesta etapa.
-        busca_externa = planejar_termo_ingles(pergunta)
-        dados["busca_externa"] = busca_externa
-        termo_en = busca_externa["termo_en"]
-
-        if usar_openalex:
-            _iniciar_fonte(progresso, cancelamento, "openalex")
-
+    if usar_openalex:
+        def _tarefa_openalex():
             try:
-                dados["openalex"] = consultar_openalex_detalhado(
+                return consultar_openalex_detalhado(
                     termo_en,
                     limite=limite_externo,
                     cancelamento=cancelamento,
                 )
             except ValueError as erro:
-                # Um parâmetro inválido não pode derrubar a resposta
-                # inteira: a base fica vazia com o motivo no aviso.
-                dados["openalex"] = _base_externa_indisponivel(
+                return _base_externa_indisponivel(
                     "OpenAlex", termo_en, limite_externo, erro
                 )
 
-            _concluir_fonte(cancelamento, "openalex")
+        tarefas_opcionais.append(("openalex", _tarefa_openalex))
 
+    def _adicionar_tarefa_fonte(
+        chave, funcao, rotulo, limite_fallback, *args, **kwargs
+    ):
+        def tarefa():
+            try:
+                return funcao(*args, **kwargs)
+            except ValueError as erro:
+                return _base_externa_indisponivel(
+                    rotulo, pergunta, limite_fallback, erro
+                )
+
+        tarefas_opcionais.append((chave, tarefa))
+
+    if usar_geosgb:
+        _adicionar_tarefa_fonte(
+            "geosgb",
+            consultar_geosgb_ocorrencias,
+            "GeoSGB WFS",
+            limite_geosgb,
+            pergunta,
+            limite=limite_geosgb,
+            cancelamento=cancelamento,
+        )
+
+    if usar_anm:
+        _adicionar_tarefa_fonte(
+            "anm",
+            consultar_anm_processos,
+            "ANM / SIGMINE",
+            limite_anm,
+            pergunta,
+            limite=limite_anm,
+            cancelamento=cancelamento,
+        )
+
+    if usar_macrostrat:
+        latitude_macro, longitude_macro = _coordenadas_de_trechos(
+            pergunta,
+            ((dados.get("documentos") or {}).get("trechos")),
+        )
+        _adicionar_tarefa_fonte(
+            "macrostrat",
+            consultar_macrostrat,
+            "Macrostrat",
+            limite_macrostrat,
+            pergunta,
+            lat=latitude_macro,
+            lon=longitude_macro,
+            limite=limite_macrostrat,
+            cancelamento=cancelamento,
+        )
+
+    if usar_siagas:
+        _adicionar_tarefa_fonte(
+            "siagas",
+            consultar_siagas_pocos,
+            "SIAGAS / SGB",
+            limite_siagas,
+            pergunta,
+            limite=limite_siagas,
+            cancelamento=cancelamento,
+        )
+
+    if usar_geossit:
+        _adicionar_tarefa_fonte(
+            "geossit",
+            consultar_geossit_inde,
+            "INDE / GEOSSIT",
+            limite_geossit,
+            pergunta,
+            limite=limite_geossit,
+            cancelamento=cancelamento,
+        )
+
+    if tarefas_opcionais:
+        for chave, _ in tarefas_opcionais:
+            _iniciar_fonte(progresso, cancelamento, chave)
+
+        if _fontes_paralelas_ativas():
+            dados.update(
+                _executar_tarefas_em_paralelo(
+                    dados,
+                    tarefas_opcionais,
+                    _prazo_fontes_s(),
+                    cancelamento,
+                )
+            )
+        else:
+            for chave, funcao in tarefas_opcionais:
+                dados[chave] = _executar_fonte(
+                    dados,
+                    chave,
+                    funcao,
+                )
+
+        for chave, _ in tarefas_opcionais:
+            _concluir_fonte(cancelamento, chave)
+
+    if usar_openalex or usar_usgs or usar_intl_geo:
         if usar_intl_geo or usar_usgs:
             # O USGS ScienceBase é um dos dez serviços do grupo
             # unificado. Chamadas legadas com ``usar_usgs=True`` são
@@ -763,14 +1067,22 @@ def consultar_fonte(
                 "intl_geo" if usar_intl_geo else "usgs",
             )
 
+            chave_intl = "intl_geo" if usar_intl_geo else "usgs"
+
             try:
-                registros_intl = consultar_servicos_geologicos_internacionais(
-                    termo_en,
-                    regioes_selecionadas=regioes,
-                    lat=latitude,
-                    lon=longitude,
-                    limite_total=18,
-                    cancelamento=cancelamento,
+                registros_intl, estourou_intl = _executar_com_prazo(
+                    dados,
+                    chave_intl,
+                    lambda: consultar_servicos_geologicos_internacionais(
+                        termo_en,
+                        regioes_selecionadas=regioes,
+                        lat=latitude,
+                        lon=longitude,
+                        limite_total=18,
+                        cancelamento=cancelamento,
+                    ),
+                    _prazo_fontes_s(),
+                    cancelamento,
                 )
             except CancelamentoSolicitado:
                 raise
@@ -779,7 +1091,12 @@ def consultar_fonte(
                 # proteção extra cobre um chamador substituto ou um
                 # catálogo inválido sem derrubar a resposta.
                 registros_intl = []
+                estourou_intl = False
                 erro_intl = str(erro)
+
+            if estourou_intl:
+                registros_intl = []
+                erro_intl = "fora_do_prazo"
 
             por_fonte = {}
 
@@ -841,106 +1158,6 @@ def consultar_fonte(
                 cancelamento,
                 "intl_geo" if usar_intl_geo else "usgs",
             )
-
-    if usar_geosgb:
-        # A extração de substância e UF acontece dentro do conector, a
-        # partir da própria pergunta. Como nas bases internacionais, um
-        # parâmetro inválido vira fonte vazia com o motivo no aviso.
-        _iniciar_fonte(progresso, cancelamento, "geosgb")
-
-        try:
-            dados["geosgb"] = consultar_geosgb_ocorrencias(
-                pergunta,
-                limite=limite_geosgb,
-                cancelamento=cancelamento,
-            )
-        except ValueError as erro:
-            dados["geosgb"] = _base_externa_indisponivel(
-                "GeoSGB WFS", pergunta, limite_geosgb, erro
-            )
-
-        _concluir_fonte(cancelamento, "geosgb")
-
-    if usar_anm:
-        # O recorte (substância, titular ou UF) é decidido dentro do
-        # conector. A ANM oscila e apresenta cadeia de certificados
-        # incompleta: o conector já devolve lista vazia com o motivo em
-        # ``aviso`` em vez de levantar exceção de rede.
-        _iniciar_fonte(progresso, cancelamento, "anm")
-
-        try:
-            dados["anm"] = consultar_anm_processos(
-                pergunta,
-                limite=limite_anm,
-                cancelamento=cancelamento,
-            )
-        except ValueError as erro:
-            dados["anm"] = _base_externa_indisponivel(
-                "ANM / SIGMINE", pergunta, limite_anm, erro
-            )
-
-        _concluir_fonte(cancelamento, "anm")
-
-    if usar_macrostrat:
-        # As coordenadas saem da pergunta ou de um trecho de documento
-        # local já recuperado acima. Sem coordenada, a consulta é por
-        # nome de unidade litoestratigráfica — o conector decide.
-        latitude, longitude = _coordenadas_de_trechos(
-            pergunta,
-            ((dados.get("documentos") or {}).get("trechos")),
-        )
-        _iniciar_fonte(progresso, cancelamento, "macrostrat")
-
-        try:
-            dados["macrostrat"] = consultar_macrostrat(
-                pergunta,
-                lat=latitude,
-                lon=longitude,
-                limite=limite_macrostrat,
-                cancelamento=cancelamento,
-            )
-        except ValueError as erro:
-            dados["macrostrat"] = _base_externa_indisponivel(
-                "Macrostrat", pergunta, limite_macrostrat, erro
-            )
-
-        _concluir_fonte(cancelamento, "macrostrat")
-
-    if usar_siagas:
-        # O município e a UF são extraídos dentro do conector, sem
-        # concatenar a frase inteira no filtro CQL do WFS.
-        _iniciar_fonte(progresso, cancelamento, "siagas")
-
-        try:
-            dados["siagas"] = consultar_siagas_pocos(
-                pergunta,
-                limite=limite_siagas,
-                cancelamento=cancelamento,
-            )
-        except ValueError as erro:
-            dados["siagas"] = _base_externa_indisponivel(
-                "SIAGAS / SGB", pergunta, limite_siagas, erro
-            )
-
-        _concluir_fonte(cancelamento, "siagas")
-
-    if usar_geossit:
-        # Como no SIAGAS, o recorte geográfico é definido pelo conector
-        # a partir da pergunta.
-        _iniciar_fonte(progresso, cancelamento, "geossit")
-
-        try:
-            dados["geossit"] = consultar_geossit_inde(
-                pergunta,
-                limite=limite_geossit,
-                cancelamento=cancelamento,
-            )
-        except ValueError as erro:
-            dados["geossit"] = _base_externa_indisponivel(
-                "INDE / GEOSSIT", pergunta, limite_geossit, erro
-            )
-
-        _concluir_fonte(cancelamento, "geossit")
 
     verificar_cancelamento(cancelamento, ETAPA_DOCUMENTOS)
 

@@ -81,6 +81,48 @@ class TesteAuditoriaE2ECorrecoesComplementar(unittest.TestCase):
             self.assertEqual(mock_start.call_count, 1)
             self.assertEqual(chamadas["n"], 2)
 
+    def test_02b_start_ollama_define_max_loaded_models(self):
+        """O servidor iniciado pelo app recebe o teto de modelos."""
+        fake = mock.MagicMock(stdout=None, stderr=None)
+
+        with (
+            mock.patch.object(
+                llm_service, "_localizar_ollama", return_value="ollama"
+            ),
+            mock.patch.object(
+                llm_service.subprocess, "Popen", return_value=fake
+            ) as popen,
+            mock.patch.object(llm_service, "_registrar_processo"),
+        ):
+            processo = llm_service._iniciar_servico_ollama()
+
+        self.assertIs(processo, fake)
+        ambiente = popen.call_args.kwargs["env"]
+        self.assertEqual(
+            ambiente["OLLAMA_MAX_LOADED_MODELS"],
+            str(llm_service.OLLAMA_MAX_LOADED_MODELS),
+        )
+
+    def test_02c_keep_alive_auxiliar_nao_fica_residente(self):
+        from config import (
+            OLLAMA_KEEP_ALIVE,
+            OLLAMA_KEEP_ALIVE_AUXILIAR,
+            keep_alive_do_modelo,
+        )
+
+        self.assertEqual(
+            keep_alive_do_modelo("nexusgeo-qwen3-4b-v2-q4"),
+            OLLAMA_KEEP_ALIVE,
+        )
+        self.assertEqual(
+            keep_alive_do_modelo("bge-m3:latest"),
+            OLLAMA_KEEP_ALIVE_AUXILIAR,
+        )
+        self.assertEqual(
+            keep_alive_do_modelo("qwen3-vl:2b-instruct"),
+            OLLAMA_KEEP_ALIVE_AUXILIAR,
+        )
+
     def test_03_consulta_fora_do_brasil_suprime_conectores_nacionais(self):
         """Coordenadas na Califórnia e Japão não devem acionar ANM/SIAGAS/ANA/RIGeo."""
         pergunta_intl = (

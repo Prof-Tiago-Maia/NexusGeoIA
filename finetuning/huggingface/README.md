@@ -28,10 +28,10 @@ model-index:
       name: NexusGeoIA Behavior Benchmark v2
     metrics:
     - type: schema_compliance
-      value: 100.0
+      value: 98.0
       name: JSON Schema Conformance (%)
     - type: accuracy
-      value: 62.0
+      value: 52.0
       name: Label / Schema Accuracy (%)
 ---
 
@@ -153,7 +153,7 @@ The application registers this GGUF through `setup_llm.py`, which rewrites the `
 ollama create nexusgeo-qwen3-4b-v2-q4 -f finetuning/Modelfile.nexusgeo-qwen3-4b-v2-q4
 ```
 
-> **Note:** The default model name in NexusGeo IA is `nexusgeo-qwen3-4b-v2-q4`; the application automatically falls back to `qwen3:4b` when the fine-tuned model is not registered.
+> **Note:** Since the F1 reproducible benchmark audit (`2026-12-12`), the default synthesis and routing model in NexusGeo IA is `qwen3:4b` (until v3); `nexusgeo-qwen3-4b-v2-q4` remains registered and selectable in the engine modal. Since 2026-12-18, setup preserves an existing `modelo_padrao` in `config_local.json` and writes `qwen3:4b` when the field is absent; registering the fine-tuned model never promotes it to default.
 
 ---
 
@@ -212,7 +212,7 @@ Within that platform, this model acts as the local reasoning and routing layer a
 
 | Category | Scope |
 | :--- | :--- |
-| **Intended Use** | • Default local model of the NexusGeo IA application (`nexusgeo-qwen3-4b-v2-q4`) registered in Ollama.<br>• Direct JSON-oriented geoscientific routing, entity/interval extraction, and governance labelling in PT-BR or English.<br>• Downstream component of RAG pipelines, technical report generators, spatial/CIM workflows, and drill-hole databases needing a small, deterministic, offline model.<br>• Target hardware: notebooks/desktops without dedicated GPU (16 GB RAM), or 4–8 GB VRAM GPUs. |
+| **Intended Use** | • Candidate local model for the NexusGeo IA application (`nexusgeo-qwen3-4b-v2-q4`), registered in Ollama; the app may keep `qwen3:4b` as the default while the fine-tune does not beat it.<br>• Direct JSON-oriented geoscientific routing, entity/interval extraction, and governance labelling in PT-BR or English.<br>• Downstream component of RAG pipelines, technical report generators, spatial/CIM workflows, and drill-hole databases needing a small, deterministic, offline model.<br>• Target hardware: notebooks/desktops without dedicated GPU (16 GB RAM), or 4–8 GB VRAM GPUs. |
 | **Out-of-Scope Use** | • Factual geological consulting, resource/reserve estimation, grade calculation, geochronology, or geochemical interpretation without expert review.<br>• Autonomous exploration, drilling, or investment decisions.<br>• Medical, legal, financial, or safety-critical advice.<br>• Languages other than English and Brazilian Portuguese.<br>• General-purpose chat, coding assistance, or open-domain knowledge tasks.<br>• Treating a model-generated `OBSERVED` label as independent proof of factual truth. |
 
 ---
@@ -223,15 +223,17 @@ Within that platform, this model acts as the local reasoning and routing layer a
 
 Evaluated on a deterministic behavioral benchmark using the held-out test split (**50 cases, 25 PT-BR/EN pairs, `seed=42`**), comparing the fine-tuned quantized model against the `qwen3:4b` baseline:
 
-| Metric | `qwen3:4b` (Baseline) | `nexusgeo-qwen3-4b-v2-q4` | Improvement / Notes |
-| :--- | :---: | :---: | :--- |
-| **Label / Schema Accuracy** | 58.00% | **62.00%** | **+4.00 pp** behavioral routing & extraction gain |
-| **JSON Schema Conformance** | 98.00% | **100.00%** | Zero schema violations across all 50 test cases |
-| **Parsing Failure Rate** | 0.00% | **0.00%** | 100% valid JSON parseable output |
-| **Latency `p50`** | 2,701.8 ms | **2,681.0 ms** | Measured locally via Ollama |
-| **Latency `p95`** | 3,026.5 ms | **2,994.0 ms** | Measured locally via Ollama |
+| Metric | `qwen3:4b` (Baseline) | `nexusgeo-qwen3-4b-v2-q4` | `nexusgeo-qwen3-4b-v2-f16` |
+| :--- | :---: | :---: | :---: |
+| **Label / Schema Accuracy** | **56.00%** | 52.00% | 52.00% |
+| **JSON Schema Conformance** | 96.00% | **98.00%** | 92.00% |
+| **Parsing Failure Rate** | 0.00% | **0.00%** | 4.00% |
+| **Latency `p50`** | **2,672.7 ms** | 2,602.5 ms | 2,864.3 ms |
+| **Latency `p95`** | 3,012.7 ms | **2,813.9 ms** | 16,325.2 ms |
 
-> **Interpretation:** This benchmark measures behavioral conformity—routing decisions, extraction correctness, and governance labelling—not factual geological accuracy. Because the test set is small (50 items) and drawn from the same synthetic generator family as the training data, these figures should be read as a regression check for the NexusGeo IA pipeline rather than a general geoscience capability score.
+> **Correction (F1, 2026-12-12):** with the corrected chat template and `think=false`, the fine-tuned v2 does **not** beat the `qwen3:4b` baseline on the frozen 50-case test (52% vs 56%). The previous 62% figure came from a 2026-11-25 report with the old template/decoding and is **not reproducible**; the original +4.00 pp claim is withdrawn. The v2 F16 build also scores 52%, so the gap is not caused by `Q4_K_M` quantization. The fine-tune remains useful for workflow routing (14/18 vs 12/18) but regressed on drill-hole extraction (8/18 vs 12/18), mainly `cm → m` conversion.
+
+> **Interpretation:** This benchmark measures behavioral conformity—routing decisions, extraction correctness, and governance labelling—not factual geological accuracy. Because the test set is small (50 items, 25 independent PT/EN pairs) and drawn from the same synthetic generator family as the training data, these figures are a regression check for the NexusGeo IA pipeline, not a general geoscience capability score. See `finetuning/relatorios/benchmark_nexusgeo_v2_teste_f1.json` and the historical `benchmark_nexusgeo_v2_teste_2026-11-25.json`.
 
 ---
 
@@ -309,7 +311,7 @@ You are a behavior evaluator for NexusGeo IA. Answer only with one valid JSON ob
 * **Narrow task scope:** Covers three output contracts (`workflow_intent`, `sondagem_extract`, `governance_label`). Prompts outside these contracts may produce plausible-looking JSON that does not follow any schema.
 * **JSON-only behavior:** Optimized to emit a single JSON object; not trained for conversational explanation, tool calling, code generation, or long-form technical writing.
 * **Short training context:** Fine-tuned at `max_seq = 1024`. Quality on long documents, multi-document RAG contexts, and long drill-hole tables up to 32k tokens is not validated.
-* **Small evaluation set & quantization:** Evaluated on 50 synthetic test items; no systematic FP16-vs-`Q4_K_M` ablation is published, so minor edge-case degradation is expected.
+* **Small evaluation set & quantization:** Evaluated on 50 synthetic test items (25 independent PT/EN pairs). The F1 run (2026-12-12) measured v2 `Q4_K_M` at 52% and v2 F16 at 52%, so the gap versus the 56% baseline is not explained by quantization; a base-model F16 build was not measured. The old 62% figure is not reproducible and is withdrawn.
 * **No factuality guarantee or domain RLHF:** Cannot verify whether a cited `evidence_id` exists; the platform's deterministic `core/governance.py` remains the authority.
 
 ### Bias & Ethical Considerations

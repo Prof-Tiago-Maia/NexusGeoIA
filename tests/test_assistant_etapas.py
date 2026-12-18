@@ -127,6 +127,134 @@ class TestEtapasCancelaveis(unittest.TestCase):
         self.assertEqual(dados["geosgb"]["total"], 0)
         self.assertIn("limite invalido", dados["geosgb"]["aviso"])
         self.assertIn(ETAPA_GEOSGB, eventos)
+        self.assertEqual(
+            dados["_telemetria_fontes"]["geosgb"]["estado"],
+            "aviso",
+        )
+
+    def test_telemetria_registra_estado_e_duracao(self):
+        with mock.patch.object(
+            assistant,
+            "consultar_ana_estacoes",
+            return_value={
+                "fonte": "ANA / HidroWeb",
+                "registros": [],
+                "aviso": "sem estacoes",
+            },
+        ):
+            dados = assistant.consultar_fonte(
+                "estacao no Amazonas",
+                [],
+                usar_ana=True,
+            )
+
+        item = dados["_telemetria_fontes"]["ana"]
+        self.assertEqual(item["estado"], "aviso")
+        self.assertGreaterEqual(item["duracao_ms"], 0)
+
+    def test_telemetria_nao_entra_no_catalogo(self):
+        from core.evidence_catalog import montar_catalogo
+
+        catalogo = montar_catalogo(
+            {
+                "ana": {"registros": [], "aviso": "sem estacoes"},
+                "_telemetria_fontes": {"ana": {"estado": "aviso"}},
+            }
+        )
+
+        self.assertEqual(catalogo, [])
+    def test_ana_e_web_em_paralelo_com_flag(self):
+        with mock.patch.dict(
+            "os.environ",
+            {"NEXUSGEO_FONTES_PARALELAS": "1"},
+        ), mock.patch.object(
+            assistant,
+            "consultar_ana_estacoes",
+            return_value={"fonte": "ANA", "registros": []},
+        ) as ana, mock.patch.object(
+            assistant,
+            "consultar_web_detalhado",
+            return_value={"fonte": "Web", "registros": []},
+        ) as web:
+            dados = assistant.consultar_fonte(
+                "estacao e web",
+                [],
+                usar_ana=True,
+                usar_web=True,
+            )
+
+        ana.assert_called_once()
+        web.assert_called_once()
+        self.assertEqual(dados["ana"]["fonte"], "ANA")
+        self.assertEqual(dados["web"]["fonte"], "Web")
+        self.assertIn("ana", dados["_telemetria_fontes"])
+        self.assertIn("web", dados["_telemetria_fontes"])
+
+    def test_openalex_em_paralelo_com_flag(self):
+        with mock.patch.dict(
+            "os.environ",
+            {"NEXUSGEO_FONTES_PARALELAS": "1"},
+        ), mock.patch.object(
+            assistant,
+            "planejar_termo_ingles",
+            return_value={"termo_en": "gold"},
+        ), mock.patch.object(
+            assistant,
+            "consultar_openalex_detalhado",
+            return_value={"fonte": "OpenAlex", "registros": []},
+        ) as openalex:
+            dados = assistant.consultar_fonte(
+                "ouro",
+                [],
+                usar_openalex=True,
+            )
+
+        openalex.assert_called_once()
+        self.assertEqual(dados["openalex"]["fonte"], "OpenAlex")
+        self.assertIn("openalex", dados["_telemetria_fontes"])
+
+    def test_prazo_isolado_marca_fora_do_prazo(self):
+        dados = {}
+
+        resultado, estourou = assistant._executar_com_prazo(
+            dados,
+            "internacional",
+            lambda: time.sleep(0.2) or [1],
+            0.01,
+            None,
+        )
+
+        self.assertIsNone(resultado)
+        self.assertTrue(estourou)
+        self.assertEqual(
+            dados["_telemetria_fontes"]["internacional"]["estado"],
+            "fora_do_prazo",
+        )
+
+    def test_paralelo_marca_fonte_fora_do_prazo(self):
+        dados = {}
+        tarefas = [
+            (
+                "lenta",
+                lambda: time.sleep(0.2) or {"registros": [1]},
+            )
+        ]
+
+        resultados = assistant._executar_tarefas_em_paralelo(
+            dados,
+            tarefas,
+            0.01,
+            None,
+        )
+
+        self.assertEqual(
+            resultados["lenta"]["aviso"],
+            "Fonte fora do prazo global.",
+        )
+        self.assertEqual(
+            dados["_telemetria_fontes"]["lenta"]["estado"],
+            "fora_do_prazo",
+        )
 
 
 class TestReferenciasLeves(unittest.TestCase):

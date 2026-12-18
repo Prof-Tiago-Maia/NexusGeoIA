@@ -1163,7 +1163,11 @@ class TestPersistenciaModeloUnico(unittest.TestCase):
         dados = setup_llm.persistir_modelo(caminho=self.caminho)
 
         self.assertEqual(dados["modelo_ollama"], setup_llm.NOME_MODELO_LOCAL)
-        self.assertEqual(dados["modelo_padrao"], setup_llm.NOME_MODELO_LOCAL)
+        self.assertEqual(dados["modelo_padrao"], "qwen3:4b")
+        self.assertEqual(
+            config.modelo_padrao_do_config(dados),
+            "qwen3:4b",
+        )
         self.assertEqual(
             dados["modelos_instalados"],
             [setup_llm.NOME_MODELO_LOCAL],
@@ -1179,6 +1183,7 @@ class TestPersistenciaModeloUnico(unittest.TestCase):
 
         self.assertEqual(dados["modelo_ollama"], "qwen3:4b")
         self.assertEqual(dados["modelo_padrao"], "qwen3:4b")
+        self.assertEqual(config.modelo_padrao_do_config(dados), "qwen3:4b")
 
     def test_persistir_acumula_sem_duplicar(self):
         setup_llm.persistir_modelo(caminho=self.caminho)
@@ -1191,7 +1196,51 @@ class TestPersistenciaModeloUnico(unittest.TestCase):
             dados["modelos_instalados"],
             [setup_llm.MODELO_TECNICO_FALLBACK, setup_llm.NOME_MODELO_LOCAL],
         )
-        self.assertEqual(dados["modelo_padrao"], setup_llm.MODELO_TECNICO_FALLBACK)
+        self.assertEqual(dados["modelo_padrao"], "qwen3:4b")
+        self.assertEqual(
+            config.modelo_padrao_do_config(dados),
+            setup_llm.MODELO_TECNICO_FALLBACK,
+        )
+
+    def test_persistir_preserva_modelo_padrao_explicito(self):
+        self.caminho.write_text(
+            json.dumps(
+                {
+                    "modelo_padrao": "qwen3:4b",
+                    "modelo_ollama": "qwen3:4b",
+                    "modelos_instalados": ["qwen3:4b"],
+                }
+            ),
+            encoding="utf-8",
+        )
+
+        dados = setup_llm.persistir_modelo(caminho=self.caminho)
+
+        self.assertEqual(dados["modelo_padrao"], "qwen3:4b")
+        self.assertEqual(dados["modelo_ollama"], setup_llm.NOME_MODELO_LOCAL)
+        self.assertEqual(config.modelo_padrao_do_config(dados), "qwen3:4b")
+
+    def test_persistir_preserva_padrao_explicito_contrario_a_prioridade(self):
+        self.caminho.write_text(
+            json.dumps(
+                {
+                    "modelo_padrao": setup_llm.NOME_MODELO_LOCAL,
+                    "modelos_instalados": [setup_llm.NOME_MODELO_LOCAL],
+                }
+            ),
+            encoding="utf-8",
+        )
+
+        dados = setup_llm.persistir_modelo(
+            setup_llm.MODELO_TECNICO_FALLBACK,
+            caminho=self.caminho,
+        )
+
+        self.assertEqual(dados["modelo_padrao"], setup_llm.NOME_MODELO_LOCAL)
+        self.assertEqual(
+            config.modelo_padrao_do_config(dados),
+            setup_llm.NOME_MODELO_LOCAL,
+        )
 
     def test_persistir_rejeita_modelo_vazio(self):
         with self.assertRaises(ValueError):
@@ -1502,9 +1551,9 @@ class TestConfigPrioridade(unittest.TestCase):
             config.resolver_modelo_inicial({}, {}),
             config.MODELO_FALLBACK,
         )
-        self.assertEqual(config.MODELO_FALLBACK, "nexusgeo-qwen3-4b-v2-q4")
+        self.assertEqual(config.MODELO_FALLBACK, "qwen3:4b")
 
-    def test_prioridade_do_modelo_oficial(self):
+    def test_prioridade_da_base_ate_a_v3(self):
         self.assertEqual(
             config.modelo_padrao_do_config(
                 {
@@ -1514,7 +1563,7 @@ class TestConfigPrioridade(unittest.TestCase):
                     ]
                 }
             ),
-            "nexusgeo-qwen3-4b-v2-q4",
+            "qwen3:4b",
         )
         self.assertEqual(
             config.modelo_padrao_do_config(
@@ -1523,8 +1572,43 @@ class TestConfigPrioridade(unittest.TestCase):
             "qwen3:4b",
         )
         self.assertEqual(
+            config.modelo_padrao_do_config(
+                {"modelos_instalados": ["nexusgeo-qwen3-4b-v2-q4"]}
+            ),
+            "nexusgeo-qwen3-4b-v2-q4",
+        )
+        self.assertEqual(
             config.PRIORIDADE_MODELOS_PADRAO,
-            ("nexusgeo-qwen3-4b-v2-q4",),
+            (
+                "qwen3:4b",
+                "nexusgeo-qwen3-4b-v2-q4",
+                "nexusgeo-qwen3-4b-v2",
+            ),
+        )
+
+    def test_sem_padrao_explicito_prioridade_vence_modelo_ollama(self):
+        self.assertEqual(
+            config.modelo_padrao_do_config(
+                {
+                    "modelo_ollama": "nexusgeo-qwen3-4b-v2-q4",
+                    "modelos_instalados": [
+                        "nexusgeo-qwen3-4b-v2-q4",
+                        "qwen3:4b",
+                    ],
+                }
+            ),
+            "qwen3:4b",
+        )
+
+    def test_padrao_explicito_vence_a_prioridade(self):
+        self.assertEqual(
+            config.modelo_padrao_do_config(
+                {
+                    "modelo_padrao": "nexusgeo-qwen3-4b-v2-q4",
+                    "modelos_instalados": ["qwen3:4b", "nexusgeo-qwen3-4b-v2-q4"],
+                }
+            ),
+            "nexusgeo-qwen3-4b-v2-q4",
         )
 
     def test_normalizar_lista_modelos(self):

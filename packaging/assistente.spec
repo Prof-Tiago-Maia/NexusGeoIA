@@ -470,6 +470,9 @@ datas += [
     (str(RAIZ / "ui"), "ui"),
     # Documentação bilíngue ilustrada (acessível offline dentro da UI).
     (str(RAIZ / "docs"), "docs"),
+    # Fonte Inter embutida (ui/fontes.py a lê por caminho e injeta como
+    # data URI) — sem ela o app cai na fonte do sistema, nunca quebra.
+    (str(RAIZ / "assets"), "assets"),
 ]
 
 # finetuning/ é grande (datasets, adaptadores, relatórios). Só os

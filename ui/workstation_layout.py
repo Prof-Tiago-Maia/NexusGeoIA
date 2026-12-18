@@ -268,6 +268,7 @@ def coletar_evidencias(governancas=None):
                     "evidence_id": evidence_id,
                     "citacoes": 0,
                     "observed": 0,
+                    "derived": 0,
                     "inferred": 0,
                 },
             )
@@ -279,7 +280,7 @@ def coletar_evidencias(governancas=None):
             else:
                 chave = "inferred"
 
-            registro[chave] += 1
+            registro[chave] = registro.get(chave, 0) + 1
 
     evidencias = []
 
@@ -374,7 +375,7 @@ def _html_proporcao(proporcoes):
 
     return (
         '<div class="nx-epistemic">'
-        '<div class="nx-epistemic-linha">'
+        '<div class="nx-epistemic-linha" style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">'
         f'<span class="nx-chip nx-observed">OBSERVED '
         f'{observed_pct:.1f}%</span>'
         f'<span class="nx-epistemic-valor">'
@@ -384,7 +385,7 @@ def _html_proporcao(proporcoes):
         f'<div class="nx-bar-fill nx-bar-observed" '
         f'style="width:{observed_pct:.1f}%"></div>'
         "</div>"
-        '<div class="nx-epistemic-linha">'
+        '<div class="nx-epistemic-linha" style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">'
         f'<span class="nx-chip nx-inferred">INFERRED '
         f'{inferred_pct:.1f}%</span>'
         f'<span class="nx-epistemic-valor">'

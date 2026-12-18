@@ -50,6 +50,7 @@ Todos são exibidos no bloco de status da consulta e no expander de
 fontes, tanto na resposta nova quanto ao renderizar o histórico.
 """
 
+import html
 import json
 import os
 import re
@@ -107,7 +108,13 @@ from core.analytical_profiles import (
     remover_blocos_de_perfil,
 )
 from core.assistant import responder
-from core.governance import avaliar_governanca, resultado_falha_fonte
+from core.pipeline import iniciar_worker_pipeline
+from core.governance import (
+    avaliar_governanca,
+    extrair_afirmacoes_derivadas,
+    extrair_contrato_por_marcadores,
+    resultado_falha_fonte,
+)
 from core.prompt_manager import (
     PromptBaseAusenteError,
     carregar_prompt_base,
@@ -119,15 +126,7 @@ from services.external_api_service import (
     COMUNIDADES_RIGEO,
     OPCOES_REGIOES_INTERNACIONAIS,
     REGIAO_TODAS,
-    montar_tabela_geossitios,
-    montar_tabela_ocorrencias_geosgb,
-    montar_tabela_pocos_siagas,
-    montar_tabela_processos_anm,
-    montar_tabela_servicos_geologicos,
-    montar_tabela_unidades_macrostrat,
-    web_disponivel,
 )
-from services.glossario_bilingue import rotulo_idioma
 from services.history_service import agora_iso, gerar_titulo, novo_session_id
 from services.llm_service import (
     avaliar_versao_ollama,
@@ -165,13 +164,17 @@ from ui import sidebar as ui_sidebar
 from ui import tab_chat as ui_tab_chat
 from ui import tab_sondagem as ui_tab_sondagem
 from ui import tab_spatial as ui_tab_spatial
+from ui import tema as ui_tema
+from ui import fontes as ui_fontes
+from ui import onboarding as ui_onboarding
 from ui import workstation_layout as ui_workstation
+from ui.pages import dossie as ui_page_dossie
+from ui import visao_documentos as ui_visao_documentos
+from ui.pages import shell as ui_shell
 from utils.i18n import (
     IDIOMA_PADRAO,
-    descricao_perfil,
     perfil_do_rotulo,
     regiao_do_rotulo,
-    rotulo_curto_perfil,
     rotulo_curto_regiao,
     rotulo_perfil,
     rotulo_regiao,
@@ -1349,12 +1352,45 @@ header[data-testid="stHeader"] {
 code, pre, .badge-tecnico, .badge-modelo, .badge-cim {
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
 }
+
+/* 4. Acessibilidade (axe/WCAG AA). Texto branco sobre o azul primário
+   #00B4D8 rendia 2,46:1 e o estado desabilitado caía para 3,43:1. O
+   fundo dos botões primários passa a um ciano profundo: branco sobre
+   #00738A fica em 5,3:1 e sobre #005F73 em 7,5:1, em todos os estados. */
+[data-testid="stBaseButton-primary"],
+[data-testid="stBaseButton-primaryFormSubmit"] {
+    background-color: #00738A !important;
+}
+
+[data-testid="stBaseButton-primary"]:hover,
+[data-testid="stBaseButton-primaryFormSubmit"]:hover {
+    background-color: #005F73 !important;
+}
+
+[data-testid="stBaseButton-primary"]:disabled,
+[data-testid="stBaseButton-primaryFormSubmit"]:disabled {
+    background-color: #0B4F5C !important;
+    opacity: 1 !important;
+}
 </style>
 """,
     unsafe_allow_html=True,
 )
 
 st.html(CSS_INTERFACE)
+
+# Fonte Inter embutida (SIL OFL 1.1) como data URI: a interface fica
+# idêntica offline e no pacote portátil, sem CDN nem static serving.
+_css_fonte = ui_fontes.css_fonte_inter()
+
+if _css_fonte:
+    st.html(_css_fonte)
+
+# Navegação por páginas (F6): cada aba tem URL própria. As páginas são
+# arquivos em app_pages/ que executam o corpo registrado pelo shell.
+_PAGINAS_NAVEGACAO = ui_shell.paginas()
+pagina = st.navigation(_PAGINAS_NAVEGACAO, position="top")
+_PAGINA_ATIVA = ui_shell.url_da_pagina(pagina)
 
 # A tradução DOM do chrome nativo do Streamlit é aplicada apenas em
 # português; em inglês a interface nativa já usa os rótulos em inglês.
@@ -1463,6 +1499,12 @@ if _usgs_legado:
 st.session_state.pop("usgs_enabled", None)
 st.session_state.pop("consultar_usgs", None)
 
+# Orientação de primeira abertura (F6): uma vez por sessão, e para sempre
+# quando o usuário pede. Em teste nunca abre (PYTEST_CURRENT_TEST).
+if ui_onboarding.deve_mostrar_orientacao():
+    ui_onboarding.renderizar_dialogo_orientacao(
+        idioma=st.session_state.get("idioma", IDIOMA_PADRAO)
+    )
 
 def _salvar_prompt_padrao():
     """Grava no arquivo o texto atual da caixa de edição."""
@@ -1865,8 +1907,20 @@ def _renderizar_cartoes_exemplo():
     """
 
     with st.container(key="exemplos_perguntas"):
-        st.markdown(f"**{t('exemplos_titulo')}**")
-        st.caption(t("exemplos_intro"))
+        _n_fontes_ini = int(bool(st.session_state.get("local_docs_enabled", True))) + sum(
+            1 for _c, _cfg in CONECTORES_POR_CHAVE.items()
+            if st.session_state.get(_c, _cfg["padrao"])
+        )
+        _perfil_chave = st.session_state.get("perfil_analitico") or PERFIL_PADRAO
+        _perfil_ini = (
+            rotulo_perfil(_perfil_chave)
+            if _perfil_chave in PERFIS_ANALITICOS
+            else _perfil_chave
+        )
+        st.markdown(f"### {t('f6_o_que_investigar')}")
+        st.caption(
+            f"{_perfil_ini} · {tf('f6_fontes_ativas_contagem', n=_n_fontes_ini)}"
+        )
 
         colunas = st.columns(2, gap="small")
 
@@ -1887,6 +1941,71 @@ def _renderizar_cartoes_exemplo():
                     ):
                         st.session_state["_pergunta_chip_pendente"] = t(chave)
                         st.rerun()
+
+        with st.container(border=True, key="f6_cartao_dossie_atalho"):
+            c_txt, c_btn = st.columns([4, 1], vertical_alignment="center")
+            with c_txt:
+                st.markdown(f"**{t('f6_gerar_dossie')}**")
+                st.caption(t("f6_dossie_subtitulo"))
+            with c_btn:
+                if st.button(
+                    t("f6_aba_dossie"),
+                    key="f6_abrir_dossie_inicio",
+                    type="primary",
+                    width="stretch",
+                    icon=":material/description:",
+                ):
+                    # A aba Dossiê é a única instância da página: abrir um
+                    # diálogo com a mesma página duplicava as chaves dos
+                    # widgets (f6_dossie_modo) e derrubava o run. O pedido
+                    # de troca é consumido no run seguinte, antes de st.tabs.
+                    st.session_state["aba_forcar_dossie"] = True
+                    st.rerun()
+
+
+def _limpar_selecao_evidencia():
+    """Zera a pill de evidência quando a gaveta é dispensada."""
+
+    # O callback roda antes do script, quando o widget ainda não foi
+    # instanciado; a regra em si vive em ui/tema.py e é testada lá.
+    ui_tema.limpar_selecao_evidencia()
+
+
+@st.dialog(
+    "Evidência",
+    position="right",
+    width="large",
+    on_dismiss=_limpar_selecao_evidencia,
+)
+def _abrir_gaveta_evidencia(evidence_id, catalogo, mapa_oficial=None):
+    """Gaveta lateral nativa (position='right') para inspecionar [E-...]."""
+
+    ui_tema.renderizar_painel_evidencia(
+        evidence_id,
+        catalogo,
+        mapa_oficial=mapa_oficial,
+        idioma=st.session_state.get("idioma", IDIOMA_PADRAO),
+    )
+
+
+@st.fragment
+def _renderizar_marcadores_clicaveis(conteudo_mensagem, mensagem, chave):
+    """Pills clicáveis [E-...] em fragmento isolado (sem recarregar a conversa)."""
+
+    marcadores = ui_tema.extrair_marcadores_citados(conteudo_mensagem)
+    if not marcadores:
+        return
+
+    catalogo = mensagem.get("catalogo_evidencias") or []
+    selecionado = st.pills(
+        t("f6_evidencia_gaveta"),
+        options=marcadores,
+        selection_mode="single",
+        key=f"f6_ev_pills_{chave}",
+        label_visibility="collapsed",
+    )
+    if selecionado:
+        _abrir_gaveta_evidencia(selecionado, catalogo)
 
 
 def _renderizar_guia_rapido():
@@ -3013,6 +3132,14 @@ def _renderizar_fontes(
                 )
             )
 
+            busca_documentos = roteamento.get("busca_documentos") or {}
+
+            if busca_documentos.get("semantica"):
+                st.caption(t("status_busca_semantica"))
+
+            if busca_documentos.get("amostragem"):
+                st.caption(t("status_amostragem"))
+
 
 def _renderizar_mapa_espacial(feicoes, chave):
     """Expander com filtro por camada, mapa nativo, tabela e CSV.
@@ -3227,384 +3354,7 @@ def _detalhar_busca_rigeo(busca):
         )
 
 
-def _detalhar_recuperacao(dados):
-    """Mostra como a busca local (RAG bilíngue) foi executada.
 
-    O usuário vê as duas queries (PT e EN) que consultaram o índice, de
-    onde veio a tradução (Ollama ou fallback determinístico) e se houve
-    amostragem representativa — a informação que explica por que
-    apareceram trechos de um arquivo em inglês para uma pergunta em
-    português.
-    """
-
-    documentos = (dados or {}).get("documentos") or {}
-    trechos = documentos.get("trechos") or []
-
-    if not trechos:
-        return
-
-    queries = documentos.get("queries") or {}
-    idioma = documentos.get("idioma_pergunta")
-    amostragem = bool(documentos.get("amostragem"))
-
-    st.markdown(t("status_busca_bilingue"))
-
-    rotulos_origem = {
-        "llm": t("status_origem_llm"),
-        "fallback": t("status_origem_fallback"),
-        "identica": t("status_origem_identica"),
-    }
-
-    legenda = (
-        tf("status_idioma_detectado", idioma=rotulo_idioma(idioma))
-        if idioma
-        else t("status_idioma_nao_identificado")
-    )
-    origem = rotulos_origem.get(queries.get("origem"), "")
-    legenda += f" · {origem}" if origem else ""
-
-    st.caption(legenda)
-
-    for lingua, chave in (("PT", "pt"), ("EN", "en")):
-        texto = _texto_curto(queries.get(chave))
-
-        if texto:
-            st.markdown(
-                tf(
-                    "status_query",
-                    lingua=lingua,
-                    texto=_escapar_markdown(texto),
-                )
-            )
-
-    if amostragem:
-        st.caption(t("status_amostragem"))
-
-    recuperados = sum(
-        1
-        for trecho in trechos
-        if trecho.get("origem_trecho") == "busca"
-    )
-    amostrados = len(trechos) - recuperados
-
-    if recuperados or amostrados:
-        st.caption(
-            tf(
-                "status_trechos",
-                recuperados=recuperados,
-                amostrados=amostrados,
-            )
-        )
-
-
-def _detalhar_consulta(roteamento, artigos_rigeo, dados):
-    """Mostra o roteamento e as fontes recuperadas dentro do status."""
-
-    intencao = roteamento.get("intencao")
-    justificativa = _texto_curto(roteamento.get("justificativa"))
-    origem = _texto_curto(roteamento.get("origem"))
-    aviso = _texto_curto(roteamento.get("aviso"))
-
-    st.badge(
-        tf(
-            "status_intencao",
-            intencao=intencao or t("status_intencao_padrao"),
-        ),
-        icon=":material/route:",
-        color=_cor_intencao(intencao)
-    )
-
-    if justificativa:
-        st.markdown(f"*{_escapar_markdown(justificativa)}*")
-
-    if origem:
-        st.caption(tf("status_decisao", origem=origem))
-
-    if aviso:
-        st.caption(f"⚠️ {aviso}")
-
-    _detalhar_busca_rigeo((dados or {}).get("busca"))
-
-    if artigos_rigeo:
-        st.markdown(
-            tf("status_artigos_rigeo", n=len(artigos_rigeo))
-        )
-
-        linhas = []
-
-        for artigo in artigos_rigeo:
-            titulo = _escapar_markdown(
-                _texto_curto(artigo.get("titulo"))
-                or t("status_titulo_nao_informado")
-            )
-            ano = _texto_curto(artigo.get("ano"))
-
-            linhas.append(
-                f"- {titulo}" + (f" ({ano})" if ano else "")
-            )
-
-        st.markdown("\n".join(linhas))
-
-    documentos_locais = roteamento.get("documentos_locais") or []
-
-    # O mesmo critério do expander de fontes: a base local só é listada
-    # quando o toggle estava ligado (ou, em conversas antigas, quando a
-    # intenção incluía documentos).
-    if "usar_documentos" in roteamento:
-        documentos_consultados = bool(roteamento["usar_documentos"])
-    else:
-        documentos_consultados = intencao in INTENCOES_COM_DOCUMENTOS
-
-    if documentos_consultados and documentos_locais:
-        st.markdown(
-            tf(
-                "documentos_locais_consultados",
-                n=len(documentos_locais),
-            )
-        )
-        st.markdown(
-            "\n".join(
-                f"- `{_texto_curto(nome)}`"
-                for nome in documentos_locais
-                if _texto_curto(nome)
-            )
-        )
-
-    trechos = ((dados or {}).get("documentos") or {}).get("trechos") or []
-
-    if trechos:
-        st.caption(
-            tf("status_trechos_documentos", n=len(trechos))
-        )
-        _detalhar_recuperacao(dados)
-
-    aviso_sgb = _texto_curto(
-        ((dados or {}).get("sgb") or {}).get("aviso")
-    )
-
-    if aviso_sgb:
-        st.caption(f"RIGeo: {aviso_sgb}")
-
-    ana = (dados or {}).get("ana") or {}
-    estacoes_ana = ana.get("registros") or []
-    aviso_ana = _texto_curto(ana.get("aviso"))
-    rotulo_ana = _texto_curto(ana.get("fonte")) or "ANA / HidroWeb"
-
-    if estacoes_ana:
-        st.markdown(
-            tf(
-                "status_estacoes_recuperadas",
-                fonte=rotulo_ana,
-                n=len(estacoes_ana),
-            )
-        )
-        st.markdown(_tabela_estacoes_ana(estacoes_ana))
-    elif ana and not aviso_ana:
-        recorte = []
-
-        if ana.get("uf"):
-            recorte.append(f"UF {ana['uf']}")
-
-        if ana.get("termo_busca"):
-            recorte.append(f'termo "{_texto_curto(ana["termo_busca"])}"')
-
-        st.caption(
-            tf(
-                "status_ana_vazio",
-                fonte=rotulo_ana,
-                recorte=" · ".join(recorte) or "—",
-            )
-        )
-
-    if aviso_ana:
-        st.caption(f"{rotulo_ana}: {aviso_ana}")
-
-    # Ocorrências minerais do GeoSGB: a tabela compacta já é a mesma
-    # usada no contexto do LLM, o que mantém interface e resposta
-    # coerentes sobre quais alvos foram considerados.
-    geosgb = (dados or {}).get("geosgb") or {}
-    ocorrencias_geosgb = geosgb.get("registros") or []
-    aviso_geosgb = _texto_curto(geosgb.get("aviso"))
-
-    if ocorrencias_geosgb:
-        st.markdown(
-            tf("ocorrencias_geosgb", n=len(ocorrencias_geosgb))
-        )
-        st.markdown(montar_tabela_ocorrencias_geosgb(ocorrencias_geosgb))
-
-        if aviso_geosgb:
-            st.caption(f"GeoSGB: {aviso_geosgb}")
-    elif geosgb:
-        st.caption(
-            tf(
-                "vazio_geosgb",
-                motivo=aviso_geosgb or t("motivo_geosgb"),
-            )
-        )
-
-    # Macrostrat, SIAGAS/RIMAS, INDE/GEOSSIT e ANM/SIGMINE: as tabelas
-    # compactas são as mesmas usadas no contexto do LLM, o que mantém o
-    # status e a resposta coerentes sobre quais registros foram
-    # considerados.
-    for chave_fonte, chave_rotulo, tabela, aviso_prefixo in (
-        (
-            "anm",
-            "status_anm_recuperados",
-            montar_tabela_processos_anm,
-            "ANM / SIGMINE",
-        ),
-        (
-            "macrostrat",
-            "status_macrostrat_recuperadas",
-            montar_tabela_unidades_macrostrat,
-            "Macrostrat",
-        ),
-        (
-            "siagas",
-            "status_siagas_recuperados",
-            montar_tabela_pocos_siagas,
-            "SIAGAS / RIMAS",
-        ),
-        (
-            "geossit",
-            "status_geossit_recuperados",
-            montar_tabela_geossitios,
-            "INDE / GEOSSIT",
-        ),
-    ):
-        fonte = (dados or {}).get(chave_fonte) or {}
-        registros = fonte.get("registros") or []
-        aviso_fonte = _texto_curto(fonte.get("aviso"))
-
-        if registros:
-            st.markdown(
-                f"**{t(chave_rotulo)} ({len(registros)})**"
-            )
-            st.markdown(tabela(registros))
-
-            if aviso_fonte:
-                st.caption(f"{aviso_prefixo}: {aviso_fonte}")
-        elif fonte:
-            st.caption(
-                f"{aviso_prefixo}: "
-                + (aviso_fonte or t("status_vazio_registro"))
-            )
-
-    web = (dados or {}).get("web") or {}
-    registros_web = web.get("registros") or []
-    aviso_web = _texto_curto(web.get("aviso"))
-
-    if registros_web:
-        st.markdown(
-            tf("status_paginas_web", n=len(registros_web))
-        )
-
-        linhas = []
-
-        for pagina in registros_web:
-            titulo = _escapar_markdown(
-                _texto_curto(pagina.get("titulo"))
-                or t("status_pagina_sem_titulo")
-            )
-            dominio = _texto_curto(pagina.get("autores"))
-            url = _url_web(pagina.get("link"))
-            complemento = f" · {dominio}" if dominio else ""
-
-            if url:
-                linhas.append(f"- [{titulo}]({url}){complemento}")
-            else:
-                linhas.append(f"- {titulo}{complemento}")
-
-        st.markdown("\n".join(linhas))
-
-    if aviso_web:
-        st.caption(f"Web: {aviso_web}")
-
-    # Bases internacionais abertas. O termo em inglês é exibido antes
-    # da lista: ele é a consulta realmente enviada às APIs.
-    for chave, rotulo in (
-        ("openalex", "OpenAlex"),
-        ("usgs", "USGS ScienceBase"),
-    ):
-        base = (dados or {}).get(chave) or {}
-        registros = base.get("registros") or []
-        aviso_base = _texto_curto(base.get("aviso"))
-        termo_base = _texto_curto(base.get("termo_busca"))
-
-        if not base:
-            continue
-
-        if termo_base:
-            st.caption(
-                tf(
-                    "status_termo_ingles",
-                    base=rotulo,
-                    termo=termo_base,
-                )
-            )
-
-        if registros:
-            st.markdown(
-                tf(
-                    "status_publicacoes",
-                    base=rotulo,
-                    n=len(registros),
-                )
-            )
-
-            linhas = []
-
-            for publicacao in registros:
-                titulo = _escapar_markdown(
-                    _texto_curto(publicacao.get("titulo"))
-                    or t("status_registro_sem_titulo")
-                )
-                ano = _texto_curto(publicacao.get("ano"))
-                url = _url_web(publicacao.get("link"))
-                complemento = f" · {ano}" if ano else ""
-
-                if url:
-                    linhas.append(f"- [{titulo}]({url}){complemento}")
-                else:
-                    linhas.append(f"- {titulo}{complemento}")
-
-            st.markdown("\n".join(linhas))
-        else:
-            st.caption(
-                f"{rotulo}: "
-                + (aviso_base or t("status_vazio_registro"))
-            )
-
-    # Serviços geológicos internacionais: a tabela consolidada identifica
-    # o provedor de cada registro e é a mesma usada no contexto do LLM.
-    intl_geo = (dados or {}).get("intl_geo") or {}
-    registros_intl = intl_geo.get("registros") or []
-    aviso_intl = _texto_curto(intl_geo.get("aviso"))
-
-    if registros_intl:
-        st.markdown(
-            tf("status_intl_recuperados", n=len(registros_intl))
-        )
-        st.markdown(
-            montar_tabela_servicos_geologicos(registros_intl)
-        )
-
-        if aviso_intl:
-            st.caption(
-                tf("aviso_servicos_intl", aviso=aviso_intl)
-            )
-    elif intl_geo:
-        st.caption(
-            tf(
-                "vazio_intl",
-                motivo=aviso_intl or t("motivo_intl"),
-            )
-        )
-
-
-# ---------------------------------------------------------------------------
-# Exportação do Parecer Técnico (.docx e .md)
-# ---------------------------------------------------------------------------
 
 # Cada conector guarda os registros em um campo próprio da mensagem. A
 # segunda posição é o campo no histórico e a terceira, o rótulo usado na
@@ -3872,14 +3622,27 @@ def _renderizar_mensagem(mensagem, pergunta=""):
         governanca_mensagem = mensagem.get("governanca")
 
         if papel == "assistant" and governanca_mensagem:
-            # Cartão D1: workflow, badges OBSERVED/INFERRED, veredito e
-            # motivo objetivo. Mensagens antigas (sem governança) seguem
-            # com o Markdown simples.
+            # Cartão D1/F6: workflow, badges OBSERVED/DERIVED/INFERRED, veredito,
+            # faixa de status por fonte e marcadores [E-...] clicáveis.
+            telemetria_msg = (mensagem.get("roteamento") or {}).get("telemetria_fontes") or []
+            if telemetria_msg:
+                st.markdown(
+                    ui_tema.html_faixa_status_fontes(
+                        telemetria_msg,
+                        idioma=st.session_state.get("idioma", IDIOMA_PADRAO),
+                    ),
+                    unsafe_allow_html=True,
+                )
             ui_tab_chat.renderizar_cartao_resposta(
                 conteudo_mensagem,
                 governanca_mensagem,
                 workflow=mensagem.get("workflow"),
                 chave=_chave_widget(mensagem),
+            )
+            _renderizar_marcadores_clicaveis(
+                conteudo_mensagem,
+                mensagem,
+                _chave_widget(mensagem),
             )
         else:
             st.markdown(conteudo_mensagem)
@@ -3951,51 +3714,23 @@ def _contexto_do_trabalho(trabalho):
 
 
 def _iniciar_trabalho_consulta(parametros, workflow, perfil, documentos):
-    """Cria o trabalho em background e guarda o contexto do turno."""
+    """Cria o trabalho em background sem acoplar o worker a st.session_state."""
 
-    def executar(controle):
-        res = responder(
-            **parametros,
-            progresso=controle.relatar,
-            cancelamento=controle.evento,
-            ao_token=controle.anexar_texto,
-        )
-        if isinstance(res, dict) and not controle.evento.is_set() and not os.environ.get("PYTEST_CURRENT_TEST"):
-            from core.evidence_catalog import montar_catalogo
-            from services.llm_service import (
-                eh_resposta_erro,
-                extrair_contrato_governanca,
-                governanca_auditoria_ativa,
-            )
-
-            resp_texto = str(res.get("resposta") or "")
-            if governanca_auditoria_ativa() and resp_texto.strip() and not eh_resposta_erro(res):
-                idioma_ctrl = st.session_state.get("idioma", IDIOMA_PADRAO)
-                controle.relatar(
-                    progress_service.ETAPA_GOVERNANCA,
-                    0.95,
-                    t("progresso_detalhe_governanca", idioma=idioma_ctrl),
-                )
-                catalogo = montar_catalogo(res.get("dados") or {})
-                res["catalogo_evidencias"] = catalogo
-                if not controle.evento.is_set():
-                    res["contrato_gov"] = extrair_contrato_governanca(
-                        resp_texto,
-                        catalogo,
-                        modelo=parametros.get("modelo"),
-                    )
-        return res
-
-    trabalho = progress_service.TrabalhoConsulta(executar)
+    idioma_atual = st.session_state.get("idioma", IDIOMA_PADRAO)
     st.session_state[_CHAVE_CONTEXTO_CONSULTA] = {
         "workflow": workflow,
         "perfil_analitico": perfil,
         "documentos": list(documentos or []),
-        "idioma": st.session_state.get("idioma", IDIOMA_PADRAO),
+        "idioma": idioma_atual,
         "modelo": parametros.get("modelo"),
     }
+    trabalho = iniciar_worker_pipeline(
+        parametros,
+        documentos=documentos,
+        idioma=idioma_atual,
+        responder_fn=responder,
+    )
     st.session_state[_CHAVE_TRABALHO_CONSULTA] = trabalho
-    trabalho.iniciar()
 
     return trabalho
 
@@ -4056,76 +3791,59 @@ def _aplicar_resultado_consulta(trabalho):
     fontes = _fontes_da_mensagem(dados)
 
     from core.evidence_catalog import montar_catalogo
-    from services.llm_service import eh_resposta_erro, governanca_auditoria_ativa
+    from services.llm_service import eh_resposta_erro
 
-    catalogo_evidencias = resultado.get("catalogo_evidencias") or montar_catalogo(dados)
-    ids_evidencias = {item["evidence_id"] for item in catalogo_evidencias}
-    contrato_gov = resultado.get("contrato_gov")
-    if not governanca_auditoria_ativa():
-        governanca = avaliar_governanca(
+    feicoes_espaciais = (
+        resultado["feicoes_espaciais"]
+        if "feicoes_espaciais" in resultado
+        else _consolidar_feicoes_turno(
             resposta,
-            evidencias_validas=ids_evidencias,
-            idioma=idioma,
+            dados,
+            contexto.get("documentos") or [],
         )
-    elif contrato_gov is not None:
-        governanca = avaliar_governanca(
-            contrato_gov,
-            evidencias_validas=ids_evidencias,
-            idioma=idioma,
-        )
-        if governanca is not None and isinstance(contrato_gov, dict) and contrato_gov.get("parcial"):
-            if governanca.veredito == "PASS":
-                from dataclasses import replace as _dc_replace
+    )
+    governanca = resultado.get("governanca")
+    if governanca is None:
+        catalogo_evidencias = resultado.get("catalogo_evidencias") or montar_catalogo(dados)
+        ids_evidencias = {item["evidence_id"] for item in catalogo_evidencias}
+        derivadas = extrair_afirmacoes_derivadas(dados, feicoes_espaciais)
 
-                motivo_parcial = t("governanca_parcial", idioma=idioma)
-                avisos_atualizados = list(governanca.avisos or [])
-                if motivo_parcial not in avisos_atualizados:
-                    avisos_atualizados.append(motivo_parcial)
-                governanca = _dc_replace(
-                    governanca,
-                    motivo_codigo="governanca_parcial",
-                    motivo=motivo_parcial,
-                    avisos=avisos_atualizados,
-                    veredito="HOLD",
-                )
-    else:
-        governanca = avaliar_governanca(
-            resposta,
-            evidencias_validas=ids_evidencias,
-            idioma=idioma,
-        )
-        if governanca is not None and resposta.strip() and not eh_resposta_erro(resultado):
-            from dataclasses import replace as _dc_replace
-
-            motivo_indisp = t("governanca_indisponivel", idioma=idioma)
-            avisos_atualizados = list(governanca.avisos or [])
-            if motivo_indisp not in avisos_atualizados:
-                avisos_atualizados.append(motivo_indisp)
-            if governanca.veredito == "FAIL":
-                governanca = _dc_replace(
-                    governanca,
-                    avisos=avisos_atualizados,
-                )
-            else:
-                governanca = _dc_replace(
-                    governanca,
-                    motivo_codigo="governanca_indisponivel",
-                    motivo=motivo_indisp,
-                    avisos=avisos_atualizados,
-                    veredito="HOLD",
-                )
+        if resposta.strip() and not eh_resposta_erro(resultado):
+            contrato_gov = extrair_contrato_por_marcadores(
+                resposta,
+                catalogo_evidencias,
+                afirmacoes_derivadas=derivadas,
+            )
+            governanca = avaliar_governanca(
+                contrato_gov,
+                evidencias_validas=ids_evidencias,
+                idioma=idioma,
+            )
+        else:
+            governanca = avaliar_governanca(
+                resposta,
+                evidencias_validas=ids_evidencias,
+                idioma=idioma,
+            )
     proveniencia = ui_tab_chat.montar_proveniencia(
         dados=dados,
         roteamento=roteamento,
         criado_em=agora_iso(),
     )
-    feicoes_espaciais = _consolidar_feicoes_turno(
-        resposta,
-        dados,
-        contexto.get("documentos") or [],
-    )
 
-    st.session_state.mensagens.append(_nova_mensagem(
+    # Resumo da busca documental: viaja no roteamento (histórico) e explica
+    # na aba de fontes por que vieram estes trechos — inclusive se o sinal
+    # semântico (bge-m3) entrou no RRF.
+    documentos_dados = dados.get("documentos") or {}
+
+    if isinstance(documentos_dados, dict) and documentos_dados.get("trechos"):
+        roteamento["busca_documentos"] = {
+            "semantica": bool(documentos_dados.get("busca_semantica")),
+            "amostragem": bool(documentos_dados.get("amostragem")),
+            "trechos": len(documentos_dados.get("trechos") or []),
+        }
+
+    nova_msg = _nova_mensagem(
         "assistant",
         resposta,
         fonte=fonte,
@@ -4139,7 +3857,9 @@ def _aplicar_resultado_consulta(trabalho):
         proveniencia=proveniencia,
         workflow=contexto.get("workflow"),
         **fontes,
-    ))
+    )
+    nova_msg["catalogo_evidencias"] = resultado.get("catalogo_evidencias") or montar_catalogo(dados)
+    st.session_state.mensagens.append(nova_msg)
 
     _descartar_trabalho_consulta()
 
@@ -4870,8 +4590,8 @@ if (
 ):
     del st.session_state["modelo_ollama"]
 
-# O padrão preferencial é o modelo fine-tuned local
-# (nexusgeo-qwen3-4b-v2-q4).
+# O padrão vem de config/modelo_padrao_do_config: a base qwen3:4b
+# quando instalada; o fine-tuned fica selecionável.
 modelo_padrao_interface = modelo_padrao_do_sistema(
     consultar_ollama=False
 )
@@ -4896,227 +4616,72 @@ indice_modelo_padrao = next(
 
 
 with st.sidebar:
-    # -- 0. Idioma, saúde do serviço, rede e persistência (D1) ---------
-    # O seletor de idioma e os indicadores vivem em ui/sidebar.py. O
-    # app.py só decide a ordem: idioma, estado do serviço/rede/pasta,
-    # depois as seções de acervo, fontes e perfil.
-    ui_sidebar.renderizar_seletor_idioma()
+    # -- Topo da barra lateral F6: marca + botão Nova conversa ----------
+    st.markdown(f"### :material/landscape: {t('titulo')}")
+    if st.button(
+        t("f6_nova_conversa"),
+        key="novo_chat",
+        type="secondary",
+        width="stretch",
+        icon=":material/add:",
+        help=t("ajuda_novo_chat"),
+    ):
+        _cancelar_trabalho_consulta()
+        ui_sidebar.nova_conversa()
+        st.rerun()
 
-    st.divider()
-
-    # Roteamento da última resposta: alimenta o indicador SLM/fallback.
+    # Roteamento da última resposta + estado do Ollama (usado no rodapé e no workspace)
     _roteamento_status = {}
-
     for _mensagem in reversed(st.session_state.mensagens):
-        if (
-            _mensagem.get("role") == "assistant"
-            and _mensagem.get("roteamento")
-        ):
+        if _mensagem.get("role") == "assistant" and _mensagem.get("roteamento"):
             _roteamento_status = _mensagem["roteamento"]
             break
 
-    # O estado do Ollama é consultado uma única vez por run: o mesmo
-    # booleano alimenta a barra lateral e o cartão "Governança & Motor"
-    # da coluna de rastreabilidade (Fase D4).
     _ollama_online = _verificar_conexao_ollama(OLLAMA_HOST)[0]
-    _fontes_externas_sidebar = any(
-        st.session_state.get(chave, CONECTORES_POR_CHAVE[chave]["padrao"])
-        for chave in CONECTORES_POR_CHAVE
-    )
 
-    ui_sidebar.renderizar_indicadores(
-        modelo=st.session_state.get("modelo_ollama", modelo_padrao_interface),
-        ollama_online=_ollama_online,
-        roteamento=_roteamento_status,
-        fontes_externas_ativas=_fontes_externas_sidebar,
-    )
-
-    st.divider()
-
-    # -- Modo de análise no topo fixo da sidebar -------------------------
     if erro_prompt_base:
         st.error(erro_prompt_base)
 
+    # Perfil analítico canônico (controlado na linha da pergunta)
     perfis_disponiveis = list(PERFIS_ANALITICOS)
-    perfil_sessao = st.session_state.get(
-        "perfil_analitico",
-        PERFIL_PADRAO,
-    )
+    perfil_sessao = st.session_state.get("perfil_analitico", PERFIL_PADRAO)
     if perfil_sessao in PERFIS_ANALITICOS:
         perfil_canonico = perfil_sessao
     else:
-        perfil_canonico = (
-            perfil_do_rotulo(perfil_sessao) or PERFIL_PADRAO
-        )
+        perfil_canonico = perfil_do_rotulo(perfil_sessao) or PERFIL_PADRAO
     if perfil_canonico not in PERFIS_ANALITICOS:
         perfil_canonico = PERFIL_PADRAO
-
     st.session_state["perfil_analitico"] = rotulo_perfil(perfil_canonico)
+    perfil_analitico = perfil_canonico
 
-    perfil_selecionado = st.selectbox(
-        t("modo_analise"),
-        [rotulo_perfil(perfil) for perfil in perfis_disponiveis],
-        key="perfil_analitico",
-        on_change=_aplicar_perfil_analitico,
-        help=t("ajuda_modo_analise")
-    )
-    perfil_analitico = (
-        perfil_do_rotulo(perfil_selecionado) or PERFIL_PADRAO
-    )
-    descricao_perfil_ativo = descricao_perfil(
-        perfil_analitico,
-        padrao=dados_do_perfil(perfil_analitico)["descricao"],
-    )
-    st.caption(descricao_perfil_ativo)
-    if perfil_analitico == PERFIL_PERSONALIZADO:
-        st.caption(t("perfil_personalizado_texto"))
-
-    # -- 1. Histórico de Conversas (sempre 1º expander) ------------------
+    # -- 1. Conversas (Histórico) ----------------------------------------
     ui_sidebar.renderizar_historico()
 
-
-    # -- 2. Fontes de dados ativas ---------------------------------------
-    _qtd_fontes_ativas = int(bool(st.session_state.get("local_docs_enabled", True))) + sum(
-        1
-        for _chave, _cfg in CONECTORES_POR_CHAVE.items()
-        if st.session_state.get(_chave, _cfg["padrao"])
-    )
-    with st.expander(
-        tf("sidebar_fontes_titulo", n=_qtd_fontes_ativas),
-        expanded=False,
-    ):
-        _opcoes_presets = [
-            t("preset_mineral"),
-            t("preset_hidro"),
-            t("preset_literatura"),
-            t("preset_completo"),
-        ]
-        _preset_sel = st.pills(
-            t("presets_fontes_rotulo"),
-            _opcoes_presets,
-            key="preset_fontes_pills",
-        )
-        if _preset_sel and _preset_sel != st.session_state.get("_ultimo_preset_fontes"):
-            st.session_state["_ultimo_preset_fontes"] = _preset_sel
-            if _preset_sel == t("preset_mineral"):
-                _ativos_preset = {"local_docs_enabled", "rigeo_enabled", "anm_enabled", "geosgb_enabled"}
-            elif _preset_sel == t("preset_hidro"):
-                _ativos_preset = {"local_docs_enabled", "siagas_enabled", "ana_enabled"}
-            elif _preset_sel == t("preset_literatura"):
-                _ativos_preset = {"local_docs_enabled", "rigeo_enabled", "openalex_enabled"}
-            else:
-                _ativos_preset = {"local_docs_enabled"} | set(CONECTORES_POR_CHAVE.keys())
-            st.session_state["local_docs_enabled"] = "local_docs_enabled" in _ativos_preset
-            for _chave in CONECTORES_POR_CHAVE:
-                st.session_state[_chave] = _chave in _ativos_preset
-            st.rerun()
-
-        st.caption(t("texto_fontes"))
-
-        local_docs_enabled = st.toggle(
-            t("toggle_local_docs"),
-            value=True,
-            key="local_docs_enabled",
-            help=t("ajuda_local_docs")
-        )
-
-    # Opção da Web: fica logo abaixo do interruptor que a habilita.
-    web_apenas_tecnico = False
+    # Estado das fontes (20 -> 0 na sidebar; editáveis via Presets e Ajustar na linha da pergunta)
+    local_docs_enabled = bool(st.session_state.setdefault("local_docs_enabled", True))
+    web_apenas_tecnico = bool(st.session_state.setdefault("web_apenas_tecnico", False))
     conectores_ativos = {}
-    intl_geo_regioes = [REGIAO_TODAS]
+    for _chave_c, _cfg_c in CONECTORES_POR_CHAVE.items():
+        conectores_ativos[_chave_c] = bool(
+            st.session_state.setdefault(_chave_c, _cfg_c["padrao"])
+        )
 
-    for grupo in GRUPOS_CONECTORES:
-        st.caption(f"**{t(grupo['titulo_i18n'])}**")
+    _selecao_reg_atual = st.session_state.get("intl_geo_regioes")
+    if _selecao_reg_atual is None:
+        _selecao_reg_atual = st.session_state.get("intl_geo_regioes_padrao", [REGIAO_TODAS])
+    _selecao_reg_canonica = [
+        regiao_do_rotulo(item) or item for item in _selecao_reg_atual
+    ]
+    st.session_state["intl_geo_regioes"] = [
+        rotulo_regiao(regiao)
+        for regiao in _selecao_reg_canonica
+        if regiao in OPCOES_REGIOES_INTERNACIONAIS
+    ] or [rotulo_regiao(REGIAO_TODAS)]
+    intl_geo_regioes = [
+        regiao_do_rotulo(item) or item
+        for item in st.session_state["intl_geo_regioes"]
+    ]
 
-        for chave in grupo["chaves"]:
-            conector = CONECTORES_POR_CHAVE[chave]
-
-            conectores_ativos[chave] = st.toggle(
-                t(conector["rotulo_i18n"]),
-                value=conector["padrao"],
-                key=chave,
-                help=t(conector["ajuda_i18n"]),
-            )
-
-            if not conectores_ativos[chave]:
-                continue
-
-            # Dica ou opção condicional de cada conector, logo abaixo do
-            # interruptor correspondente.
-            if chave == "web_search_enabled":
-                web_apenas_tecnico = st.checkbox(
-                    t("web_tecnicos"),
-                    value=False,
-                    key="web_apenas_tecnico",
-                    help=t("ajuda_web_tecnicos")
-                )
-
-                disponivel_web, motivo_web = web_disponivel()
-
-                if not disponivel_web:
-                    st.caption(motivo_web)
-            elif chave == "siagas_enabled":
-                st.caption(t("dica_siagas"))
-            elif chave == "geosgb_enabled":
-                st.caption(t("dica_geosgb"))
-            elif chave == "anm_enabled":
-                st.caption(t("dica_anm"))
-            elif chave == "macrostrat_enabled":
-                st.caption(t("dica_macrostrat"))
-            elif chave == "geossit_enabled":
-                st.caption(t("dica_geossit"))
-            elif chave == "intl_geo_enabled":
-                # Exibição condicional: o seletor só existe enquanto o
-                # grupo unificado estiver ligado, mantendo a barra
-                # lateral compacta quando ele está desligado.
-                #
-                # As opções exibidas são os rótulos do idioma ativo, mas
-                # a lista devolvida ao backend é sempre convertida de
-                # volta para a opção canônica em português — é ela que
-                # os conectores comparam. O bloco abaixo também normaliza
-                # o estado da sessão ao trocar de idioma, para a seleção
-                # anterior continuar válida.
-                opcoes_regioes = [
-                    rotulo_regiao(regiao)
-                    for regiao in OPCOES_REGIOES_INTERNACIONAIS
-                ]
-
-                selecao_atual = st.session_state.get(
-                    "intl_geo_regioes"
-                )
-
-                if selecao_atual is None:
-                    selecao_atual = st.session_state.get(
-                        "intl_geo_regioes_padrao",
-                        [REGIAO_TODAS],
-                    )
-
-                selecao_canonica = [
-                    regiao_do_rotulo(item) or item
-                    for item in selecao_atual
-                ]
-
-                st.session_state["intl_geo_regioes"] = [
-                    rotulo_regiao(regiao)
-                    for regiao in selecao_canonica
-                    if regiao in OPCOES_REGIOES_INTERNACIONAIS
-                ] or [rotulo_regiao(REGIAO_TODAS)]
-
-                selecionadas_exibidas = st.multiselect(
-                    t("onde_buscar"),
-                    opcoes_regioes,
-                    key="intl_geo_regioes",
-                    placeholder=t("placeholder_regioes"),
-                    help=t("ajuda_regioes"),
-                )
-
-                intl_geo_regioes = [
-                    regiao_do_rotulo(item) or item
-                    for item in selecionadas_exibidas
-                ]
-
-    # Os nomes abaixo são os mesmos usados pelo roteador, pelos badges e
-    # por ``responder(...)``.
     rigeo_enabled = conectores_ativos["rigeo_enabled"]
     ana_enabled = conectores_ativos["ana_enabled"]
     web_search_enabled = conectores_ativos["web_search_enabled"]
@@ -5132,8 +4697,9 @@ with st.sidebar:
     # -- 3. Base de documentos (Upload) ----------------------------------
     _docs_sidebar_contagem = listar_documentos() or []
     with st.expander(
-        tf('sidebar_documentos_titulo', n=len(_docs_sidebar_contagem)),
+        tf("f6_acervo_titulo", n=len(_docs_sidebar_contagem)),
         expanded=bool(_docs_sidebar_contagem),
+        icon=":material/folder_open:",
     ):
         # -- 1. Base de documentos (Upload) ----------------------------------
         # A seção começa logo após o seletor de idioma: o antigo cabeçalho
@@ -5533,22 +5099,40 @@ with st.sidebar:
     termos_via_ollama = st.session_state.get("termos_via_ollama", False)
 
     st.divider()
+    # -- Rodapé enxuto da barra lateral F6: PT-BR/EN, Configurações, Guia e Ollama --
+    ui_sidebar.renderizar_seletor_idioma()
+
     if st.button(
-        t("sidebar_guia_botao"),
+        t("f6_configuracoes"),
+        key="abrir_modal_motor_prompt",
+        type="secondary",
+        use_container_width=True,
+        icon=":material/tune:",
+    ):
+        _abrir_modal_configuracoes()
+
+    if st.button(
+        t("f6_guia"),
         key="abrir_modal_guia_tutorial",
         type="secondary",
         use_container_width=True,
+        icon=":material/menu_book:",
         help=t("ajuda_sidebar_guia"),
     ):
         _abrir_modal_guia()
 
-    if st.button(
-        t("sidebar_motor_botao"),
-        key="abrir_modal_motor_prompt",
-        type="secondary",
-        use_container_width=True,
-    ):
-        _abrir_modal_configuracoes()
+    _cor_ollama_ponto = "#3FB950" if _ollama_online else "#F85149"
+    _rotulo_ollama_rodape = (
+        f"Ollama · {modelo_ollama}" if _ollama_online else "Ollama offline"
+    )
+    st.markdown(
+        f'<div style="display:flex;align-items:center;gap:8px;font-size:13px;'
+        f'color:#8B949E;padding:6px 2px 0 2px;">'
+        f'<span style="width:8px;height:8px;border-radius:50%;'
+        f'background:{_cor_ollama_ponto};display:inline-block;"></span>'
+        f'<span>{html.escape(_rotulo_ollama_rodape)}</span></div>',
+        unsafe_allow_html=True,
+    )
 
 
 # Texto atual da caixa de edição, mesmo que o editor esteja fechado.
@@ -5601,178 +5185,7 @@ def _rotulo_curto_regiao(regiao):
     return ROTULOS_CURTOS_REGIOES.get(regiao, regiao)
 
 
-# ---------------------------------------------------------------------------
-# Cabeçalho compacto com badges de fontes, perfil analítico e Ollama
-# ---------------------------------------------------------------------------
-
-with st.container(
-    key="cabecalho",
-    horizontal=True,
-    vertical_alignment="center",
-    gap="small"
-):
-    st.markdown(f"#### ⛏️ {t('titulo')}")
-
-    # Base documental local: reflete o toggle "📄 Base Documental Local"
-    # da barra lateral, que substituiu o antigo seletor "Fonte de
-    # informação".
-    st.badge(
-        t("badge_base_local")
-        if local_docs_enabled
-        else t("badge_base_local_off"),
-        color=CORES_FONTE["Base local"] if local_docs_enabled else "gray",
-        help=(
-            t("ajuda_base_local")
-            if local_docs_enabled
-            else t("ajuda_base_local_off")
-        )
-    )
-
-    # APIs externas ativas: a badge confirma o que a seção "Fontes de
-    # Dados Ativas" deixou ligado, sem precisar abrir a barra lateral.
-    # A ordem segue os macrodomínios da sidebar (Geologia & Geofísica,
-    # Recursos Minerais & ANM, Hidrogeologia & Hídricos e Literatura).
-    if rigeo_enabled:
-        st.badge(
-            "🏛️ RIGeo",
-            color="orange",
-            help=t("ajuda_rigeo")
-        )
-    else:
-        st.badge(
-            t("badge_rigeo_off"),
-            icon=":material/database:",
-            color="gray",
-            help=t("ajuda_rigeo_off")
-        )
-
-    if web_search_enabled:
-        st.badge(
-            "🌐 Web",
-            color="blue",
-            help=(
-                t("ajuda_web_tecnico")
-                if web_apenas_tecnico
-                else t("ajuda_web_aberta")
-            )
-        )
-
-    if ana_enabled:
-        st.badge(
-            "💧 ANA",
-            color="blue",
-            help=t("ajuda_ana")
-        )
-
-    if siagas_enabled:
-        st.badge(
-            "🚰 SIAGAS",
-            color="blue",
-            help=t("ajuda_siagas")
-        )
-
-    if geosgb_enabled:
-        st.badge(
-            "🗺️ GeoSGB",
-            color="red",
-            help=t("ajuda_geosgb")
-        )
-
-    if anm_enabled:
-        st.badge(
-            "⛏️ ANM / SIGMINE",
-            color="orange",
-            help=t("ajuda_anm")
-        )
-
-    if geossit_enabled:
-        st.badge(
-            "🏞️ GEOSSIT",
-            color="green",
-            help=t("ajuda_geossit")
-        )
-
-    if macrostrat_enabled:
-        st.badge(
-            "🧱 Macrostrat",
-            color="orange",
-            help=t("ajuda_macrostrat")
-        )
-
-    if openalex_enabled:
-        st.badge(
-            "📚 OpenAlex",
-            color="green",
-            help=t("ajuda_openalex")
-        )
-
-    if intl_geo_enabled:
-        regioes_ativas = (
-            []
-            if REGIAO_TODAS in intl_geo_regioes
-            else [
-                regiao
-                for regiao in intl_geo_regioes
-                if regiao != REGIAO_TODAS
-            ]
-        )
-
-        if regioes_ativas:
-            nomes_regioes = [
-                _rotulo_curto_regiao(regiao)
-                for regiao in regioes_ativas
-            ]
-            resumo_regioes = ", ".join(nomes_regioes[:3])
-
-            if len(nomes_regioes) > 3:
-                resumo_regioes += f" +{len(nomes_regioes) - 3}"
-
-            st.badge(
-                tf("badge_intl_geo_regioes", regioes=resumo_regioes),
-                color="blue",
-                help=tf(
-                    "ajuda_intl_geo_regioes",
-                    regioes=" · ".join(
-                        rotulo_regiao(regiao)
-                        for regiao in regioes_ativas
-                    ),
-                )
-            )
-        else:
-            st.badge(
-                "🌐 Geo Internacional"
-                if st.session_state.get("idioma") != "en"
-                else "🌐 International Geo",
-                color="blue",
-                help=t("ajuda_intl_geo_todas")
-            )
-
-    # Perfil analítico selecionado, com o rótulo curto para caber na
-    # linha do cabeçalho.
-    st.badge(
-        f"🧠 {rotulo_curto_perfil(perfil_analitico)}",
-        color=CORES_PERFIL.get(perfil_analitico, "gray"),
-        help=tf(
-            "ajuda_perfil",
-            perfil=rotulo_perfil(perfil_analitico),
-            descricao=descricao_perfil(
-                perfil_analitico,
-                padrao=perfil_ativo["descricao"],
-            ),
-        )
-    )
-
-    if prompt_alterado and perfil_analitico != PERFIL_PERSONALIZADO:
-        st.badge(
-            t("badge_prompt_editado"),
-            color="violet",
-            help=t("ajuda_prompt_editado")
-        )
-
-    _badge_status_ollama()
-
-st.caption(t("subtitulo"))
-st.divider()
+# Cabeçalho de pills removido na F6: navegação limpa no topo por tarefa.
 
 
 # ---------------------------------------------------------------------------
@@ -5857,164 +5270,135 @@ else:
 # Se uma pergunta foi enviada a partir de outra aba, o próximo run volta
 # para a Aba 1. O valor é ajustado antes de st.tabs para não modificar o
 # estado de um widget já instanciado.
-_CHAVES_ABAS = (
-    "aba_consulta",
-    "aba_espacial",
-    "aba_dados",
-    "aba_sondagem",
-)
-_CHAVES_ABAS_ATIVAS = ui_workstation.CHAVES_ABAS_ATIVAS
-_CHAVES_TODAS_ABAS = (_CHAVES_ABAS, _CHAVES_ABAS_ATIVAS)
-
-_ABAS_PRINCIPAIS = [
-    t("aba_consulta"),
-    t("aba_espacial"),
-    t("aba_dados"),
-    t("aba_sondagem"),
-]
-
-# Rótulos do layout ativo: Síntese Técnica, Mapa Espacial, Dados &
-# Exportação e a grade de sondagem preservada da Fase D3b. As duas listas
-# mantêm a mesma ordem (a quarta aba é sempre a sondagem), o que permite
-# converter a aba selecionada ao trocar de idioma ou de layout.
-_ABAS_WORKSTATION = [
-    t(chave) for chave in _CHAVES_ABAS_ATIVAS
-]
-_ABAS_ATUAIS = (
-    _ABAS_WORKSTATION if _workspace_ativo else _ABAS_PRINCIPAIS
-)
 
 
-def _sincronizar_aba_com_idioma():
-    """Traduz a aba selecionada quando o idioma muda.
+# Sem st.tabs, a aba ativa é a URL. Os atalhos da interface (cartão
+# inicial e Dossiê) pedem a troca explicitamente.
+if st.session_state.pop("aba_forcar_consulta", False) and _PAGINA_ATIVA != "consulta":
+    st.switch_page(_PAGINAS_NAVEGACAO[0])
 
-    O estado de ``st.tabs`` guarda o rótulo exibido, não o índice. Ao
-    alternar PT-BR <-> EN, o rótulo antigo deixaria de existir e o
-    Streamlit voltaria para a primeira aba. A conversão preserva a aba
-    em que o usuário estava, inclusive nas recargas seguintes.
-
-    O mesmo mecanismo reconhece os rótulos do layout vazio e do layout
-    ativo: a posição da aba é preservada, sem depender do texto.
-    """
-
-    atual = st.session_state.get("aba_navegacao")
-
-    if not atual:
-        return
-
-    for chaves in _CHAVES_TODAS_ABAS:
-        for idioma in ("pt", "en"):
-            rotulos = [t(chave, idioma) for chave in chaves]
-
-            if atual in rotulos:
-                indice = rotulos.index(atual)
-                novo = _ABAS_ATUAIS[indice]
-
-                if novo != atual:
-                    st.session_state["aba_navegacao"] = novo
-
-                return
-
-    # Rótulo herdado de uma versão anterior: volta para a primeira aba
-    # em vez de deixar um valor inválido no widget.
-    st.session_state["aba_navegacao"] = _ABAS_ATUAIS[0]
-
-
-# A troca entre layout vazio e ativo muda os rótulos das abas. O valor
-# anterior deixaria de existir e o Streamlit voltaria à primeira aba no
-# meio da interação; limpar o estado antes de criar o widget devolve o
-# controle ao "default" do layout novo.
-_ASSINATURA_WORKSPACE = "ativo" if _workspace_ativo else "vazio"
-_ASSINATURA_WORKSPACE_ANTERIOR = st.session_state.get(
-    "_workspace_layout_assinatura"
-)
-
-if (
-    _ASSINATURA_WORKSPACE_ANTERIOR is not None
-    and _ASSINATURA_WORKSPACE_ANTERIOR != _ASSINATURA_WORKSPACE
-):
-    st.session_state.pop("aba_navegacao", None)
-
-st.session_state["_workspace_layout_assinatura"] = _ASSINATURA_WORKSPACE
-
-_sincronizar_aba_com_idioma()
-
-if st.session_state.pop("aba_forcar_consulta", False):
-    st.session_state["aba_navegacao"] = _ABAS_ATUAIS[0]
+if st.session_state.pop("aba_forcar_dossie", False) and _PAGINA_ATIVA != "dossie":
+    st.switch_page(_PAGINAS_NAVEGACAO[1])
 
 # Entrada do usuário no rodapé da área principal: o botão "Novo Chat"
 # compacto fica ao lado esquerdo do campo de mensagem, na mesma linha.
 # ``st.bottom`` mantém os dois presos à base da área principal, sem
 # cobrir as mensagens já renderizadas (o container é parte do layout,
 # não um elemento flutuante sobre o histórico).
-with st.bottom, st.container(key="rodape_chat"):
-    col_novo_chat, col_pergunta = st.columns(
-        [0.15, 0.85],
-        gap="small",
-        vertical_alignment="center"
-    )
+if _PAGINA_ATIVA == "consulta":
+    with st.bottom, st.container(key="rodape_chat"):
+        _chaves_fontes_f6 = (
+            "local_docs_enabled",
+            "rigeo_enabled",
+            "geosgb_enabled",
+            "anm_enabled",
+            "ana_enabled",
+            "siagas_enabled",
+            "geossit_enabled",
+            "macrostrat_enabled",
+            "openalex_enabled",
+            "web_search_enabled",
+            "intl_geo_enabled",
+        )
+        _ativas_f6 = sum(1 for _k in _chaves_fontes_f6 if st.session_state.get(_k))
+        _presets_f6 = {
+            t("f6_preset_mineral"): ("local_docs_enabled", "rigeo_enabled", "geosgb_enabled", "anm_enabled", "macrostrat_enabled"),
+            t("f6_preset_hidro"): ("local_docs_enabled", "rigeo_enabled", "ana_enabled", "siagas_enabled"),
+            t("f6_preset_artigos"): ("local_docs_enabled", "rigeo_enabled", "openalex_enabled", "web_search_enabled"),
+            t("f6_preset_completo"): _chaves_fontes_f6,
+        }
+        col_presets, col_ajustar = st.columns(
+            [0.72, 0.28],
+            gap="small",
+            vertical_alignment="center",
+        )
+        def _aplicar_preset_f6():
+            sel = st.session_state.get("f6_presets_rodape")
+            if sel and sel in _presets_f6:
+                alvo = set(_presets_f6[sel])
+                for chave_f in _chaves_fontes_f6:
+                    st.session_state[chave_f] = chave_f in alvo
 
-    with col_novo_chat:
-        if st.button(
-            t("novo_chat"),
-            key="novo_chat",
-            type="secondary",
-            width="stretch",
-            help=t("ajuda_novo_chat")
-        ):
-            _cancelar_trabalho_consulta()
-            ui_sidebar.nova_conversa()
-            st.rerun()
+        with col_presets:
+            st.pills(
+                t("f6_presets_label"),
+                options=list(_presets_f6.keys()),
+                selection_mode="single",
+                key="f6_presets_rodape",
+                on_change=_aplicar_preset_f6,
+                label_visibility="collapsed",
+            )
+        _grupos_popover_f6 = (
+            (t("f6_grupo_geologia"), ("local_docs_enabled", "rigeo_enabled", "geossit_enabled", "macrostrat_enabled", "intl_geo_enabled")),
+            (t("f6_grupo_mineral"), ("geosgb_enabled", "anm_enabled")),
+            (t("f6_grupo_hidricos"), ("ana_enabled", "siagas_enabled")),
+            (t("f6_grupo_literatura"), ("openalex_enabled", "web_search_enabled")),
+        )
+        _rotulos_fontes_f6 = {
+            "local_docs_enabled": t("f6_fonte_local"),
+            "rigeo_enabled": t("f6_fonte_rigeo"),
+            "geosgb_enabled": t("f6_fonte_geosgb"),
+            "anm_enabled": t("f6_fonte_anm"),
+            "ana_enabled": t("f6_fonte_ana"),
+            "siagas_enabled": t("f6_fonte_siagas"),
+            "geossit_enabled": t("f6_fonte_geossit"),
+            "macrostrat_enabled": t("f6_fonte_macrostrat"),
+            "openalex_enabled": t("f6_fonte_openalex"),
+            "web_search_enabled": t("f6_fonte_web"),
+            "intl_geo_enabled": t("f6_fonte_intl"),
+        }
+        with col_ajustar:
+            with st.popover(tf("f6_ajustar_fontes", n=_ativas_f6), icon=":material/tune:", width="stretch"):
+                for _titulo_grp, _chaves_grp in _grupos_popover_f6:
+                    st.caption(f"**{_titulo_grp}**")
+                    for _k in _chaves_grp:
+                        st.checkbox(
+                            _rotulos_fontes_f6.get(_k, _k),
+                            # A própria chave canônica é a chave do widget:
+                            # presets e popover passam a compartilhar o estado,
+                            # sem uma segunda cópia (f6_pop_*) que ficava presa
+                            # no valor da primeira renderização.
+                            key=_k,
+                        )
+                if st.session_state.get("intl_geo_enabled"):
+                    _opcoes_reg = [rotulo_regiao(r) for r in OPCOES_REGIOES_INTERNACIONAIS]
+                    _sel_reg = st.multiselect(
+                        t("onde_buscar"),
+                        _opcoes_reg,
+                        key="intl_geo_regioes",
+                        placeholder=t("placeholder_regioes"),
+                    )
+                    intl_geo_regioes = [regiao_do_rotulo(item) or item for item in _sel_reg]
 
-    with col_pergunta:
+        # Linha 2 da pergunta: Perfil analítico + Fluxo de trabalho (Decisão 2)
+        col_perfil_rodape, col_fluxo_rodape = st.columns([0.55, 0.45], gap="small")
+        with col_perfil_rodape:
+            perfil_selecionado = st.selectbox(
+                t("modo_analise"),
+                [rotulo_perfil(perfil) for perfil in perfis_disponiveis],
+                key="perfil_analitico",
+                on_change=_aplicar_perfil_analitico,
+                label_visibility="collapsed",
+                help=t("ajuda_modo_analise"),
+            )
+            perfil_analitico = perfil_do_rotulo(perfil_selecionado) or PERFIL_PADRAO
+        with col_fluxo_rodape:
+            workflow_consulta = ui_tab_chat.renderizar_seletor_workflow(compacto=True)
+
+        # Linha 3: campo de pergunta em largura total
         pergunta = st.chat_input(t("chat_placeholder"))
         if not pergunta:
             pergunta = st.session_state.pop("_pergunta_chip_pendente", None)
 
-st.caption(t("aba_ajuda"))
-
-# Um único ponto de abas, dentro da coluna central do layout ativo (ou do
-# container de largura total no estado vazio). Os containers das abas são
-# independentes: os blocos ``with aba_...:`` abaixo continuam válidos
-# mesmo criados aqui.
-with _col_workspace:
-    aba_consulta, aba_espacial, aba_dados, aba_sondagem = st.tabs(
-        _ABAS_ATUAIS,
-        key="aba_navegacao",
-        on_change="rerun",
-        default=_ABAS_ATUAIS[0],
-    )
-
-with aba_consulta:
-    # ---------------------------------------------------------------------------
-    # Aba 1 — "Consulta & Evidência" no layout vazio e "Síntese Técnica" no
-    # layout ativo: mesmo fluxo de workflow + chat, sem duplicação.
-    # ---------------------------------------------------------------------------
-
-    # O seletor fica no topo da área principal, antes do campo de mensagem,
-    # e devolve a chave canônica do workflow (a mesma gravada no histórico).
-    workflow_consulta = ui_tab_chat.renderizar_seletor_workflow()
-
-    # Se a consulta em background terminou em outro run/fragmento,
-    # consolida agora (ou descarta, no cancelamento) antes de redesenhar
-    # o histórico.
+def _pagina_consulta():
     if _tratar_trabalho_consulta():
         st.rerun()
 
-    st.divider()
-    # ---------------------------------------------------------------------------
-    # Conversa
-    # ---------------------------------------------------------------------------
-
-    # Empty state: o guia rápido desaparece assim que a primeira pergunta é
-    # enviada. O placeholder permite limpar o bloco antes de renderizar a
-    # resposta seguinte.
     espaco_guia = st.empty()
 
     if not st.session_state.mensagens:
         with espaco_guia.container():
             _renderizar_cartoes_exemplo()
-            _renderizar_guia_rapido()
 
     # Histórico da conversa (inclui as fontes de cada resposta). A pergunta
     # anterior acompanha cada resposta para o cabeçalho do Parecer Técnico.
@@ -6131,7 +5515,12 @@ with aba_consulta:
         ):
             st.rerun()
 
-with aba_espacial:
+def _pagina_dossie():
+    ui_page_dossie.renderizar_pagina_dossie(
+        idioma=st.session_state.get("idioma", IDIOMA_PADRAO)
+    )
+
+def _pagina_mapa():
     if _workspace_ativo:
         # Aba "Mapa Espacial" do layout ativo: visão rápida com st.map
         # sobre os pontos e folhas CIM já gravados nas mensagens (mais
@@ -6167,16 +5556,35 @@ with aba_espacial:
             mensagens=st.session_state.mensagens
         )
 
-with aba_dados:
+def _pagina_dados():
     # ---------------------------------------------------------------------------
-    # Extração, exploração e exportação de dados tabulares
+    # Dados (Decisão 1): Tabelas & Exportação + Sondagem & Litologia
     # ---------------------------------------------------------------------------
+    _sub_tabelas, _sub_sondagem = st.tabs(
+        [
+            f":material/table_chart: {t('f6_subaba_tabelas')}",
+            f":material/biotech: {t('f6_subaba_sondagem')}",
+        ],
+        key="f6_subabas_dados",
+    )
+    with _sub_tabelas:
+        _renderizar_painel_dados(documentos)
+        ui_visao_documentos.renderizar_painel(
+            documentos,
+            idioma=st.session_state.get("idioma", IDIOMA_PADRAO),
+        )
+    with _sub_sondagem:
+        ui_tab_sondagem.renderizar_aba_sondagem()
 
-    _renderizar_painel_dados(documentos)
 
-with aba_sondagem:
-    # ---------------------------------------------------------------------------
-    # Grade de sondagem De–Até e validação litológica (Fase D3b)
-    # ---------------------------------------------------------------------------
+ui_shell.registrar(
+    consulta=_pagina_consulta,
+    dossie=_pagina_dossie,
+    mapa=_pagina_mapa,
+    dados=_pagina_dados,
+)
 
-    ui_tab_sondagem.renderizar_aba_sondagem()
+# A página ativa roda dentro da coluna central do workspace (D4),
+# preservando o layout de três colunas e o rodapé fixo da Consulta.
+with _col_workspace:
+    pagina.run()

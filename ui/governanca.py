@@ -34,7 +34,7 @@ ICONE_VEREDITO = {
     "FAIL": ":material/error:",
 }
 
-CLASSIFICACOES = ("OBSERVED", "INFERRED")
+CLASSIFICACOES = ("OBSERVED", "DERIVED", "INFERRED")
 
 
 def _dados(resultado):
@@ -104,6 +104,10 @@ def resumir(resultado):
             1 for item in afirmacoes
             if item["classificacao"] == "OBSERVED"
         ),
+        "derived": sum(
+            1 for item in afirmacoes
+            if item["classificacao"] == "DERIVED"
+        ),
         "inferred": sum(
             1 for item in afirmacoes
             if item["classificacao"] == "INFERRED"
@@ -141,6 +145,7 @@ def renderizar_badges(resumo):
     motivo = str(resumo.get("motivo") or "")
     ajuda = html.escape(" · ".join(parte for parte in (rotulo_veredito(resumo["veredito"]), motivo) if parte), quote=True)
     obs_txt = html.escape(tf("governanca_badge_observed", n=resumo.get("observed", 0)))
+    der_txt = html.escape(tf("governanca_badge_derived", n=resumo.get("derived", 0)))
     inf_txt = html.escape(tf("governanca_badge_inferred", n=resumo.get("inferred", 0)))
     cor_v = {"green": "#2EA043", "orange": "#D29922", "red": "#F85149"}.get(cor_veredito(resumo["veredito"]), "#8B949E")
 
@@ -149,6 +154,7 @@ def renderizar_badges(resumo):
         <div class="badge-tecnico" style="display: flex; flex-direction: row; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.35rem;">
             <span title="{ajuda}" style="padding: 0.15rem 0.55rem; border-radius: 999px; font-size: 0.78rem; font-weight: 600; border: 1px solid {cor_v}; color: {cor_v}; background: rgba(255,255,255,0.03);">{veredito}</span>
             <span style="padding: 0.15rem 0.55rem; border-radius: 999px; font-size: 0.78rem; border: 1px solid #2EA043; color: #3FB950; background: rgba(46,160,67,0.12);">{obs_txt}</span>
+            <span style="padding: 0.15rem 0.55rem; border-radius: 999px; font-size: 0.78rem; border: 1px solid #58A6FF; color: #58A6FF; background: rgba(88,166,255,0.12);">{der_txt}</span>
             <span style="padding: 0.15rem 0.55rem; border-radius: 999px; font-size: 0.78rem; border: 1px solid #D29922; color: #D29922; background: rgba(210,153,34,0.12);">{inf_txt}</span>
         </div>
         """,
