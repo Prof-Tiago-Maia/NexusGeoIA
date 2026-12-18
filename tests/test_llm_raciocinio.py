@@ -5,6 +5,7 @@ O modelo local às vezes devolve raciocínio no ``content`` ou emite as tags
 usuário — e nada de texto legítimo é cortado por um ``</think>`` perdido.
 """
 
+import os
 import unittest
 from unittest.mock import patch
 
@@ -35,6 +36,91 @@ class TestLimpezaDeTexto(unittest.TestCase):
     def test_texto_vazio(self):
         self.assertEqual(llm_service._limpar_raciocinio_residual(""), "")
         self.assertEqual(llm_service._limpar_raciocinio_residual(None), "")
+
+    def test_fechamento_solto_apos_raciocinio_longo_sai_do_conteudo(self):
+        raciocinio = ("Okay, let's check the data.\n\n" * 100).rstrip()
+        texto = (
+            f"{raciocinio}\n</think>\n\n"
+            "As principais ocorrências de ouro primário em Roraima são:"
+        )
+
+        self.assertEqual(
+            llm_service._limpar_raciocinio_residual(texto),
+            "As principais ocorrências de ouro primário em Roraima são:",
+        )
+
+    def test_fechamento_com_crlf_apos_raciocinio_longo_sai_do_conteudo(self):
+        texto = ("rascunho em inglês\r\n" * 200) + "</think>\r\n\r\nResposta em PT-BR."
+
+        self.assertEqual(
+            llm_service._limpar_raciocinio_residual(texto),
+            "Resposta em PT-BR.",
+        )
+
+    def test_fallback_sem_conteudo_nao_expoe_raciocinio_bruto(self):
+        texto = llm_service._texto_final(
+            "",
+            "Okay, let's think about the user's question in English.",
+        )
+
+        self.assertIn("A resposta final não foi produzida", texto)
+        self.assertNotIn("Okay, let's think", texto)
+
+
+class TestCapacidadeRaciocinio(unittest.TestCase):
+    def setUp(self):
+        llm_service.limpar_cache_capacidades_raciocinio()
+
+        def limpar():
+            llm_service.limpar_cache_capacidades_raciocinio()
+
+        self.addCleanup(limpar)
+
+    def test_modelo_somente_thinking_exige_think_nativo(self):
+        self.assertTrue(
+            llm_service._exige_raciocinio_nativo(
+                {"thinking": {"values": [True], "default": True}}
+            )
+        )
+
+    def test_modelo_hibrido_permite_desligar_raciocinio(self):
+        self.assertFalse(
+            llm_service._exige_raciocinio_nativo(
+                {"thinking": {"values": [True, False], "default": True}}
+            )
+        )
+
+    def test_modelo_sem_metadados_mantem_comportamento_anterior(self):
+        self.assertFalse(llm_service._exige_raciocinio_nativo({}))
+        self.assertFalse(llm_service._exige_raciocinio_nativo(None))
+        self.assertFalse(
+            llm_service._exige_raciocinio_nativo(
+                {"thinking": {"values": [], "default": False}}
+            )
+        )
+
+    def test_consulta_api_show_e_reaproveita_o_cache(self):
+        class _Resposta:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_exc):
+                return False
+
+            def read(self):
+                return b'{"thinking": {"values": [true], "default": true}}'
+
+        with patch.dict(
+            os.environ, {"PYTEST_CURRENT_TEST": ""}, clear=False
+        ), patch.object(
+            llm_service.urllib.request, "urlopen", return_value=_Resposta()
+        ) as urlopen:
+            primeiro = llm_service._modelo_exige_raciocinio("qwen-teste")
+            segundo = llm_service._modelo_exige_raciocinio("qwen-teste")
+
+        self.assertTrue(primeiro)
+        self.assertTrue(segundo)
+        self.assertEqual(urlopen.call_count, 1)
 
 
 class TestFiltroDoStream(unittest.TestCase):
@@ -110,6 +196,62 @@ class TestStreamSemRaciocinio(unittest.TestCase):
             )
 
         self.assertEqual(texto, "resposta")
+
+    def test_modelo_somente_thinking_separa_raciocinio_e_amplia_orcamento(self):
+        capturado = {}
+        vistos = []
+        pedacos = [
+            {"message": {"thinking": "Okay, let's think in English..."}},
+            {"message": {"content": "Resposta em PT-BR."}},
+        ]
+
+        def abrir(argumentos, _cancelamento=None):
+            capturado.update(argumentos)
+            return iter(pedacos), True
+
+        with patch.object(
+            llm_service, "_abrir_fluxo_chat", side_effect=abrir
+        ), patch.object(
+            llm_service, "_modelo_exige_raciocinio", return_value=True
+        ), patch.object(
+            llm_service, "modelo_padrao_do_sistema", return_value="qwen3:4b"
+        ), patch.object(
+            llm_service, "montar_prompt_sistema", return_value="sistema"
+        ):
+            texto = llm_service.gerar_resposta(
+                "Resuma a geologia regional.",
+                prompt_sistema="sistema",
+                ao_token=vistos.append,
+            )
+
+        self.assertEqual(texto, "Resposta em PT-BR.")
+        self.assertEqual("".join(vistos), "Resposta em PT-BR.")
+        self.assertIs(capturado["think"], True)
+        self.assertEqual(capturado["options"]["num_predict"], 8192)
+
+    def test_modelo_hibrido_mantem_think_false_e_orcamento_padrao(self):
+        capturado = {}
+
+        def abrir(argumentos, _cancelamento=None):
+            capturado.update(argumentos)
+            return iter([{"message": {"content": "Resposta."}}]), True
+
+        with patch.object(
+            llm_service, "_abrir_fluxo_chat", side_effect=abrir
+        ), patch.object(
+            llm_service, "_modelo_exige_raciocinio", return_value=False
+        ), patch.object(
+            llm_service, "modelo_padrao_do_sistema", return_value="qwen3:4b"
+        ), patch.object(
+            llm_service, "montar_prompt_sistema", return_value="sistema"
+        ):
+            llm_service.gerar_resposta(
+                "Resuma a geologia regional.",
+                prompt_sistema="sistema",
+            )
+
+        self.assertIs(capturado["think"], False)
+        self.assertEqual(capturado["options"]["num_predict"], 4096)
 
 
 if __name__ == "__main__":

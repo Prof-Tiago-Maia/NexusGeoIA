@@ -410,10 +410,16 @@ def garantir_ollama_ativo(tempo_limite=TEMPO_ESPERA_OLLAMA):
     return False
 
 
-# Quantidade máxima de caracteres do raciocínio interno reaproveitada
-# quando o modelo não devolve conteúdo final. Serve apenas como
-# último recurso para não exibir um balão vazio na interface.
-LIMITE_TRECHO_PENSAMENTO = 2000
+# Fator aplicado ao orçamento de saída quando o modelo exige raciocínio
+# nativo (think=True). O num_predict do Ollama cobre pensamento + resposta;
+# sem folga o modelo termina o raciocínio e não sobra espaço para escrever
+# a resposta final.
+FATOR_ORCAMENTO_RACIOCINIO = 2
+
+# Cache, por processo e por nome de modelo, da capacidade consultada em
+# /api/show. A consulta evita confundir um modelo que só pensa com um
+# modelo em que think=False realmente desliga o raciocínio.
+_CACHE_CAPACIDADES_RACIOCINIO = {}
 
 AVISO_RESPOSTA_VAZIA = (
     "O modelo não devolveu texto de resposta, mesmo após consumir o "
@@ -1145,15 +1151,95 @@ def _extrair_conteudo(resposta):
 
     Modelos com raciocínio interno (como o Qwen3) podem gastar todo o
     ``num_predict`` em ``message.thinking`` e devolver
-    ``message.content`` vazio ou apenas com espaços. Nesse caso a
-    interface exibiria um balão em branco, por isso o trecho final do
-    pensamento é aproveitado e um aviso explícito é incluído no texto.
+    ``message.content`` vazio ou apenas com espaços. Nesse caso devolve
+    um aviso em português, sem expor o raciocínio interno bruto.
     """
 
     return _texto_final(
         _campo(_campo(resposta, "message"), "content"),
         _campo(_campo(resposta, "message"), "thinking"),
     )
+
+
+def limpar_cache_capacidades_raciocinio():
+    """Descarta o cache de capacidades de raciocínio (usado por testes)."""
+
+    _CACHE_CAPACIDADES_RACIOCINIO.clear()
+
+
+def _exige_raciocinio_nativo(dados_modelo):
+    """Interpreta o bloco ``thinking`` devolvido por /api/show.
+
+    Alguns modelos (Qwen3-4B-Thinking-2507, por exemplo) só aceitam
+    raciocínio habilitado: ``thinking.values`` contém apenas ``True``.
+    Nesse caso, enviar ``think=False`` ao Ollama não desliga o raciocínio;
+    o texto de pensamento acaba vazando em ``message.content``.
+    """
+
+    if not isinstance(dados_modelo, dict):
+        return False
+
+    thinking = dados_modelo.get("thinking")
+
+    if not isinstance(thinking, dict):
+        return False
+
+    valores = thinking.get("values")
+
+    if not isinstance(valores, list):
+        return False
+
+    return any(valor is True for valor in valores) and not any(
+        valor is False for valor in valores
+    )
+
+
+def _modelo_exige_raciocinio(modelo):
+    """Diz se o modelo exige ``think=True``, consultando /api/show uma vez.
+
+    Em falha de rede ou metadado ausente, mantém o comportamento anterior
+    (``think=False``): a ausência dessa informação não pode impedir a
+    geração da resposta.
+    """
+
+    chave = str(modelo or "").strip()
+
+    if not chave:
+        return False
+
+    if chave in _CACHE_CAPACIDADES_RACIOCINIO:
+        return _CACHE_CAPACIDADES_RACIOCINIO[chave]
+
+    # Os testes do restante da suíte não devem depender de um Ollama vivo.
+    # A interpretação do /api/show é coberta diretamente pelos testes da
+    # função _exige_raciocinio_nativo.
+    if os.environ.get("PYTEST_CURRENT_TEST"):
+        return False
+
+    base = str(OLLAMA_HOST or "").strip().rstrip("/")
+
+    if not base:
+        return False
+
+    if not base.lower().startswith(("http://", "https://")):
+        base = "http://" + base
+
+    try:
+        requisicao = urllib.request.Request(
+            base + "/api/show",
+            data=json.dumps({"model": chave}).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+
+        with urllib.request.urlopen(requisicao, timeout=3.0) as resposta:
+            dados = json.loads(resposta.read().decode("utf-8"))
+    except Exception:  # noqa: BLE001 - fallback silencioso
+        return False
+
+    resultado = _exige_raciocinio_nativo(dados)
+    _CACHE_CAPACIDADES_RACIOCINIO[chave] = resultado
+    return resultado
 
 
 def _campo(objeto, nome):
@@ -1163,10 +1249,6 @@ def _campo(objeto, nome):
         return objeto.get(nome)
 
     return getattr(objeto, nome, None)
-
-
-# Até onde um ``</think>`` isolado ainda conta como preâmbulo de raciocínio.
-LIMITE_PREAMBULO_PENSAMENTO = 1200
 
 
 def _limpar_raciocinio_residual(conteudo):
@@ -1185,14 +1267,19 @@ def _limpar_raciocinio_residual(conteudo):
     ).strip()
 
     # ``</think>`` sem abertura: removido quando abre o texto ou quando está
-    # sozinho no começo de uma linha (preâmbulo do modelo). No meio de uma
-    # frase o marcador é conteúdo — cortar ali apagaria a resposta.
+    # sozinho em uma linha (preâmbulo do modelo). O marcador pode aparecer
+    # depois de milhares de caracteres de raciocínio — não há limite de
+    # posição. No meio de uma frase o marcador é conteúdo — cortar ali
+    # apagaria a resposta.
     if texto.lower().startswith("</think>"):
         texto = texto[len("</think>"):].strip()
     else:
-        marcador = re.search(r"(?m)^[ \t]*</think>[ \t]*\n?", texto)
+        marcador = re.search(
+            r"(?im)^[ \t]*</think>[ \t]*(?:\r?\n|$)",
+            texto,
+        )
 
-        if marcador and marcador.start() <= LIMITE_PREAMBULO_PENSAMENTO:
+        if marcador:
             texto = texto[marcador.end():].strip()
 
     return texto
@@ -1288,19 +1375,10 @@ def _texto_final(conteudo, pensamento):
     )
 
     if pensamento:
-        trecho = pensamento[-LIMITE_TRECHO_PENSAMENTO:]
-
-        # Evita começar o trecho no meio de uma palavra.
-        if len(pensamento) > LIMITE_TRECHO_PENSAMENTO:
-            espaco = trecho.find(" ")
-            if espaco != -1:
-                trecho = trecho[espaco + 1:]
-
         return (
             "A resposta final não foi produzida: o modelo gastou todo o "
             "orçamento de geração apenas no raciocínio interno. "
-            "Trecho final do raciocínio interno (incompleto):\n\n"
-            f"{trecho}"
+            "Tente novamente ou aumente o limite de geração."
         )
 
     return AVISO_RESPOSTA_VAZIA
@@ -1527,14 +1605,24 @@ def gerar_resposta(
     # Etapa 5 (§8): orçamento de saída adaptativo para respostas factuais
     # curtas, mantendo 4096 para sínteses com evidências ou perguntas amplas.
     num_predict = orcamento_saida(pergunta, dados)
+    raciocinio_obrigatorio = _modelo_exige_raciocinio(modelo_escolhido)
+
+    if raciocinio_obrigatorio:
+        # O mesmo num_predict cobre thinking + content no Ollama. Modelos
+        # que só têm o modo Thinking precisam de folga para não devolver
+        # apenas raciocínio e uma resposta final vazia/truncada.
+        num_predict = min(
+            OLLAMA_NUM_CTX,
+            max(num_predict, num_predict * FATOR_ORCAMENTO_RACIOCINIO),
+        )
 
     argumentos = {
         "model": modelo_escolhido,
         "messages": mensagens,
-        # Desliga o raciocínio interno na síntese. O Qwen3 gasta o
-        # num_predict inteiro em message.thinking e devolve content
-        # vazio; a base qwen3:4b usa o template original do Ollama.
-        "think": False,
+        # Desliga o raciocínio nos modelos híbridos (qwen3:4b clássico).
+        # Quando o modelo só aceita Thinking, o Ollama separa o pensamento
+        # em message.thinking e o deixa fora de message.content.
+        "think": bool(raciocinio_obrigatorio),
         "options": {
             "num_ctx": OLLAMA_NUM_CTX,
             # Orçamento amplo o bastante para o raciocínio interno
